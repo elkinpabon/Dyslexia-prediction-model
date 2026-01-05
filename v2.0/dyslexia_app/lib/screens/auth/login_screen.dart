@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
 import '../../services/db/database_service.dart';
-import 'register_screen.dart';
+import '../../services/db/storage_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -44,6 +44,11 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         if (userProfile != null) {
           _logger.i('Login exitoso: ${userProfile.name}');
+
+          // Guardar perfil en StorageService
+          final storage = StorageService();
+          await storage.saveUserProfile(userProfile);
+
           Navigator.of(
             context,
           ).pushReplacementNamed('/home', arguments: userProfile.id);

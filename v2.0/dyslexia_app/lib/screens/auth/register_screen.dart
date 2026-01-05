@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
 import '../../services/db/database_service.dart';
+import '../../services/db/storage_service.dart';
 import '../../services/api_service.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -82,6 +83,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           setState(() {
             _successMessage = '¡Registro exitoso! Redirigiendo a login...';
           });
+
+          // Guardar perfil en StorageService
+          final storage = StorageService();
+          await storage.saveUserProfile(newUser);
 
           // 📤 Sincronizar usuario al backend
           try {

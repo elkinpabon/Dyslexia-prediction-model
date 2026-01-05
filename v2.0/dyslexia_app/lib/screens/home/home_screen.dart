@@ -185,7 +185,7 @@ class _HomeScreenState extends State<HomeScreen>
                 Navigator.pop(context);
                 Navigator.pushNamed(
                   context,
-                  '/profile-management',
+                  '/child-profile',
                   arguments: widget.userId,
                 ).then((_) {
                   _loadChildren();
@@ -268,7 +268,7 @@ class _HomeScreenState extends State<HomeScreen>
               }
               Navigator.pushNamed(
                 context,
-                '/profile-management',
+                '/child-profile',
                 arguments: widget.userId,
               ).then((_) => _loadChildren());
             },
