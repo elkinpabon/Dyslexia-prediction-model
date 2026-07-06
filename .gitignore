@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Bases de datos locales
+*.db
+
+# Analisis de codigo
+.scannerwork/
+
+# Logs de entrenamiento
+v2.0/ml/train_output.log
