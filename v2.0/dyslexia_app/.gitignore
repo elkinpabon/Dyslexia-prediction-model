@@ -42,7 +42,3 @@ app.*.map.json
 # Android Studio will place build artifacts here
 /android/app/debug
 /android/app/release
-
-# Keep lib/screens/profile folder
-!lib/screens/profile/
-!lib/screens/profile/**

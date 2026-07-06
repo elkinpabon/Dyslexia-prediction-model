@@ -1,0 +1,251 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../data/models/child_profile.dart';
+import '../../../shared/widgets/widgets.dart';
+
+/// Datos devueltos por el formulario de alta/edición de un niño.
+class ChildFormData {
+  final String name;
+  final int age;
+  final DateTime? dateOfBirth;
+  final String? notes;
+
+  const ChildFormData({
+    required this.name,
+    required this.age,
+    this.dateOfBirth,
+    this.notes,
+  });
+}
+
+/// Bottom sheet de alta/edición de perfil de niño.
+///
+/// Devuelve un [ChildFormData] validado, o `null` si se cancela.
+/// Pensado para landscape: contenido centrado con ancho máximo y
+/// scroll interno cuando aparece el teclado.
+class ChildFormSheet extends StatefulWidget {
+  /// Niño a editar; `null` para crear uno nuevo.
+  final ChildProfile? child;
+
+  const ChildFormSheet({super.key, this.child});
+
+  static Future<ChildFormData?> show(BuildContext context,
+      {ChildProfile? child}) {
+    return showModalBottomSheet<ChildFormData>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => ChildFormSheet(child: child),
+    );
+  }
+
+  @override
+  State<ChildFormSheet> createState() => _ChildFormSheetState();
+}
+
+class _ChildFormSheetState extends State<ChildFormSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController =
+      TextEditingController(text: widget.child?.name ?? '');
+  late final TextEditingController _ageController =
+      TextEditingController(text: widget.child?.age.toString() ?? '');
+  late final TextEditingController _notesController =
+      TextEditingController(text: widget.child?.notes ?? '');
+  late DateTime? _selectedDate = widget.child?.dateOfBirth;
+
+  bool get _isEditing => widget.child != null;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _ageController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  String? _validateName(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Por favor ingresa el nombre';
+    }
+    return null;
+  }
+
+  String? _validateAge(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Por favor ingresa la edad';
+    }
+    final age = int.tryParse(value.trim());
+    if (age == null || age <= 0) {
+      return 'La edad debe ser un número válido';
+    }
+    return null;
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final notes = _notesController.text.trim();
+    Navigator.pop(
+      context,
+      ChildFormData(
+        name: _nameController.text.trim(),
+        age: int.parse(_ageController.text.trim()),
+        dateOfBirth: _selectedDate,
+        notes: notes.isEmpty ? null : notes,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xxl,
+          vertical: AppSpacing.xxl,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _isEditing ? 'Editar perfil' : 'Crear nuevo perfil',
+                    style: theme.textTheme.headlineSmall,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppSpacing.xxl),
+                  AppTextField(
+                    controller: _nameController,
+                    label: 'Nombre del niño',
+                    prefixIcon: Icons.child_care_rounded,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    validator: _validateName,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  AppTextField(
+                    controller: _ageController,
+                    label: 'Edad',
+                    prefixIcon: Icons.cake_rounded,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    validator: _validateAge,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _DateField(date: _selectedDate, onTap: _pickDate),
+                  const SizedBox(height: AppSpacing.lg),
+                  AppTextField(
+                    controller: _notesController,
+                    label: 'Notas (opcional)',
+                    prefixIcon: Icons.notes_rounded,
+                    maxLines: 3,
+                  ),
+                  const SizedBox(height: AppSpacing.xxl),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppButton.outline(
+                          label: 'Cancelar',
+                          expanded: true,
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: AppButton(
+                          label: _isEditing ? 'Guardar' : 'Crear',
+                          icon: _isEditing
+                              ? Icons.check_rounded
+                              : Icons.add_rounded,
+                          expanded: true,
+                          onPressed: _submit,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Campo de solo lectura para la fecha de nacimiento (abre el date picker).
+class _DateField extends StatelessWidget {
+  final DateTime? date;
+  final VoidCallback onTap;
+
+  const _DateField({required this.date, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.colors;
+
+    return TapScale(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.lg,
+        ),
+        decoration: BoxDecoration(
+          color: colors.surfaceAlt,
+          borderRadius: AppRadius.mdAll,
+          border: Border.all(color: colors.border),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.calendar_today_rounded,
+              color: AppColors.primary,
+              size: 22,
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Text(
+                date != null
+                    ? 'Fecha: ${date!.day}/${date!.month}/${date!.year}'
+                    : 'Seleccionar fecha de nacimiento',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: date != null
+                      ? colors.textPrimary
+                      : colors.textSecondary,
+                ),
+              ),
+            ),
+            Icon(
+              Icons.expand_more_rounded,
+              color: colors.textSecondary,
+              size: 22,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

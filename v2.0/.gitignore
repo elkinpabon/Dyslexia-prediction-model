@@ -1,64 +1,54 @@
-# ========== PYTHON ==========
+# =====================================================================
+# .gitignore de v2.0 — SOLO artefactos generados, nunca codigo fuente.
+# Regla: no usar nombres genericos que puedan coincidir con carpetas
+# de codigo (asi se perdio el modulo "profile" en el pasado).
+# =====================================================================
+
+# ---- Python ----
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
 *.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
 
-# Virtual Environment (opcional - si quieres compartirlo, comenta estas líneas)
+# ---- Entornos virtuales ----
+.venv/
 venv/
-ENV/
-env/
-.venv
 
-# ========== IDE ==========
+# ---- IDE / editores ----
 .vscode/
 .idea/
 *.swp
 *.swo
-*~
 .DS_Store
-.atom/
 
-# ========== DEVELOPMENT ==========
-*.log
-logs/
-.history
-
-# ========== SECRETS & CONFIG ==========
-# Solo ignora archivos de configuración sensibles, NO los examples
+# ---- Secretos ----
 .env
 .env.local
 .env.*.local
 
-# ========== FLUTTER/DART BUILD (necesario - son temporales) ==========
+# ---- Flutter / Dart (temporales de build) ----
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
-build/
-.packages
+dyslexia_app/build/
 
-# ========== ANDROID BUILD (necesario - son temporales) ==========
+# ---- Android (temporales de build) ----
 .gradle/
 .cxx/
-.idea/
 *.hprof
 
-# ========== iOS BUILD (necesario - son temporales) ==========
-DerivedData/
-.symlinks/
-profile
-xcuserdata/
+# ---- iOS (temporales de build; el bare "profile" anterior era un
+#      error: ignoraba cualquier carpeta llamada profile) ----
+dyslexia_app/ios/**/xcuserdata/
+dyslexia_app/ios/**/DerivedData/
+dyslexia_app/ios/.symlinks/
 
-# ========== COVERAGE & REPORTS ==========
+# ---- Cobertura y reportes ----
 coverage/
 *.profdata
+.scannerwork/
 
-# ========== GIT ==========
-.git/
-.gitmodules
+# ---- Logs y BD locales ----
+*.log
+web/backend/dyslexia.db

@@ -1,13 +1,45 @@
-# Python
+# =====================================================================
+# .gitignore raiz del proyecto
+#
+# REGLA DE ORO: aqui SOLO se ignoran artefactos generados en ejecucion,
+# con rutas especificas (ancladas) siempre que sea posible.
+# NUNCA ignorar nombres genericos de carpeta (profile/, models/, data/…)
+# porque pueden coincidir con carpetas de codigo fuente.
+# =====================================================================
+
+# ---- Sistema operativo ----
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ---- IDEs y editores ----
+.idea/
+.vscode/
+*.iml
+
+# ---- Python: cache e entornos virtuales (backend y ml) ----
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
+venv/
+.pytest_cache/
+.mypy_cache/
 
-# Bases de datos locales
-*.db
+# ---- Base de datos local del backend (se regenera al ejecutar) ----
+v2.0/web/backend/dyslexia.db
 
-# Analisis de codigo
+# ---- Analisis de codigo (SonarQube) ----
 .scannerwork/
 
-# Logs de entrenamiento
-v2.0/ml/train_output.log
+# ---- Logs generados ----
+*.log
+
+# ---- Flutter: artefactos de build (respaldo del .gitignore propio
+#      de dyslexia_app; rutas ancladas para no tocar nada mas) ----
+v2.0/dyslexia_app/build/
+v2.0/dyslexia_app/.dart_tool/
+v2.0/dyslexia_app/.flutter-plugins*
+
+# ---- Node: dependencias descargables (respaldo del .gitignore
+#      propio de web/frontend) ----
+node_modules/
