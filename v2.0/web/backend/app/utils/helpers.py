@@ -29,24 +29,3 @@ class Response:
             "message": "Errores de validación",
             "errors": errors
         }), 422
-
-class Validator:
-    """Validador de entrada"""
-    
-    @staticmethod
-    def validate_features(features, expected_count=206):
-        """Validar características"""
-        errors = []
-        
-        if not isinstance(features, list):
-            errors.append("features debe ser una lista")
-        elif len(features) != expected_count:
-            errors.append(f"Se esperaban {expected_count} características, se recibieron {len(features)}")
-        else:
-            for i, f in enumerate(features):
-                try:
-                    float(f)
-                except (ValueError, TypeError):
-                    errors.append(f"Característica {i} no es numérica: {f}")
-        
-        return errors if errors else None

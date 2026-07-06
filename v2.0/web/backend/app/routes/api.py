@@ -1,710 +1,398 @@
+"""API REST del backend de screening de dislexia.
+
+Superficie:
+- GET  /api/health                      estado del servidor y del modelo
+- GET  /api/model/info                  model card del bundle en produccion
+- POST /api/predict                     inferencia sin persistencia (testing)
+- POST /api/activities/rounds/evaluate  inferencia + guardado (usa la app)
+- CRUD /api/users, /api/children, /api/results, /api/statistics (panel admin)
+
+La prediccion proviene EXCLUSIVAMENTE del pipeline calibrado cargado por
+ml_core.InferenceService: aqui no hay heuristicas ni ajustes manuales.
+"""
+
+import logging
+
 from flask import Blueprint, request
-from app.services.prediction_service import PredictionService
+
+from app.config import Config
 from app.services.database_service import DatabaseService
-from app.utils.helpers import Response, Validator
+from app.utils.helpers import Response
+from ml_core import (
+    InferenceService,
+    PayloadValidationError,
+    validate_evaluation_payload,
+)
+
+logger = logging.getLogger(__name__)
 
 api_bp = Blueprint('api', __name__, url_prefix='/api')
-prediction_service = PredictionService()
 db_service = DatabaseService()
+inference_service = InferenceService(Config.ML_ARTIFACTS_DIR)
 
-# ==== HEALTH CHECK ====
+if inference_service.is_ready:
+    _card = inference_service.model_info()
+    logger.info(
+        "Modelo cargado: v%s (%s) | umbral=%s",
+        _card.get("version"), _card.get("model_type"),
+        _card.get("decision_threshold"),
+    )
+else:
+    logger.error("Modelo NO disponible: %s", inference_service.load_error)
+
+
+# ==== SALUD Y METADATA ====
+
 @api_bp.route('/health', methods=['GET'])
 def health():
-    """Verificar estado del servidor"""
+    """Estado del servidor y del modelo de inferencia."""
+    ready = inference_service.is_ready
+    info = inference_service.model_info() if ready else {}
     return Response.success(
         data={
-            "status": "healthy" if prediction_service.is_healthy() else "unhealthy",
-            "model_loaded": prediction_service.is_healthy()
+            "status": "healthy" if ready else "degraded",
+            "model_loaded": ready,
+            "model_version": info.get("version"),
+            "model_error": inference_service.load_error,
         },
-        message="Servidor operativo"
+        message="Servidor operativo" if ready else "Servidor sin modelo",
     )
 
-# ==== MODEL INFO ====
+
 @api_bp.route('/model/info', methods=['GET'])
 def model_info():
-    """Obtener información del modelo"""
-    try:
-        info = prediction_service.get_model_info()
-        return Response.success(
-            data=info,
-            message="Información del modelo obtenida"
-        )
-    except Exception as e:
-        return Response.error(str(e), 500)
+    """Model card del bundle en produccion (metricas, umbrales, features)."""
+    return Response.success(
+        data=inference_service.model_info(),
+        message="Información del modelo obtenida",
+    )
 
-# ==== PROCESAMIENTO DE ACTIVIDADES ====
-@api_bp.route('/activities/process', methods=['POST'])
-def process_activities():
-    """Procesa todas las actividades completadas"""
-    try:
-        data = request.get_json()
-        
-        if not data or 'activities' not in data:
-            return Response.error("Campo 'activities' requerido", 400)
-        
-        activities = data['activities']
-        
-        # Procesar actividades
-        result = prediction_service.process_activities(activities)
-        
-        if not result.get('success'):
-            return Response.error(result.get('error', 'Error procesando actividades'), 400)
-        
-        return Response.success(
-            data=result,
-            message="Actividades procesadas exitosamente"
-        )
-    
-    except Exception as e:
-        return Response.error(f"Error: {str(e)}", 500)
 
-# ==== ACTIVIDAD INDIVIDUAL ====
-@api_bp.route('/activities/<activity_name>', methods=['POST'])
-def process_single_activity(activity_name):
-    """Procesa una actividad individual"""
-    try:
-        data = request.get_json()
-        
-        if not data:
-            return Response.error("Datos de actividad requeridos", 400)
-        
-        # Procesar actividad
-        result = prediction_service.process_single_activity(activity_name, data)
-        
-        if not result.get('success'):
-            return Response.error(result.get('error', 'Error procesando actividad'), 400)
-        
-        return Response.success(
-            data=result,
-            message=f"Actividad '{activity_name}' procesada"
-        )
-    
-    except Exception as e:
-        return Response.error(f"Error: {str(e)}", 500)
+# ==== INFERENCIA ====
 
-# ==== ACTIVIDAD: SECUENCIAS ====
-@api_bp.route('/activities/sequence/evaluate', methods=['POST'])
-def evaluate_sequence():
-    """Evalúa secuencia y retorna SÍ/NO"""
-    try:
-        data = request.get_json()
-        
-        if not data or 'user_sequence' not in data or 'correct_sequence' not in data:
-            return Response.error("Se requieren user_sequence y correct_sequence", 400)
-        
-        user_seq = data.get('user_sequence', [])
-        correct_seq = data.get('correct_sequence', [])
-        response_time = data.get('time', 0)
-        
-        activity_data = {
-            'user': user_seq,
-            'correct': correct_seq,
-            'time': response_time
-        }
-        
-        result = prediction_service.process_single_activity('sequence', activity_data)
-        
-        return Response.success(
-            data={
-                'activity': 'sequence',
-                'result': 'SÍ' if result['has_dyslexia_indicators'] else 'NO',
-                'probability': result['probability'],
-                'confidence': result['confidence'],
-                'details': result
-            },
-            message="Evaluación de secuencia completada"
-        )
-    
-    except Exception as e:
-        return Response.error(f"Error: {str(e)}", 500)
-
-# ==== ACTIVIDAD: ESPEJO ====
-@api_bp.route('/activities/mirror/evaluate', methods=['POST'])
-def evaluate_mirror():
-    """Evalúa simetría y retorna SÍ/NO"""
-    try:
-        data = request.get_json()
-        
-        if not data or 'is_symmetric' not in data or 'user_answer' not in data:
-            return Response.error("Se requieren is_symmetric y user_answer", 400)
-        
-        is_sym = data.get('is_symmetric', False)
-        user_ans = data.get('user_answer', False)
-        response_time = data.get('time', 0)
-        
-        activity_data = {
-            'is_symmetric': is_sym,
-            'user_answer': user_ans,
-            'time': response_time
-        }
-        
-        result = prediction_service.process_single_activity('mirror', activity_data)
-        
-        return Response.success(
-            data={
-                'activity': 'mirror',
-                'result': 'SÍ' if result['has_dyslexia_indicators'] else 'NO',
-                'probability': result['probability'],
-                'confidence': result['confidence'],
-                'details': result
-            },
-            message="Evaluación de simetría completada"
-        )
-    
-    except Exception as e:
-        return Response.error(f"Error: {str(e)}", 500)
-
-# ==== ACTIVIDAD: RITMO ====
-@api_bp.route('/activities/rhythm/evaluate', methods=['POST'])
-def evaluate_rhythm():
-    """Evalúa ritmo y retorna SÍ/NO"""
-    try:
-        data = request.get_json()
-        
-        if not data or 'user_pattern' not in data or 'correct_pattern' not in data:
-            return Response.error("Se requieren user_pattern y correct_pattern", 400)
-        
-        user_pat = data.get('user_pattern', [])
-        correct_pat = data.get('correct_pattern', [])
-        response_time = data.get('time', 0)
-        
-        activity_data = {
-            'user': user_pat,
-            'correct': correct_pat,
-            'time': response_time
-        }
-        
-        result = prediction_service.process_single_activity('rhythm', activity_data)
-        
-        return Response.success(
-            data={
-                'activity': 'rhythm',
-                'result': 'SÍ' if result['has_dyslexia_indicators'] else 'NO',
-                'probability': result['probability'],
-                'confidence': result['confidence'],
-                'details': result
-            },
-            message="Evaluación de ritmo completada"
-        )
-    
-    except Exception as e:
-        return Response.error(f"Error: {str(e)}", 500)
-
-# ==== ACTIVIDAD: VELOCIDAD ====
-@api_bp.route('/activities/speed/evaluate', methods=['POST'])
-def evaluate_speed():
-    """Evalúa velocidad de lectura y retorna SÍ/NO"""
-    try:
-        data = request.get_json()
-        
-        if not data or 'words_read' not in data or 'time' not in data:
-            return Response.error("Se requieren words_read y time", 400)
-        
-        words_read = data.get('words_read', 0)
-        time_sec = data.get('time', 1)
-        comprehension = data.get('comprehension', 0.5)
-        
-        activity_data = {
-            'words_read': words_read,
-            'time': time_sec,
-            'comprehension': comprehension
-        }
-        
-        result = prediction_service.process_single_activity('speed', activity_data)
-        
-        return Response.success(
-            data={
-                'activity': 'speed',
-                'result': 'SÍ' if result['has_dyslexia_indicators'] else 'NO',
-                'probability': result['probability'],
-                'confidence': result['confidence'],
-                'details': result
-            },
-            message="Evaluación de velocidad completada"
-        )
-    
-    except Exception as e:
-        return Response.error(f"Error: {str(e)}", 500)
-
-# ==== ACTIVIDAD: MEMORIA ====
-@api_bp.route('/activities/memory/evaluate', methods=['POST'])
-def evaluate_memory():
-    """Evalúa memoria y retorna SÍ/NO"""
-    try:
-        data = request.get_json()
-        
-        if not data or 'user_sequence' not in data or 'correct_sequence' not in data:
-            return Response.error("Se requieren user_sequence y correct_sequence", 400)
-        
-        user_seq = data.get('user_sequence', [])
-        correct_seq = data.get('correct_sequence', [])
-        attempts = data.get('attempts', 1)
-        
-        activity_data = {
-            'user': user_seq,
-            'correct': correct_seq,
-            'attempts': attempts
-        }
-        
-        result = prediction_service.process_single_activity('memory', activity_data)
-        
-        return Response.success(
-            data={
-                'activity': 'memory',
-                'result': 'SÍ' if result['has_dyslexia_indicators'] else 'NO',
-                'probability': result['probability'],
-                'confidence': result['confidence'],
-                'details': result
-            },
-            message="Evaluación de memoria completada"
-        )
-    
-    except Exception as e:
-        return Response.error(f"Error: {str(e)}", 500)
-
-# ==== ACTIVIDAD: PLN (Procesamiento de Lenguaje Natural) ====
-@api_bp.route('/activities/text/evaluate', methods=['POST'])
-def evaluate_text():
-    """Evalúa PLN (texto hablado vs correcto) y retorna SÍ/NO"""
-    try:
-        data = request.get_json()
-        
-        if not data or 'spoken_text' not in data or 'correct_text' not in data:
-            return Response.error("Se requieren spoken_text y correct_text", 400)
-        
-        spoken = data.get('spoken_text', '')
-        correct = data.get('correct_text', '')
-        
-        activity_data = {
-            'spoken': spoken,
-            'correct': correct
-        }
-        
-        result = prediction_service.process_single_activity('text', activity_data)
-        
-        return Response.success(
-            data={
-                'activity': 'text',
-                'result': 'SÍ' if result['has_dyslexia_indicators'] else 'NO',
-                'probability': result['probability'],
-                'confidence': result['confidence'],
-                'details': result
-            },
-            message="Evaluación de PLN completada"
-        )
-    
-    except Exception as e:
-        return Response.error(f"Error: {str(e)}", 500)
-
-# ==== SINGLE PREDICTION ====
 @api_bp.route('/predict', methods=['POST'])
 def predict():
-    """Realizar una predicción individual"""
-    try:
-        data = request.get_json()
-        
-        if not data or 'features' not in data:
-            return Response.error("Campo 'features' requerido", 400)
-        
-        features = data['features']
-        
-        # Validar características
-        validation_errors = Validator.validate_features(features)
-        if validation_errors:
-            return Response.validation_error(validation_errors)
-        
-        # Predicción
-        result = prediction_service.predict(features)
-        
-        return Response.success(
-            data=result,
-            message="Predicción completada"
-        )
-    
-    except ValueError as e:
-        return Response.error(str(e), 400)
-    except Exception as e:
-        return Response.error(f"Error en predicción: {str(e)}", 500)
+    """Inferencia pura sin persistencia. Mismo payload que rounds/evaluate.
 
-# ==== BATCH PREDICTION ====
-@api_bp.route('/predict/batch', methods=['POST'])
-def predict_batch():
-    """Realizar predicciones en lote"""
+    Util para pruebas de integracion y para el panel admin.
+    """
     try:
-        data = request.get_json()
-        
-        if not data or 'data' not in data:
-            return Response.error("Campo 'data' requerido", 400)
-        
-        data_list = data['data']
-        
-        if not isinstance(data_list, list) or len(data_list) == 0:
-            return Response.error("'data' debe ser una lista no vacía", 400)
-        
-        # Predicciones
-        results = prediction_service.predict_batch(data_list)
-        
-        return Response.success(
-            data={
-                "predictions": results,
-                "total": len(results)
-            },
-            message=f"Predicciones completadas para {len(results)} muestras"
-        )
-    
-    except ValueError as e:
-        return Response.error(str(e), 400)
-    except Exception as e:
-        return Response.error(f"Error en predicciones: {str(e)}", 500)
+        user, rounds = validate_evaluation_payload(request.get_json(silent=True))
+    except PayloadValidationError as exc:
+        return Response.error(str(exc), 400)
 
-# ==== ROUNDS EVALUATION (FORMATO CORRECTO DATASET DYT-DESKTOP.CSV) ====
+    if not inference_service.is_ready:
+        return Response.error("Modelo no disponible", 503)
+
+    try:
+        result = inference_service.predict(user, rounds)
+        return Response.success(data=result, message="Predicción completada")
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Error en /predict")
+        return Response.error(f"Error en predicción: {exc}", 500)
+
+
 @api_bp.route('/activities/rounds/evaluate', methods=['POST'])
 def evaluate_rounds():
-    """
-    Evaluar actividad con sistema de rondas usando el formato EXACTO del modelo.
-    
-    Formato esperado:
+    """Evaluacion completa del cribado: valida, predice y persiste.
+
+    Payload (app movil):
     {
-        "user": {
-            "gender": "Male" o "Female",
-            "age": 8,
-            "native_lang": true,
-            "other_lang": false
-        },
+        "userId": "...", "childId": "...",
+        "user": {"gender": "Male", "age": 8,
+                 "native_lang": true, "other_lang": false},
         "activities": [
-            {
-                "name": "visual_discrimination",
-                "rounds": [
-                    {"clicks": 10, "hits": 8, "misses": 2, "score": 8, "accuracy": 0.8, "missrate": 0.2},
-                    ...
-                ]
-            },
-            ...
+            {"name": "...", "rounds": [
+                {"clicks": 10, "hits": 8, "misses": 2, "score": 8,
+                 "accuracy": 0.8, "missrate": 0.2}, ...
+            ]}, ...
         ]
     }
     """
-    try:
-        data = request.get_json()
-        
-        print("[RECV] Datos recibidos en /activities/rounds/evaluate")
-        print(f"   Data es None: {data is None}")
-        
-        if not data:
-            print("[ERROR] No se recibieron datos")
-            return Response.error("No se recibieron datos", 400)
-        
-        print(f"   Keys en data: {list(data.keys())}")
-        
-        # Validar formato
-        if 'user' not in data:
-            print("❌ ERROR: Falta campo 'user'")
-            return Response.error("Campo 'user' requerido con gender, age, native_lang, other_lang", 400)
-        
-        if 'activities' not in data:
-            print("❌ ERROR: Falta campo 'activities'")
-            return Response.error("Campo 'activities' requerido con lista de actividades completadas", 400)
-        
-        print(f"   User: {data['user']}")
-        print(f"   Activities: {len(data['activities'])} actividades")
-        for i, act in enumerate(data['activities']):
-            print(f"     [{i}] {act.get('name', 'SIN_NOMBRE')}: {len(act.get('rounds', []))} rondas")
-        
-        # Extraer características usando el FeatureExtractor correcto
-        features = prediction_service.feature_extractor.combine_all_features(data)
-        
-        # Verificar que tenemos 205 features
-        if len(features) != 205:
-            return Response.error(f"Se esperaban 205 características, se recibieron {len(features)}", 400)
-        
-        # Realizar predicción
-        result = prediction_service.predict(features)
-        
-        # Determinar si hay indicadores de dislexia (riesgo medio o alto)
-        has_indicators = result['risk_level'] in ['Medio', 'Alto']
-        
-        # Preparar datos para guardar
-        test_result_data = {
-            'user_id': data.get('userId', 'unknown'),
-            'child_id': data.get('childId'),
-            'activity_id': data['activities'][0].get('name', 'screening_test'),
-            'activity_name': data['activities'][0].get('displayName', 'Prueba de Cribado'),
-            'result': "SÍ" if has_indicators else "NO",
-            'probability': round(result['probability'] * 100, 2),
-            'confidence': round(result['confidence'] * 100, 2),
-            'risk_level': result['risk_level'],
-            'duration_seconds': data.get('durationSeconds'),
-            'details': {
-                "activities_processed": len(data['activities']),
-                "total_rounds": sum(len(act.get('rounds', [])) for act in data['activities']),
-                "features_extracted": len(features),
-                "user_age": data['user'].get('age'),
-                "user_gender": data['user'].get('gender')
-            },
-            # Información para crear usuario si no existe
-            'user_info': {
-                'name': data.get('userName', 'Usuario Tablet'),
-                'age': data['user'].get('age', 0),
-                'gender': data['user'].get('gender', 'Male'),
-                'native_lang': data['user'].get('native_lang', True),
-                'other_lang': data['user'].get('other_lang', False)
-            },
-            # Información para crear niño si no existe
-            'child_info': {
-                'name': data.get('childName', 'Niño'),
-                'age': data.get('childAge', data['user'].get('age', 0)),
-                'gender': data['user'].get('gender', 'Male'),
-                'birth_date': data.get('childBirthDate')
-            } if data.get('childId') else None
-        }
-        
-        # Agregar rondas si existen
-        if data['activities'] and 'rounds' in data['activities'][0]:
-            rounds_data = []
-            total_clicks = 0
-            total_hits = 0
-            total_misses = 0
-            
-            for i, round_data in enumerate(data['activities'][0]['rounds']):
-                clicks = round_data.get('clicks', 0)
-                hits = round_data.get('hits', 0)
-                misses = round_data.get('misses', 0)
-                
-                total_clicks += clicks
-                total_hits += hits
-                total_misses += misses
-                
-                rounds_data.append({
-                    'round_number': i + 1,
-                    'clicks': clicks,
-                    'hits': hits,
-                    'misses': misses,
-                    'score': round_data.get('score', 0.0),
-                    'attempts': round_data.get('attempts', 0),
-                    'time_seconds': round_data.get('time', 0.0)
-                })
-            
-            test_result_data['rounds'] = rounds_data
-            test_result_data['total_clicks'] = total_clicks
-            test_result_data['total_hits'] = total_hits
-            test_result_data['total_misses'] = total_misses
-        
-        # Guardar en base de datos
-        try:
-            saved_result = db_service.create_test_result(test_result_data)
-            print(f"✅ Resultado guardado en BD con ID: {saved_result.id}")
-        except Exception as e:
-            print(f"[WARN] Error guardando en BD: {str(e)}")
-            # No fallar la request si falla el guardado
-        
-        # Resultado basado en si hay indicadores de dislexia (riesgo medio o alto)
-        has_indicators = test_result_data['risk_level'] in ['Medio', 'Alto']
-        return Response.success(
-            data={
-                "result": "SÍ" if has_indicators else "NO",
-                "probability": test_result_data['probability'],
-                "confidence": test_result_data['confidence'],
-                "risk_level": test_result_data['risk_level'],
-                "details": test_result_data['details']
-            },
-            message="Evaluación completada usando modelo entrenado (89.48% accuracy)"
-        )
-    
-    except ValueError as e:
-        return Response.error(str(e), 400)
-    except Exception as e:
-        return Response.error(f"Error en evaluación: {str(e)}", 500)
+    data = request.get_json(silent=True)
 
-# ==== ADMIN PANEL ENDPOINTS ====
+    try:
+        user, rounds = validate_evaluation_payload(data)
+    except PayloadValidationError as exc:
+        logger.warning("Payload inválido en rounds/evaluate: %s", exc)
+        return Response.error(str(exc), 400)
+
+    if not inference_service.is_ready:
+        return Response.error(
+            "Modelo de predicción no disponible. Contacta al administrador.",
+            503,
+        )
+
+    try:
+        prediction = inference_service.predict(user, rounds)
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Error de inferencia en rounds/evaluate")
+        return Response.error(f"Error en predicción: {exc}", 500)
+
+    # ---- Persistencia (best effort: no rompe la respuesta al cliente) ----
+    test_result_data = _build_test_result(data, user, prediction)
+    try:
+        saved = db_service.create_test_result(test_result_data)
+        logger.info("Resultado guardado en BD con ID: %s", saved.id)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("No se pudo guardar el resultado en BD: %s", exc)
+
+    # ---- Respuesta (contrato estable con la app) ----
+    return Response.success(
+        data={
+            "result": "SÍ" if prediction["prediction"] else "NO",
+            "probability": round(prediction["probability"] * 100, 2),
+            "confidence": round(prediction["confidence"] * 100, 2),
+            "risk_level": prediction["risk_level"],
+            "recommendation": prediction["recommendation"],
+            "details": test_result_data["details"],
+            "model": prediction["model"],
+        },
+        message=(
+            f"Evaluación completada con modelo "
+            f"v{prediction['model']['version']}"
+        ),
+    )
+
+
+def _build_test_result(data, user, prediction):
+    """Estructura para persistir el resultado (compatible con la BD)."""
+    activities = data.get('activities', [])
+    first = activities[0] if activities else {}
+
+    details = {
+        "activities_processed": len(activities),
+        "total_rounds": prediction["trace"]["rounds_used"],
+        "user_age": user["age"],
+        "user_gender": user["gender"],
+        "risk_level": prediction["risk_level"],
+        "recommendation": prediction["recommendation"],
+        "global_accuracy": prediction["trace"]["global_accuracy"],
+        "model_version": prediction["model"]["version"],
+    }
+
+    result = {
+        'user_id': data.get('userId', 'unknown'),
+        'child_id': data.get('childId'),
+        'activity_id': first.get('name', 'screening_test'),
+        'activity_name': first.get('displayName', 'Prueba de Cribado'),
+        'result': "SÍ" if prediction["prediction"] else "NO",
+        'probability': round(prediction["probability"] * 100, 2),
+        'confidence': round(prediction["confidence"] * 100, 2),
+        'risk_level': prediction["risk_level"],
+        'duration_seconds': data.get('durationSeconds'),
+        'details': details,
+        'user_info': {
+            'name': data.get('userName', 'Usuario Tablet'),
+            'age': user["age"],
+            'gender': user["gender"],
+            'native_lang': user["native_lang"],
+            'other_lang': user["other_lang"],
+        },
+        'child_info': {
+            'name': data.get('childName', 'Niño'),
+            'age': data.get('childAge', user["age"]),
+            'gender': user["gender"],
+            'birth_date': data.get('childBirthDate'),
+        } if data.get('childId') else None,
+    }
+
+    # Detalle por ronda para el historial del panel admin.
+    rounds_data = []
+    total_clicks = total_hits = total_misses = 0
+    for i, rnd in enumerate(first.get('rounds', []) or []):
+        clicks = rnd.get('clicks', 0)
+        hits = rnd.get('hits', 0)
+        misses = rnd.get('misses', 0)
+        total_clicks += clicks
+        total_hits += hits
+        total_misses += misses
+        rounds_data.append({
+            'round_number': i + 1,
+            'clicks': clicks,
+            'hits': hits,
+            'misses': misses,
+            'score': rnd.get('score', 0.0),
+            'attempts': rnd.get('attempts', 0),
+            'time_seconds': rnd.get('time', 0.0),
+        })
+    if rounds_data:
+        result['rounds'] = rounds_data
+        result['total_clicks'] = total_clicks
+        result['total_hits'] = total_hits
+        result['total_misses'] = total_misses
+
+    return result
+
+
+# ==== PANEL ADMIN: USUARIOS ====
 
 @api_bp.route('/users', methods=['GET', 'POST'])
 def users():
-    """Gestión de usuarios"""
+    """Gestión de usuarios."""
     if request.method == 'GET':
         try:
-            users = db_service.get_all_users()
+            all_users = db_service.get_all_users()
             return Response.success(
-                data=[user.to_dict() for user in users],
-                message="Usuarios obtenidos exitosamente"
+                data=[user.to_dict() for user in all_users],
+                message="Usuarios obtenidos exitosamente",
             )
-        except Exception as e:
-            return Response.error(f"Error obteniendo usuarios: {str(e)}", 500)
-    
-    elif request.method == 'POST':
-        try:
-            data = request.get_json()
-            user = db_service.create_user(data)
-            return Response.success(
-                data=user.to_dict(),
-                message="Usuario creado exitosamente"
-            )
-        except Exception as e:
-            return Response.error(f"Error creando usuario: {str(e)}", 500)
+        except Exception as e:  # noqa: BLE001
+            return Response.error(f"Error obteniendo usuarios: {e}", 500)
+
+    try:
+        user = db_service.create_user(request.get_json())
+        return Response.success(
+            data=user.to_dict(), message="Usuario creado exitosamente"
+        )
+    except Exception as e:  # noqa: BLE001
+        return Response.error(f"Error creando usuario: {e}", 500)
+
 
 @api_bp.route('/users/<user_id>', methods=['GET', 'PUT', 'DELETE'])
 def user_by_id(user_id):
-    """Operaciones sobre un usuario específico"""
-    if request.method == 'GET':
-        try:
+    """Operaciones sobre un usuario específico."""
+    try:
+        if request.method == 'GET':
             user = db_service.get_user(user_id)
             if not user:
                 return Response.error("Usuario no encontrado", 404)
-            return Response.success(data=user.to_dict(), message="Usuario obtenido exitosamente")
-        except Exception as e:
-            return Response.error(f"Error obteniendo usuario: {str(e)}", 500)
-    
-    elif request.method == 'PUT':
-        try:
-            data = request.get_json()
-            user = db_service.update_user(user_id, data)
+            return Response.success(data=user.to_dict(), message="Usuario obtenido")
+
+        if request.method == 'PUT':
+            user = db_service.update_user(user_id, request.get_json())
             if not user:
                 return Response.error("Usuario no encontrado", 404)
-            return Response.success(data=user.to_dict(), message="Usuario actualizado exitosamente")
-        except Exception as e:
-            return Response.error(f"Error actualizando usuario: {str(e)}", 500)
-    
-    elif request.method == 'DELETE':
-        try:
-            success = db_service.delete_user(user_id)
-            if not success:
-                return Response.error("Usuario no encontrado", 404)
-            return Response.success(message="Usuario eliminado exitosamente")
-        except Exception as e:
-            return Response.error(f"Error eliminando usuario: {str(e)}", 500)
+            return Response.success(data=user.to_dict(), message="Usuario actualizado")
+
+        if not db_service.delete_user(user_id):
+            return Response.error("Usuario no encontrado", 404)
+        return Response.success(message="Usuario eliminado exitosamente")
+    except Exception as e:  # noqa: BLE001
+        return Response.error(f"Error en operación de usuario: {e}", 500)
+
+
+# ==== PANEL ADMIN: NIÑOS ====
 
 @api_bp.route('/children', methods=['GET', 'POST'])
 def children():
-    """Gestión de niños"""
+    """Gestión de niños."""
     if request.method == 'GET':
         try:
-            children = db_service.get_all_children()
+            all_children = db_service.get_all_children()
             return Response.success(
-                data=[child.to_dict() for child in children],
-                message="Niños obtenidos exitosamente"
+                data=[child.to_dict() for child in all_children],
+                message="Niños obtenidos exitosamente",
             )
-        except Exception as e:
-            return Response.error(f"Error obteniendo niños: {str(e)}", 500)
-    
-    elif request.method == 'POST':
-        try:
-            data = request.get_json()
-            print(f"\n📝 Datos recibidos para crear niño: {data}\n")
-            
-            # Validar que el usuario (tutor) existe
-            user_id = data.get('user_id')
-            if not user_id:
-                return Response.error("user_id es requerido", 400)
-            
-            user = db_service.get_user(user_id)
-            if not user:
-                print(f"[WARN] Usuario {user_id} no existe, creando automáticamente...")
-                return Response.error(f"Usuario (tutor) con ID '{user_id}' no encontrado. Registra primero al tutor.", 404)
-            
-            # Crear el niño
-            child = db_service.create_child(data)
-            
-            # Convertir a dict y retornar
-            child_dict = child.to_dict()
-            print(f"[OK] Retornando child_dict: {child_dict}")
-            
-            return Response.success(
-                data=child_dict,
-                message="Niño creado exitosamente",
-                status_code=201
+        except Exception as e:  # noqa: BLE001
+            return Response.error(f"Error obteniendo niños: {e}", 500)
+
+    try:
+        data = request.get_json()
+        user_id = data.get('user_id')
+        if not user_id:
+            return Response.error("user_id es requerido", 400)
+        if not db_service.get_user(user_id):
+            return Response.error(
+                f"Usuario (tutor) con ID '{user_id}' no encontrado. "
+                "Registra primero al tutor.",
+                404,
             )
-        except Exception as e:
-            import traceback
-            error_msg = traceback.format_exc()
-            print(f"[ERROR] Error creando niño:\n{error_msg}")
-            return Response.error(f"Error creando niño: {str(e)}", 500)
+        child = db_service.create_child(data)
+        return Response.success(
+            data=child.to_dict(),
+            message="Niño creado exitosamente",
+            status_code=201,
+        )
+    except Exception as e:  # noqa: BLE001
+        logger.exception("Error creando niño")
+        return Response.error(f"Error creando niño: {e}", 500)
+
 
 @api_bp.route('/children/<child_id>', methods=['GET', 'PUT', 'DELETE'])
 def child_by_id(child_id):
-    """Operaciones sobre un niño específico"""
-    if request.method == 'GET':
-        try:
+    """Operaciones sobre un niño específico."""
+    try:
+        if request.method == 'GET':
             child = db_service.get_child(child_id)
             if not child:
                 return Response.error("Niño no encontrado", 404)
-            return Response.success(data=child.to_dict(), message="Niño obtenido exitosamente")
-        except Exception as e:
-            return Response.error(f"Error obteniendo niño: {str(e)}", 500)
-    
-    elif request.method == 'PUT':
-        try:
-            data = request.get_json()
-            child = db_service.update_child(child_id, data)
+            return Response.success(data=child.to_dict(), message="Niño obtenido")
+
+        if request.method == 'PUT':
+            child = db_service.update_child(child_id, request.get_json())
             if not child:
                 return Response.error("Niño no encontrado", 404)
-            return Response.success(data=child.to_dict(), message="Niño actualizado exitosamente")
-        except Exception as e:
-            return Response.error(f"Error actualizando niño: {str(e)}", 500)
-    
-    elif request.method == 'DELETE':
-        try:
-            success = db_service.delete_child(child_id)
-            if not success:
-                return Response.error("Niño no encontrado", 404)
-            return Response.success(message="Niño eliminado exitosamente")
-        except Exception as e:
-            return Response.error(f"Error eliminando niño: {str(e)}", 500)
+            return Response.success(data=child.to_dict(), message="Niño actualizado")
+
+        if not db_service.delete_child(child_id):
+            return Response.error("Niño no encontrado", 404)
+        return Response.success(message="Niño eliminado exitosamente")
+    except Exception as e:  # noqa: BLE001
+        return Response.error(f"Error en operación de niño: {e}", 500)
+
+
+# ==== PANEL ADMIN: RESULTADOS Y ESTADISTICAS ====
 
 @api_bp.route('/results', methods=['GET'])
 def get_all_results():
-    """Obtener todos los resultados de pruebas"""
+    """Todos los resultados de pruebas (panel admin)."""
     try:
         results = db_service.get_all_test_results()
         data = []
         for result in results:
             result_dict = result.to_dict()
-            # Agregar nombre de usuario si existe
             if result.user:
                 result_dict['userName'] = result.user.name
             data.append(result_dict)
-        
-        return Response.success(data=data, message="Resultados obtenidos exitosamente")
-    except Exception as e:
-        return Response.error(f"Error obteniendo resultados: {str(e)}", 500)
+        return Response.success(data=data, message="Resultados obtenidos")
+    except Exception as e:  # noqa: BLE001
+        return Response.error(f"Error obteniendo resultados: {e}", 500)
+
 
 @api_bp.route('/results/user/<user_id>', methods=['GET'])
 def get_results_by_user(user_id):
-    """Obtener resultados de un usuario específico"""
+    """Resultados de un usuario específico."""
     try:
         results = db_service.get_test_results_by_user(user_id)
         return Response.success(
             data=[result.to_dict() for result in results],
-            message="Resultados del usuario obtenidos exitosamente"
+            message="Resultados del usuario obtenidos",
         )
-    except Exception as e:
-        return Response.error(f"Error obteniendo resultados del usuario: {str(e)}", 500)
+    except Exception as e:  # noqa: BLE001
+        return Response.error(f"Error obteniendo resultados: {e}", 500)
+
 
 @api_bp.route('/results/child/<child_id>', methods=['GET'])
 def get_results_by_child(child_id):
-    """Obtener resultados de un niño específico"""
+    """Resultados de un niño específico."""
     try:
         results = db_service.get_test_results_by_child(child_id)
         return Response.success(
             data=[result.to_dict() for result in results],
-            message="Resultados del niño obtenidos exitosamente"
+            message="Resultados del niño obtenidos",
         )
-    except Exception as e:
-        return Response.error(f"Error obteniendo resultados del niño: {str(e)}", 500)
+    except Exception as e:  # noqa: BLE001
+        return Response.error(f"Error obteniendo resultados: {e}", 500)
+
 
 @api_bp.route('/statistics', methods=['GET'])
 def get_statistics():
-    """Obtener estadísticas generales del sistema"""
+    """Estadísticas generales del sistema."""
     try:
         stats = db_service.get_statistics()
-        return Response.success(data=stats, message="Estadísticas obtenidas exitosamente")
-    except Exception as e:
-        return Response.error(f"Error obteniendo estadísticas: {str(e)}", 500)
+        return Response.success(data=stats, message="Estadísticas obtenidas")
+    except Exception as e:  # noqa: BLE001
+        return Response.error(f"Error obteniendo estadísticas: {e}", 500)
+
 
 # ==== ERROR HANDLERS ====
+
 @api_bp.errorhandler(404)
 def not_found(error):
-    """Ruta no encontrada"""
     return Response.error("Ruta no encontrada", 404)
+
 
 @api_bp.errorhandler(500)
 def internal_error(error):
-    """Error interno del servidor"""
     return Response.error("Error interno del servidor", 500)

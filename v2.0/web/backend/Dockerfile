@@ -15,11 +15,8 @@ WORKDIR /app
 # Copiar archivos de requisitos
 COPY requirements.txt .
 
-# Instalar dependencias del sistema y Python
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    libmariadb-dev \
-    curl \
+# Instalar dependencias (todas las libs de ML tienen wheels precompilados)
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && pip install --upgrade pip setuptools wheel \
     && pip install -r requirements.txt \
     && apt-get clean \

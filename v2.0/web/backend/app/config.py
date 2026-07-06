@@ -11,28 +11,23 @@ class Config:
     # Flask
     SECRET_KEY = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')
     
-    # Paths - Los pkl están en backend/pkl/
+    # Paths
     BASE_DIR = os.path.abspath(os.path.dirname(__file__))
     BACKEND_ROOT = os.path.dirname(BASE_DIR)  # Sube a backend/
+
+    # Artefactos de ML versionados (generados por ml/train.py).
+    # Para desplegar otra versión: exportar ML_MODEL_VERSION=X.Y.Z
+    ML_MODEL_VERSION = os.getenv('ML_MODEL_VERSION', '4.2.0')
+    ML_ARTIFACTS_DIR = os.path.join(
+        BACKEND_ROOT, "ml_artifacts", f"v{ML_MODEL_VERSION}"
+    )
     
-    MODEL_PATH = os.path.join(BACKEND_ROOT, "pkl", "modelo_dislexia.pkl")
-    IMPUTER_PATH = os.path.join(BACKEND_ROOT, "pkl", "imputer.pkl")
-    SCALER_PATH = os.path.join(BACKEND_ROOT, "pkl", "scaler.pkl")
-    INFO_PATH = os.path.join(BACKEND_ROOT, "pkl", "modelo_info.json")
-    
-    # Database Configuration
-    # Railway provides these env variables automatically
-    DB_HOST = os.getenv('MYSQLHOST', os.getenv('DB_HOST', 'localhost'))
-    DB_PORT = int(os.getenv('MYSQLPORT', os.getenv('DB_PORT', 3306)))
-    DB_NAME = os.getenv('MYSQLDATABASE', os.getenv('DB_NAME', 'dyslexia_db'))
-    DB_USER = os.getenv('MYSQLUSER', os.getenv('DB_USER', 'root'))
-    DB_PASSWORD = os.getenv('MYSQLPASSWORD', os.getenv('DB_PASSWORD', ''))
+    # Database Configuration - SQLite Local
+    # SQLite para desarrollo local sin dependencias externas
+    DB_PATH = os.path.join(BACKEND_ROOT, "dyslexia.db")
     
     # SQLAlchemy
-    SQLALCHEMY_DATABASE_URI = (
-        f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
-        "?charset=utf8mb4"
-    )
+    SQLALCHEMY_DATABASE_URI = f"sqlite:///{DB_PATH}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ECHO = False
     
