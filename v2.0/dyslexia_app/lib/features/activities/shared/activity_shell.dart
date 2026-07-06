@@ -1,0 +1,85 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/widgets.dart';
+
+/// Estructura común de las pantallas de actividad de juego:
+/// cabecera con título y cronómetro, HUD de progreso de rondas
+/// y área de juego expandida debajo.
+///
+/// Pensada para tablets en landscape: la cabecera y el HUD ocupan
+/// poca altura y el [child] recibe todo el espacio restante.
+class ActivityShell extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Color accent;
+  final int currentRound;
+  final int totalRounds;
+  final int elapsedSeconds;
+
+  /// Chips extra del HUD (aciertos, errores…). Usa [HudChip].
+  final List<Widget> hudChips;
+  final Widget child;
+
+  const ActivityShell({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.accent,
+    required this.currentRound,
+    required this.totalRounds,
+    required this.elapsedSeconds,
+    this.hudChips = const [],
+    required this.child,
+  });
+
+  /// Formatea segundos como mm:ss.
+  static String formatTime(int seconds) {
+    final minutes = seconds ~/ 60;
+    final secs = seconds % 60;
+    return '${minutes.toString().padLeft(2, '0')}:'
+        '${secs.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppScaffold(
+      accent: accent,
+      body: Column(
+        children: [
+          ScreenHeader(
+            title: title,
+            subtitle: subtitle,
+            accent: accent,
+            trailing: HudChip(
+              icon: Icons.timer_rounded,
+              label: formatTime(elapsedSeconds),
+              color: accent,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+            child: RoundProgressHud(
+              currentRound: currentRound,
+              totalRounds: totalRounds,
+              accent: accent,
+              trailing: hudChips,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xxl,
+                0,
+                AppSpacing.xxl,
+                AppSpacing.lg,
+              ),
+              child: child,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

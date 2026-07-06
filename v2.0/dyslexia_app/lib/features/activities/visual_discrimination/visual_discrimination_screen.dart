@@ -1,0 +1,299 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../data/models/round_data.dart';
+import '../../../data/services/audio/audio_service.dart';
+import '../../../shared/widgets/widgets.dart';
+import '../../results/screens/round_results_screen.dart';
+import '../shared/activity_shell.dart';
+import 'logic/visual_discrimination_logic.dart';
+import 'widgets/letter_grid.dart';
+import 'widgets/target_letter_panel.dart';
+
+/// Actividad 1: Discriminación Visual de Letras Confundibles.
+///
+/// Basada en Dyspector y PLOS ONE — detecta confusión b/d/p/q.
+/// El niño busca todas las letras iguales a la letra objetivo.
+/// Métricas: clicks, hits, misses, score, accuracy, missrate.
+class VisualDiscriminationActivityScreen extends StatefulWidget {
+  final String userId;
+  final String childId;
+
+  const VisualDiscriminationActivityScreen({
+    super.key,
+    required this.userId,
+    required this.childId,
+  });
+
+  @override
+  State<VisualDiscriminationActivityScreen> createState() =>
+      _VisualDiscriminationActivityScreenState();
+}
+
+class _VisualDiscriminationActivityScreenState
+    extends State<VisualDiscriminationActivityScreen> {
+  // ---- Tiempos del flujo de juego (sin números mágicos en el código) ----
+  static const Duration _introDelay = Duration(milliseconds: 500);
+  static const Duration _roundInstructionDelay = Duration(milliseconds: 300);
+  static const Duration _roundFeedbackDelay = Duration(milliseconds: 500);
+  static const Duration _nextRoundDelay = Duration(seconds: 2);
+  static const Duration _tapFlashDuration = Duration(milliseconds: 600);
+
+  static const Color _accent = AppColors.activityVisual;
+  static const int _totalRounds = VisualDiscriminationLogic.totalRounds;
+
+  final VisualDiscriminationLogic _logic = VisualDiscriminationLogic();
+  final AudioService _audio = AudioService();
+
+  // Estado de rondas
+  int _currentRound = 1;
+  final List<RoundData> _completedRounds = [];
+
+  // Estado de ronda actual
+  int _clicks = 0;
+  int _hits = 0;
+  int _misses = 0;
+  VisualRoundSpec? _spec;
+  final Set<int> _selectedIndices = {};
+
+  // Cronómetro global
+  DateTime? _activityStartTime;
+  Timer? _globalTimer;
+  int _totalSeconds = 0;
+
+  // Feedback visual del último toque
+  bool _showTapFeedback = false;
+  bool _lastTapCorrect = false;
+  Timer? _tapFeedbackTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _initActivityAsync();
+  }
+
+  @override
+  void dispose() {
+    _globalTimer?.cancel();
+    _tapFeedbackTimer?.cancel();
+    AudioService().stopSpeaking();
+    super.dispose();
+  }
+
+  Future<void> _initActivityAsync() async {
+    _activityStartTime = DateTime.now();
+
+    // Esperar a que termine la explicación ANTES de iniciar.
+    await Future.delayed(_introDelay);
+    if (mounted) {
+      await _audio.speak(
+        'Actividad de discriminación visual. Busca todas las letras iguales a la letra objetivo. '
+        'Ten mucho cuidado, porque hay letras muy parecidas. Completarás 10 rondas. ¡Adelante!',
+      );
+    }
+
+    // AHORA comienza la actividad.
+    if (mounted) {
+      _startGlobalTimer();
+      _startRound();
+    }
+  }
+
+  void _startGlobalTimer() {
+    _globalTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() => _totalSeconds++);
+      }
+    });
+  }
+
+  void _startRound() {
+    setState(() {
+      _clicks = 0;
+      _hits = 0;
+      _misses = 0;
+      _selectedIndices.clear();
+      _spec = _logic.generateRound(_currentRound);
+    });
+
+    // Instrucción por voz.
+    Future.delayed(_roundInstructionDelay, () {
+      if (mounted) {
+        _audio.speak(
+          'Ronda $_currentRound de $_totalRounds. Busca todas las letras ${_spec!.targetLetter}. '
+          'Toca cada una que encuentres.',
+        );
+      }
+    });
+  }
+
+  void _onLetterTap(int index) {
+    final spec = _spec;
+    if (spec == null || _selectedIndices.contains(index)) return;
+
+    final isCorrect = spec.correctIndices.contains(index);
+
+    setState(() {
+      _clicks++;
+      _selectedIndices.add(index);
+
+      if (isCorrect) {
+        _hits++;
+        _audio.speak('Bien', rate: 0.5, pitch: 1.2);
+      } else {
+        _misses++;
+        _audio.speak('Esa no', rate: 0.5, pitch: 0.9);
+      }
+
+      _lastTapCorrect = isCorrect;
+      _showTapFeedback = true;
+    });
+
+    _tapFeedbackTimer?.cancel();
+    _tapFeedbackTimer = Timer(_tapFlashDuration, () {
+      if (mounted) setState(() => _showTapFeedback = false);
+    });
+
+    // Verificar si completó la ronda.
+    if (VisualDiscriminationLogic.isRoundComplete(
+      selected: _selectedIndices,
+      correct: spec.correctIndices,
+      totalTiles: spec.letters.length,
+    )) {
+      _completeRound();
+    }
+  }
+
+  void _completeRound() {
+    final spec = _spec!;
+
+    // Calcular métricas finales (mismo cálculo que la versión original).
+    final actualMisses = spec.correctIndices.length - _hits;
+    final finalMisses = _misses + actualMisses;
+
+    final roundData = RoundData(
+      roundNumber: _currentRound,
+      clicks: _clicks,
+      hits: _hits,
+      misses: finalMisses,
+      score: _hits,
+      accuracy: _clicks > 0 ? _hits / _clicks : 0.0,
+      missrate: _clicks > 0 ? finalMisses / _clicks : 0.0,
+      timestamp: DateTime.now(),
+    );
+    _completedRounds.add(roundData);
+
+    // Feedback de voz.
+    final accuracy = (roundData.accuracy * 100).toInt();
+    Future.delayed(_roundFeedbackDelay, () {
+      if (mounted) {
+        _audio.speak(
+          'Ronda completada. Precisión: $accuracy por ciento',
+          rate: 0.45,
+          pitch: 1.1,
+        );
+      }
+    });
+
+    if (_currentRound < _totalRounds) {
+      Future.delayed(_nextRoundDelay, () {
+        if (mounted) {
+          setState(() => _currentRound++);
+          _startRound();
+        }
+      });
+    } else {
+      Future.delayed(_nextRoundDelay, () {
+        if (mounted) _finishActivity();
+      });
+    }
+  }
+
+  void _finishActivity() {
+    final endTime = DateTime.now();
+    final duration = endTime.difference(_activityStartTime!);
+
+    final result = ActivityRoundResult(
+      activityId: 'visual_discrimination',
+      activityName: 'Discriminación Visual',
+      rounds: _completedRounds,
+      startTime: _activityStartTime!,
+      endTime: endTime,
+      totalDuration: duration,
+    );
+
+    _audio.speak(
+      '¡Actividad completada! Has completado las $_totalRounds rondas.',
+      rate: 0.45,
+      pitch: 1.2,
+    );
+
+    context.replaceScreen(
+      RoundResultsScreen(
+        result: result,
+        userId: widget.userId,
+        childId: widget.childId,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spec = _spec;
+
+    return ActivityShell(
+      title: 'Discriminación Visual',
+      subtitle: 'Encuentra las letras iguales',
+      accent: _accent,
+      currentRound: _currentRound,
+      totalRounds: _totalRounds,
+      elapsedSeconds: _totalSeconds,
+      child: spec == null
+          ? const Center(child: CircularProgressIndicator())
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Panel izquierdo: letra objetivo + métricas en vivo.
+                Expanded(
+                  flex: 2,
+                  child: TargetLetterPanel(
+                    targetLetter: spec.targetLetter,
+                    accent: _accent,
+                    clicks: _clicks,
+                    hits: _hits,
+                    misses: _misses,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xxl),
+                // Área de juego: grid de letras + flash de feedback.
+                Expanded(
+                  flex: 3,
+                  child: Stack(
+                    children: [
+                      AnimatedSwitcher(
+                        duration: AppMotion.slow,
+                        switchInCurve: AppMotion.standard,
+                        switchOutCurve: AppMotion.standard,
+                        child: LetterGrid(
+                          key: ValueKey(_currentRound),
+                          spec: spec,
+                          selectedIndices: _selectedIndices,
+                          accent: _accent,
+                          onLetterTap: _onLetterTap,
+                        ),
+                      ),
+                      AnswerFeedbackOverlay(
+                        show: _showTapFeedback,
+                        correct: _lastTapCorrect,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}

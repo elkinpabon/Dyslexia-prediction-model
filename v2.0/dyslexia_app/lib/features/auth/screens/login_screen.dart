@@ -1,0 +1,196 @@
+import 'package:flutter/material.dart';
+import 'package:logger/logger.dart';
+
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../data/services/db/database_service.dart';
+import '../../../data/services/db/storage_service.dart';
+import '../../../shared/widgets/widgets.dart';
+import '../widgets/auth_card.dart';
+import '../widgets/auth_form_message.dart';
+import '../widgets/auth_header.dart';
+import '../widgets/auth_layout.dart';
+import '../widgets/auth_link_row.dart';
+
+/// Pantalla de inicio de sesión para padres/tutores.
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _logger = Logger();
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _login() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final db = DatabaseService();
+      final userProfile = await db.loginUser(
+        username: _usernameController.text.trim(),
+        password: _passwordController.text,
+      );
+
+      if (mounted) {
+        if (userProfile != null) {
+          _logger.i('Login exitoso: ${userProfile.name}');
+
+          // Guardar perfil en StorageService
+          final storage = StorageService();
+          await storage.saveUserProfile(userProfile);
+
+          if (mounted) {
+            Navigator.of(context)
+                .pushReplacementNamed(AppRoutes.home, arguments: userProfile.id);
+          }
+        } else {
+          setState(() => _errorMessage = 'Usuario o contraseña incorrectos');
+        }
+      }
+    } catch (e) {
+      _logger.e('Error en login: $e');
+      if (mounted) {
+        setState(
+          () => _errorMessage = 'Error al iniciar sesión. Intenta de nuevo.',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  void _goToRegister() =>
+      Navigator.of(context).pushNamed(AppRoutes.register);
+
+  @override
+  Widget build(BuildContext context) {
+    return AppScaffold(
+      body: AuthLayout(
+        branding: const FadeSlideIn(
+          offset: Offset(-16, 0),
+          child: AuthHeader(),
+        ),
+        form: FadeSlideIn(
+          delay: AppMotion.fast,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AuthCard(
+                title: 'Inicia Sesión',
+                subtitle: 'Accede con tu cuenta',
+                child: _LoginForm(
+                  formKey: _formKey,
+                  usernameController: _usernameController,
+                  passwordController: _passwordController,
+                  isLoading: _isLoading,
+                  errorMessage: _errorMessage,
+                  onSubmit: _login,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+              AuthLinkRow(
+                question: '¿No tienes cuenta?',
+                actionLabel: 'Regístrate aquí',
+                onTap: _isLoading ? null : _goToRegister,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Formulario de credenciales: campos, mensaje de error y CTA.
+class _LoginForm extends StatelessWidget {
+  final GlobalKey<FormState> formKey;
+  final TextEditingController usernameController;
+  final TextEditingController passwordController;
+  final bool isLoading;
+  final String? errorMessage;
+  final VoidCallback onSubmit;
+
+  const _LoginForm({
+    required this.formKey,
+    required this.usernameController,
+    required this.passwordController,
+    required this.isLoading,
+    required this.errorMessage,
+    required this.onSubmit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Form(
+      key: formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppTextField(
+            controller: usernameController,
+            enabled: !isLoading,
+            label: 'Usuario',
+            hint: 'Ingresa tu usuario',
+            prefixIcon: Icons.person_outline,
+            textInputAction: TextInputAction.next,
+            validator: (value) {
+              if (value?.isEmpty ?? true) {
+                return 'El usuario es requerido';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          AppTextField(
+            controller: passwordController,
+            enabled: !isLoading,
+            label: 'Contraseña',
+            hint: 'Ingresa tu contraseña',
+            prefixIcon: Icons.lock_outline,
+            obscure: true,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => onSubmit(),
+            validator: (value) {
+              if (value?.isEmpty ?? true) {
+                return 'La contraseña es requerida';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: AppSpacing.xxl),
+          AuthFormMessage(message: errorMessage),
+          AppButton.primary(
+            label: isLoading ? 'Iniciando...' : 'Iniciar Sesión',
+            icon: Icons.login,
+            isLoading: isLoading,
+            expanded: true,
+            size: AppButtonSize.large,
+            onPressed: isLoading ? null : onSubmit,
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_theme.dart';
+import '../../../../shared/widgets/widgets.dart';
+
+/// Panel de escucha: invita al niño a oír el fonema y permite repetirlo.
+class ListenPanel extends StatelessWidget {
+  final Color accent;
+  final VoidCallback onRepeat;
+
+  const ListenPanel({
+    super.key,
+    required this.accent,
+    required this.onRepeat,
+  });
+
+  static const double _iconCircleSize = 96;
+  static const double _iconSize = 48;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.colors;
+
+    return Container(
+      padding: AppSpacing.card,
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: AppRadius.xlAll,
+        border: Border.all(color: accent.withValues(alpha: 0.35), width: 2),
+        boxShadow: AppShadows.low(accent),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: _iconCircleSize,
+            height: _iconCircleSize,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: AppColors.gradientOf(accent),
+              boxShadow: AppShadows.high(accent),
+            ),
+            child: const Icon(
+              Icons.hearing_rounded,
+              size: _iconSize,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text(
+            'Escucha el sonido',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '¿Qué letra corresponde al sonido?',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          AppButton(
+            label: 'Repetir sonido',
+            icon: Icons.volume_up_rounded,
+            color: accent,
+            size: AppButtonSize.large,
+            onPressed: onRepeat,
+          ),
+        ],
+      ),
+    );
+  }
+}

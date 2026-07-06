@@ -1,0 +1,350 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../data/models/round_data.dart';
+import '../../../data/services/audio/audio_service.dart';
+import '../../../shared/widgets/widgets.dart';
+import '../../results/screens/round_results_screen.dart';
+import '../shared/activity_shell.dart';
+import 'logic/sequence_rounds_logic.dart';
+import 'widgets/listen_panel.dart';
+import 'widgets/selection_result_banner.dart';
+
+/// Actividad 2: Correspondencia Sonido-Letra (PLOS ONE - Dyspector).
+///
+/// Audio de fonema → seleccionar la letra correcta entre confundibles.
+/// Detecta confusión de letras visualmente similares (b/d/p/q, m/n, f/v).
+/// 10 rondas; genera clicks, hits, misses, score, accuracy y missrate.
+class SequenceRoundsActivityScreen extends StatefulWidget {
+  final String userId;
+  final String childId;
+
+  const SequenceRoundsActivityScreen({
+    super.key,
+    required this.userId,
+    required this.childId,
+  });
+
+  @override
+  State<SequenceRoundsActivityScreen> createState() =>
+      _SequenceRoundsActivityScreenState();
+}
+
+class _SequenceRoundsActivityScreenState
+    extends State<SequenceRoundsActivityScreen> {
+  // ---- Tiempos del flujo de juego ----
+  static const Duration _introDelay = Duration(milliseconds: 500);
+  static const Duration _roundInstructionDelay = Duration(milliseconds: 500);
+  static const Duration _phonemeDelay = Duration(milliseconds: 2800);
+  static const Duration _nextRoundDelay = Duration(milliseconds: 2500);
+
+  static const Color _accent = AppColors.activitySoundLetter;
+  static const int _totalRounds = SequenceRoundsLogic.totalRounds;
+
+  static const double _optionSize = 130;
+  static const double _optionFontSize = 56;
+
+  final SequenceRoundsLogic _logic = SequenceRoundsLogic();
+  final AudioService _audio = AudioService();
+
+  // Estado de rondas
+  int _currentRound = 1;
+  final List<RoundData> _completedRounds = [];
+
+  // Estado de ronda actual
+  int _clickCount = 0;
+  int _correctClicks = 0;
+  int _incorrectClicks = 0;
+  String _targetLetter = '';
+  List<String> _optionLetters = const [];
+  String? _selectedLetter;
+  bool _showFeedback = false;
+
+  // Cronómetro global
+  DateTime? _activityStartTime;
+  Timer? _globalTimer;
+  int _totalSeconds = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _initActivityAsync();
+  }
+
+  @override
+  void dispose() {
+    _globalTimer?.cancel();
+    AudioService().stopSpeaking();
+    super.dispose();
+  }
+
+  Future<void> _initActivityAsync() async {
+    _activityStartTime = DateTime.now();
+
+    // Esperar a que termine la explicación ANTES de iniciar.
+    await Future.delayed(_introDelay);
+    if (mounted) {
+      await _audio.speak(
+        'Actividad de correspondencia sonido-letra. Escucha con atención. '
+        'Oirás un sonido, y deberás seleccionar la letra correcta entre varias opciones muy parecidas. '
+        'Completarás 10 rondas. ¡Presta mucha atención! Comenzamos.',
+      );
+    }
+
+    // AHORA comienza la actividad.
+    if (mounted) {
+      _startGlobalTimer();
+      _startRound();
+    }
+  }
+
+  void _startGlobalTimer() {
+    _globalTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _totalSeconds++);
+    });
+  }
+
+  void _startRound() {
+    final config = _logic.roundFor(_currentRound);
+
+    setState(() {
+      _clickCount = 0;
+      _correctClicks = 0;
+      _incorrectClicks = 0;
+      _targetLetter = config.target;
+      _optionLetters = _logic.shuffledOptionsFor(_currentRound);
+      _selectedLetter = null;
+      _showFeedback = false;
+    });
+
+    // Instrucción y luego el fonema.
+    Future.delayed(_roundInstructionDelay, () {
+      if (mounted) {
+        _audio.speak(
+          'Ronda $_currentRound de $_totalRounds. Escucha el sonido, y selecciona la letra correcta.',
+        );
+
+        Future.delayed(_phonemeDelay, () {
+          if (mounted) {
+            _playPhonemeSound(config.audio);
+          }
+        });
+      }
+    });
+  }
+
+  void _playPhonemeSound(String phoneme) {
+    _audio.speak(phoneme, rate: 0.3, pitch: 1.0);
+  }
+
+  void _onRepeatAudio() {
+    _playPhonemeSound(_logic.roundFor(_currentRound).audio);
+  }
+
+  void _onLetterTap(String letter) {
+    if (_selectedLetter != null) return; // Ya seleccionó.
+
+    setState(() {
+      _clickCount++;
+      _selectedLetter = letter;
+      _showFeedback = true;
+
+      if (letter == _targetLetter) {
+        _correctClicks++;
+      } else {
+        _incorrectClicks++;
+      }
+    });
+
+    _evaluateRound();
+  }
+
+  void _evaluateRound() {
+    final isCorrect = _selectedLetter == _targetLetter;
+
+    final roundData = RoundData.calculate(
+      roundNumber: _currentRound,
+      clicks: _clickCount,
+      hits: _correctClicks,
+      misses: _incorrectClicks,
+    );
+    _completedRounds.add(roundData);
+
+    if (isCorrect) {
+      _audio.speak(
+        '¡Correcto! Es la letra $_targetLetter',
+        rate: 0.5,
+        pitch: 1.2,
+      );
+    } else {
+      _audio.speak(
+        'Incorrecto. Era la letra $_targetLetter',
+        rate: 0.5,
+        pitch: 0.8,
+      );
+    }
+
+    // Avanzar a la siguiente ronda.
+    Future.delayed(_nextRoundDelay, () {
+      if (!mounted) return;
+      if (_currentRound < _totalRounds) {
+        setState(() => _currentRound++);
+        _startRound();
+      } else {
+        _finishActivity();
+      }
+    });
+  }
+
+  Future<void> _finishActivity() async {
+    _globalTimer?.cancel();
+
+    final result = ActivityRoundResult(
+      activityId: 'sound_letter_correspondence',
+      activityName: 'Correspondencia Sonido-Letra',
+      rounds: _completedRounds,
+      startTime: _activityStartTime!,
+      endTime: DateTime.now(),
+      totalDuration: Duration(seconds: _totalSeconds),
+    );
+
+    await _audio.speak(
+      '¡Actividad completada! Precisión promedio: ${(result.averageAccuracy * 100).toStringAsFixed(1)} por ciento',
+      rate: 0.45,
+      pitch: 1.1,
+    );
+
+    if (mounted) {
+      context.replaceScreen(
+        RoundResultsScreen(
+          result: result,
+          userId: widget.userId,
+          childId: widget.childId,
+        ),
+      );
+    }
+  }
+
+  OptionTileState _stateFor(String letter) {
+    if (!_showFeedback) {
+      return _selectedLetter == letter
+          ? OptionTileState.selected
+          : OptionTileState.idle;
+    }
+    if (letter == _targetLetter) return OptionTileState.correct;
+    if (letter == _selectedLetter) return OptionTileState.incorrect;
+    return OptionTileState.disabled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ActivityShell(
+      title: 'Correspondencia Sonido-Letra',
+      subtitle: 'Escucha y elige la letra',
+      accent: _accent,
+      currentRound: _currentRound,
+      totalRounds: _totalRounds,
+      elapsedSeconds: _totalSeconds,
+      child: _optionLetters.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Panel izquierdo: escuchar / repetir el sonido.
+                Expanded(
+                  flex: 2,
+                  child: ListenPanel(accent: _accent, onRepeat: _onRepeatAudio),
+                ),
+                const SizedBox(width: AppSpacing.xxl),
+                // Área de juego: opciones grandes + feedback.
+                Expanded(
+                  flex: 3,
+                  child: Stack(
+                    children: [
+                      AnimatedSwitcher(
+                        duration: AppMotion.slow,
+                        switchInCurve: AppMotion.standard,
+                        switchOutCurve: AppMotion.standard,
+                        child: _RoundOptions(
+                          key: ValueKey(_currentRound),
+                          options: _optionLetters,
+                          stateFor: _stateFor,
+                          onLetterTap: _onLetterTap,
+                          banner: _showFeedback
+                              ? SelectionResultBanner(
+                                  correct: _selectedLetter == _targetLetter,
+                                  selectedLetter: _selectedLetter ?? '',
+                                  targetLetter: _targetLetter,
+                                )
+                              : null,
+                        ),
+                      ),
+                      AnswerFeedbackOverlay(
+                        show: _showFeedback,
+                        correct: _selectedLetter == _targetLetter,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// Opciones de letras de la ronda (grandes, en cuadrícula 2x2 fluida)
+/// más el banner de resultado cuando ya se respondió.
+class _RoundOptions extends StatelessWidget {
+  final List<String> options;
+  final OptionTileState Function(String letter) stateFor;
+  final ValueChanged<String> onLetterTap;
+  final Widget? banner;
+
+  const _RoundOptions({
+    super.key,
+    required this.options,
+    required this.stateFor,
+    required this.onLetterTap,
+    this.banner,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppSpacing.xl,
+          runSpacing: AppSpacing.xl,
+          children: [
+            for (final letter in options)
+              OptionTile(
+                text: letter,
+                width: _SequenceRoundsActivityScreenState._optionSize,
+                height: _SequenceRoundsActivityScreenState._optionSize,
+                fontSize: _SequenceRoundsActivityScreenState._optionFontSize,
+                accent: AppColors.activitySoundLetter,
+                state: stateFor(letter),
+                onTap: () => onLetterTap(letter),
+              ),
+          ],
+        ),
+        // Banner de resultado con aparición suave.
+        AnimatedSwitcher(
+          duration: AppMotion.base,
+          switchInCurve: AppMotion.playful,
+          child: banner == null
+              ? const SizedBox(height: AppSpacing.huge)
+              : Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xxl),
+                  child: banner,
+                ),
+        ),
+      ],
+    );
+  }
+}

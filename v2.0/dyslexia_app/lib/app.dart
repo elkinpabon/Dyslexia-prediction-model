@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'core/router/app_router.dart';
+import 'core/theme/app_theme.dart';
+import 'data/services/api_service.dart';
+import 'data/services/audio/audio_service.dart';
+import 'data/services/db/database_service.dart';
+import 'data/services/db/storage_service.dart';
+import 'features/auth/screens/login_screen.dart';
+import 'features/auth/screens/register_screen.dart';
+import 'features/home/screens/home_screen.dart';
+import 'features/profile/screens/child_profile_screen.dart';
+import 'features/profile/screens/parent_profile_screen.dart';
+
+/// Raíz de la aplicación: providers de servicios + MaterialApp.
+///
+/// El bootstrap (orientación, servicios) vive en main.dart; aquí solo se
+/// compone la app. Las rutas nombradas usan [AppPageRoute] para que todas
+/// las transiciones compartan el mismo lenguaje de motion.
+class DyslexiaApp extends StatelessWidget {
+  const DyslexiaApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        Provider<ApiService>(create: (_) => ApiService()),
+        Provider<AudioService>(create: (_) => AudioService()),
+        Provider<StorageService>(create: (_) => StorageService()),
+        Provider<DatabaseService>(create: (_) => DatabaseService()),
+      ],
+      child: MaterialApp(
+        title: 'DyslexiaApp',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeMode.system,
+        home: const LoginScreen(),
+        onGenerateRoute: _onGenerateRoute,
+      ),
+    );
+  }
+
+  Route<dynamic>? _onGenerateRoute(RouteSettings settings) {
+    final builder = switch (settings.name) {
+      AppRoutes.login => (_) => const LoginScreen(),
+      AppRoutes.register => (_) => const RegisterScreen(),
+      AppRoutes.home => (_) {
+          final args = settings.arguments;
+          return HomeScreen(userId: args is String ? args : null);
+        },
+      AppRoutes.parentProfile => (_) => const ParentProfileScreen(),
+      AppRoutes.childProfile => (_) => const ChildProfileScreen(),
+      _ => null,
+    };
+    if (builder == null) return null;
+    return AppPageRoute(builder: builder, settings: settings);
+  }
+}

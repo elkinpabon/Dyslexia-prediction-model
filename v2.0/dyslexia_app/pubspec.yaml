@@ -31,39 +31,30 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-  
   # HTTP y networking
   http: ^1.1.0
-  
+
   # Reconocimiento de voz y síntesis (PLN)
   speech_to_text: ^7.0.0
   flutter_tts: ^4.2.0
-  record: ^6.0.0
-  
+
   # Audio y multimedia
   audioplayers: ^6.1.0
-  path_provider: ^2.1.5
-  
+
   # Estado y gestión
   provider: ^6.1.1
-  
+
   # Almacenamiento local
   shared_preferences: ^2.3.2
   sqflite: ^2.3.0
   path: ^1.9.0
-  
-  # UI y animaciones
-  animations: ^2.0.11
+
+  # Gráficas
   fl_chart: ^0.70.1
-  lottie: ^3.2.0
-  
+
   # Utilidades
-  intl: ^0.20.1
   logger: ^2.5.0
-  
+
   # Fuente optimizada para dislexia
   google_fonts: ^6.1.0
 
@@ -88,12 +79,6 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
-
-  # Assets para la aplicación
-  assets:
-    - assets/sounds/
-    - assets/animations/
-    - assets/images/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

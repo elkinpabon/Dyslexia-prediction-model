@@ -1,31 +1,76 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// import 'package:dyslexia_app/main.dart';
+import 'package:dyslexia_app/core/theme/app_theme.dart';
+import 'package:dyslexia_app/shared/widgets/widgets.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // TODO: Update tests for new app structure
-    // Build our app and trigger a frame.
-    // await tester.pumpWidget(const MyApp());
+  group('Design system', () {
+    testWidgets('AppButton renderiza y responde al tap', (tester) async {
+      var pressed = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: Center(
+              child: AppButton(
+                label: 'Continuar',
+                onPressed: () => pressed = true,
+              ),
+            ),
+          ),
+        ),
+      );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      expect(find.text('Continuar'), findsOneWidget);
+      await tester.tap(find.byType(AppButton));
+      expect(pressed, isTrue);
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    testWidgets('AppButton en loading no dispara onPressed', (tester) async {
+      var pressed = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: AppButton(
+              label: 'Guardar',
+              isLoading: true,
+              onPressed: () => pressed = true,
+            ),
+          ),
+        ),
+      );
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+      await tester.tap(find.byType(AppButton));
+      expect(pressed, isFalse);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+
+    testWidgets('EmptyState muestra título y acción', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: EmptyState(
+              title: 'Sin perfiles',
+              message: 'Crea un perfil para empezar',
+              actionLabel: 'Crear perfil',
+              onAction: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sin perfiles'), findsOneWidget);
+      expect(find.text('Crear perfil'), findsOneWidget);
+    });
+
+    testWidgets('Temas claro y oscuro exponen tokens semánticos',
+        (tester) async {
+      expect(AppTheme.light.extension<AppSemanticColors>(), isNotNull);
+      expect(AppTheme.dark.extension<AppSemanticColors>(), isNotNull);
+    });
   });
 }
