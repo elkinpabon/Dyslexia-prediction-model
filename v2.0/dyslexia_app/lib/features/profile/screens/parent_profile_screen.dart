@@ -126,7 +126,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
     if (confirmed && mounted) _logout();
   }
 
-  void _logout() {
+  Future<void> _logout() async {
+    // Cerrar sesión de verdad: eliminar el perfil guardado y la selección
+    // de niño (si no, el auto-login volvería a entrar solo).
+    await _storageService.clearSession();
+    if (!mounted) return;
     AppSnackbar.info(context, 'Sesión cerrada');
     Navigator.of(context)
         .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);

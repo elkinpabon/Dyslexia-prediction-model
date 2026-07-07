@@ -67,9 +67,52 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
   @override
   void initState() {
     super.initState();
-    // Solo el cribado completo se evalúa con el modelo; la práctica no.
+    // Solo el cribado completo se evalúa con el modelo; la práctica se
+    // guarda localmente sin predicción para el historial del niño.
     if (widget.isScreening) {
       _persistAndEvaluate();
+    } else {
+      _persistPracticeResult();
+    }
+  }
+
+  /// Guarda el resultado de un juego de práctica (solo métricas locales,
+  /// nunca predicción ML) para que aparezca en las estadísticas del niño.
+  Future<void> _persistPracticeResult() async {
+    final practiceResult = ActivityResult(
+      activityId: widget.result.activityId,
+      activityName: widget.result.activityName,
+      timestamp: DateTime.now(),
+      result: 'PRÁCTICA',
+      probability: 0,
+      confidence: 0,
+      kind: ActivityResultKind.practice,
+      details: {
+        'averageAccuracy': widget.result.averageAccuracy,
+        'totalClicks': widget.result.totalClicks,
+        'totalHits': widget.result.totalHits,
+        'totalMisses': widget.result.totalMisses,
+        'rounds': widget.result.rounds
+            .map((round) => {
+                  'roundNumber': round.roundNumber,
+                  'clicks': round.clicks,
+                  'hits': round.hits,
+                  'misses': round.misses,
+                  'accuracy': round.accuracy,
+                  'avgReactionMs': round.avgReactionMs,
+                })
+            .toList(),
+      },
+      duration: widget.result.totalDuration,
+    );
+
+    final saved = await DatabaseService().saveActivityResult(
+      userId: widget.userId,
+      childId: widget.childId,
+      result: practiceResult,
+    );
+    if (!saved) {
+      debugPrint('No se pudo guardar el resultado de práctica');
     }
   }
 

@@ -293,8 +293,10 @@ class _RegisterForm extends StatelessWidget {
               if (value?.isEmpty ?? true) {
                 return 'El email es requerido';
               }
-              if (!value!.contains('@')) {
-                return 'Ingresa un email válido';
+              final emailPattern =
+                  RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
+              if (!emailPattern.hasMatch(value!.trim())) {
+                return 'Ingresa un email válido (ej: nombre@dominio.com)';
               }
               return null;
             },
@@ -304,7 +306,7 @@ class _RegisterForm extends StatelessWidget {
             controller: passwordController,
             enabled: !isLoading,
             label: 'Contraseña',
-            hint: 'Mínimo 6 caracteres',
+            hint: 'Mínimo 8 caracteres, con letras y números',
             prefixIcon: Icons.lock_outline,
             obscure: true,
             textInputAction: TextInputAction.next,
@@ -312,8 +314,12 @@ class _RegisterForm extends StatelessWidget {
               if (value?.isEmpty ?? true) {
                 return 'La contraseña es requerida';
               }
-              if (value!.length < 6) {
-                return 'La contraseña debe tener al menos 6 caracteres';
+              if (value!.length < 8) {
+                return 'La contraseña debe tener al menos 8 caracteres';
+              }
+              if (!value.contains(RegExp(r'[A-Za-z]')) ||
+                  !value.contains(RegExp(r'[0-9]'))) {
+                return 'Debe combinar letras y números';
               }
               return null;
             },

@@ -19,23 +19,25 @@ const Users = () => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const usersResponse = await apiService.getUsers();
+      // Una sola petición de usuarios y otra de niños (nunca dentro de un
+      // bucle): el cruce tutor-niño se hace en memoria.
+      const [usersResponse, childrenResponse] = await Promise.all([
+        apiService.getUsers(),
+        apiService.getChildren(),
+      ]);
       const users = usersResponse.data || [];
+      const allChildren = childrenResponse.data || [];
+
       const allRows = [];
       for (const user of users) {
-        try {
-          const childrenResponse = await apiService.getChildren();
-          const allChildren = childrenResponse.data || [];
-          const userChildren = allChildren.filter(child => child.user_id === user.id);
-          if (userChildren.length > 0) {
-            for (const child of userChildren) {
-              allRows.push({ id: child.id, tutorId: user.id, tutorName: user.name, childId: child.id, childName: child.name, childAge: child.age, isChild: true });
-            }
-          } else {
-            allRows.push({ id: user.id, tutorId: user.id, tutorName: user.name, childId: null, childName: "N/A", childAge: "N/A", isChild: false });
+        const userChildren = allChildren.filter(
+          (child) => child.user_id === user.id
+        );
+        if (userChildren.length > 0) {
+          for (const child of userChildren) {
+            allRows.push({ id: child.id, tutorId: user.id, tutorName: user.name, childId: child.id, childName: child.name, childAge: child.age, isChild: true });
           }
-        } catch (error) {
-          console.error(`Error: ${error}`);
+        } else {
           allRows.push({ id: user.id, tutorId: user.id, tutorName: user.name, childId: null, childName: "N/A", childAge: "N/A", isChild: false });
         }
       }
@@ -151,7 +153,7 @@ const Users = () => {
             <TableContainer sx={{ overflowX: "auto" }}>
               <Table size="small">
                 <TableHead><TableRow sx={{ backgroundColor: "#f5f5f5" }}><TableCell sx={{ fontWeight: "bold" }}>Actividad</TableCell><TableCell sx={{ fontWeight: "bold" }}>Fecha</TableCell><TableCell sx={{ fontWeight: "bold" }}>Res.</TableCell><TableCell sx={{ fontWeight: "bold" }}>%</TableCell><TableCell sx={{ fontWeight: "bold" }}>Riesgo</TableCell></TableRow></TableHead>
-                <TableBody>{resultsData.map((r, i) => (<TableRow key={i} hover><TableCell sx={{ fontSize: "0.8rem" }}>{r.activityName?.substring(0, 12)}</TableCell><TableCell sx={{ fontSize: "0.8rem" }}>{new Date(r.timestamp).toLocaleDateString("es-ES", { month: "short", day: "numeric" })}</TableCell><TableCell><Chip label={r.result} size="small" color={r.result === "SÍ" ? "error" : "success"} variant="outlined" /></TableCell><TableCell sx={{ fontSize: "0.8rem" }}>{r.probability?.toFixed(0)}%</TableCell><TableCell><Chip label={r.riskLevel?.substring(0, 3)} size="small" color={getRiskColor(r.probability)} variant="outlined" /></TableCell></TableRow>))}</TableBody>
+                <TableBody>{resultsData.map((r, i) => (<TableRow key={i} hover><TableCell sx={{ fontSize: "0.8rem" }}>{r.activity_name?.substring(0, 12)}</TableCell><TableCell sx={{ fontSize: "0.8rem" }}>{new Date(r.timestamp).toLocaleDateString("es-ES", { month: "short", day: "numeric" })}</TableCell><TableCell><Chip label={r.result} size="small" color={r.result === "SÍ" ? "error" : "success"} variant="outlined" /></TableCell><TableCell sx={{ fontSize: "0.8rem" }}>{r.probability?.toFixed(0)}%</TableCell><TableCell><Chip label={r.risk_level?.substring(0, 3)} size="small" color={getRiskColor(r.probability)} variant="outlined" /></TableCell></TableRow>))}</TableBody>
               </Table>
             </TableContainer>
           )}

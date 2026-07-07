@@ -11,12 +11,15 @@ La prediccion proviene EXCLUSIVAMENTE del pipeline calibrado cargado por
 ml_core.InferenceService: aqui no hay heuristicas ni ajustes manuales.
 """
 
+import hmac
 import logging
 import time
 from collections import defaultdict, deque
 from functools import wraps
 
-from flask import Blueprint, request
+from flask import Blueprint, current_app, request
+
+from app.utils.auth import admin_required, generate_admin_token
 
 from app.config import Config
 from app.services.database_service import DatabaseService
@@ -77,6 +80,47 @@ def rate_limited(f):
         return f(*args, **kwargs)
 
     return wrapper
+
+
+def _pagination_params(default_limit: int = 200, max_limit: int = 1000):
+    """Lee limit/offset de la query string con topes seguros."""
+    try:
+        limit = int(request.args.get('limit', default_limit))
+        offset = int(request.args.get('offset', 0))
+    except (TypeError, ValueError):
+        return default_limit, 0
+    return max(1, min(limit, max_limit)), max(0, offset)
+
+
+# ==== AUTENTICACION DEL PANEL ADMIN ====
+
+@api_bp.route('/admin/login', methods=['POST'])
+def admin_login():
+    """Emite un token de administrador para el panel web.
+
+    Los endpoints que exponen datos de menores (/users, /children,
+    /results, /statistics) exigen este token ademas de la X-Api-Key.
+    """
+    data = request.get_json(silent=True) or {}
+    username = str(data.get('username', ''))
+    password = str(data.get('password', ''))
+
+    valid = hmac.compare_digest(
+        username, current_app.config['ADMIN_USERNAME']
+    ) & hmac.compare_digest(
+        password, current_app.config['ADMIN_PASSWORD']
+    )
+    if not valid:
+        logger.warning("Login de administrador fallido (usuario: %s)", username)
+        return Response.error("Credenciales incorrectas", 401)
+
+    return Response.success(
+        data={
+            "token": generate_admin_token(username),
+            "expires_in_seconds": current_app.config['ADMIN_TOKEN_MAX_AGE'],
+        },
+        message="Sesión de administrador iniciada",
+    )
 
 
 # ==== SALUD Y METADATA ====
@@ -267,31 +311,53 @@ def _build_test_result(data, user, prediction):
 
 # ==== PANEL ADMIN: USUARIOS ====
 
-@api_bp.route('/users', methods=['GET', 'POST'])
-def users():
-    """Gestión de usuarios."""
-    if request.method == 'GET':
-        try:
-            all_users = db_service.get_all_users()
-            return Response.success(
-                data=[user.to_dict() for user in all_users],
-                message="Usuarios obtenidos exitosamente",
-            )
-        except Exception as e:  # noqa: BLE001
-            return Response.error(f"Error obteniendo usuarios: {e}", 500)
+@api_bp.route('/users', methods=['GET'])
+@admin_required
+def list_users():
+    """Listado de usuarios (solo panel admin, paginado)."""
+    try:
+        limit, offset = _pagination_params()
+        all_users = db_service.get_all_users(limit=limit, offset=offset)
+        return Response.success(
+            data=[user.to_dict() for user in all_users],
+            message="Usuarios obtenidos exitosamente",
+        )
+    except Exception:  # noqa: BLE001
+        logger.exception("Error obteniendo usuarios")
+        return Response.error("Error interno obteniendo usuarios", 500)
+
+
+@api_bp.route('/users', methods=['POST'])
+def create_user():
+    """Alta de usuario (sincronización desde la app móvil)."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return Response.error("El cuerpo debe ser un objeto JSON", 400)
+
+    user_id = data.get('id')
+    name = data.get('name')
+    if not isinstance(user_id, str) or not user_id.strip() or len(user_id) > 64:
+        return Response.error("'id' es requerido (texto, máx. 64)", 400)
+    if not isinstance(name, str) or not name.strip() or len(name) > 120:
+        return Response.error("'name' es requerido (texto, máx. 120)", 400)
+    age = data.get('age', 0)
+    if not isinstance(age, (int, float)) or isinstance(age, bool) or not (0 <= age <= 120):
+        return Response.error("'age' debe ser un número entre 0 y 120", 400)
 
     try:
-        user = db_service.create_user(request.get_json())
+        user = db_service.create_user(data)
         return Response.success(
             data=user.to_dict(), message="Usuario creado exitosamente"
         )
-    except Exception as e:  # noqa: BLE001
-        return Response.error(f"Error creando usuario: {e}", 500)
+    except Exception:  # noqa: BLE001
+        logger.exception("Error creando usuario")
+        return Response.error("Error interno creando usuario", 500)
 
 
 @api_bp.route('/users/<user_id>', methods=['GET', 'PUT', 'DELETE'])
+@admin_required
 def user_by_id(user_id):
-    """Operaciones sobre un usuario específico."""
+    """Operaciones sobre un usuario específico (solo panel admin)."""
     try:
         if request.method == 'GET':
             user = db_service.get_user(user_id)
@@ -308,34 +374,44 @@ def user_by_id(user_id):
         if not db_service.delete_user(user_id):
             return Response.error("Usuario no encontrado", 404)
         return Response.success(message="Usuario eliminado exitosamente")
-    except Exception as e:  # noqa: BLE001
-        return Response.error(f"Error en operación de usuario: {e}", 500)
+    except Exception:  # noqa: BLE001
+        logger.exception("Error en operación de usuario %s", user_id)
+        return Response.error("Error interno en la operación de usuario", 500)
 
 
 # ==== PANEL ADMIN: NIÑOS ====
 
-@api_bp.route('/children', methods=['GET', 'POST'])
-def children():
-    """Gestión de niños."""
-    if request.method == 'GET':
-        try:
-            all_children = db_service.get_all_children()
-            return Response.success(
-                data=[child.to_dict() for child in all_children],
-                message="Niños obtenidos exitosamente",
-            )
-        except Exception as e:  # noqa: BLE001
-            return Response.error(f"Error obteniendo niños: {e}", 500)
+@api_bp.route('/children', methods=['GET'])
+@admin_required
+def list_children():
+    """Listado de niños (solo panel admin, paginado)."""
+    try:
+        limit, offset = _pagination_params()
+        all_children = db_service.get_all_children(limit=limit, offset=offset)
+        return Response.success(
+            data=[child.to_dict() for child in all_children],
+            message="Niños obtenidos exitosamente",
+        )
+    except Exception:  # noqa: BLE001
+        logger.exception("Error obteniendo niños")
+        return Response.error("Error interno obteniendo niños", 500)
+
+
+@api_bp.route('/children', methods=['POST'])
+def create_child():
+    """Alta de niño (sincronización desde clientes autorizados)."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return Response.error("El cuerpo debe ser un objeto JSON", 400)
+
+    user_id = data.get('user_id')
+    if not isinstance(user_id, str) or not user_id.strip():
+        return Response.error("user_id es requerido", 400)
 
     try:
-        data = request.get_json()
-        user_id = data.get('user_id')
-        if not user_id:
-            return Response.error("user_id es requerido", 400)
         if not db_service.get_user(user_id):
             return Response.error(
-                f"Usuario (tutor) con ID '{user_id}' no encontrado. "
-                "Registra primero al tutor.",
+                "Usuario (tutor) no encontrado. Registra primero al tutor.",
                 404,
             )
         child = db_service.create_child(data)
@@ -344,14 +420,15 @@ def children():
             message="Niño creado exitosamente",
             status_code=201,
         )
-    except Exception as e:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         logger.exception("Error creando niño")
-        return Response.error(f"Error creando niño: {e}", 500)
+        return Response.error("Error interno creando niño", 500)
 
 
 @api_bp.route('/children/<child_id>', methods=['GET', 'PUT', 'DELETE'])
+@admin_required
 def child_by_id(child_id):
-    """Operaciones sobre un niño específico."""
+    """Operaciones sobre un niño específico (solo panel admin)."""
     try:
         if request.method == 'GET':
             child = db_service.get_child(child_id)
@@ -368,17 +445,20 @@ def child_by_id(child_id):
         if not db_service.delete_child(child_id):
             return Response.error("Niño no encontrado", 404)
         return Response.success(message="Niño eliminado exitosamente")
-    except Exception as e:  # noqa: BLE001
-        return Response.error(f"Error en operación de niño: {e}", 500)
+    except Exception:  # noqa: BLE001
+        logger.exception("Error en operación de niño %s", child_id)
+        return Response.error("Error interno en la operación de niño", 500)
 
 
 # ==== PANEL ADMIN: RESULTADOS Y ESTADISTICAS ====
 
 @api_bp.route('/results', methods=['GET'])
+@admin_required
 def get_all_results():
-    """Todos los resultados de pruebas (panel admin)."""
+    """Todos los resultados de pruebas (solo panel admin, paginado)."""
     try:
-        results = db_service.get_all_test_results()
+        limit, offset = _pagination_params()
+        results = db_service.get_all_test_results(limit=limit, offset=offset)
         data = []
         for result in results:
             result_dict = result.to_dict()
@@ -386,44 +466,51 @@ def get_all_results():
                 result_dict['userName'] = result.user.name
             data.append(result_dict)
         return Response.success(data=data, message="Resultados obtenidos")
-    except Exception as e:  # noqa: BLE001
-        return Response.error(f"Error obteniendo resultados: {e}", 500)
+    except Exception:  # noqa: BLE001
+        logger.exception("Error obteniendo resultados")
+        return Response.error("Error interno obteniendo resultados", 500)
 
 
 @api_bp.route('/results/user/<user_id>', methods=['GET'])
+@admin_required
 def get_results_by_user(user_id):
-    """Resultados de un usuario específico."""
+    """Resultados de un usuario específico (solo panel admin)."""
     try:
         results = db_service.get_test_results_by_user(user_id)
         return Response.success(
             data=[result.to_dict() for result in results],
             message="Resultados del usuario obtenidos",
         )
-    except Exception as e:  # noqa: BLE001
-        return Response.error(f"Error obteniendo resultados: {e}", 500)
+    except Exception:  # noqa: BLE001
+        logger.exception("Error obteniendo resultados del usuario %s", user_id)
+        return Response.error("Error interno obteniendo resultados", 500)
 
 
 @api_bp.route('/results/child/<child_id>', methods=['GET'])
+@admin_required
 def get_results_by_child(child_id):
-    """Resultados de un niño específico."""
+    """Resultados de un niño específico (solo panel admin)."""
     try:
         results = db_service.get_test_results_by_child(child_id)
         return Response.success(
             data=[result.to_dict() for result in results],
             message="Resultados del niño obtenidos",
         )
-    except Exception as e:  # noqa: BLE001
-        return Response.error(f"Error obteniendo resultados: {e}", 500)
+    except Exception:  # noqa: BLE001
+        logger.exception("Error obteniendo resultados del niño %s", child_id)
+        return Response.error("Error interno obteniendo resultados", 500)
 
 
 @api_bp.route('/statistics', methods=['GET'])
+@admin_required
 def get_statistics():
-    """Estadísticas generales del sistema."""
+    """Estadísticas generales del sistema (solo panel admin)."""
     try:
         stats = db_service.get_statistics()
         return Response.success(data=stats, message="Estadísticas obtenidas")
-    except Exception as e:  # noqa: BLE001
-        return Response.error(f"Error obteniendo estadísticas: {e}", 500)
+    except Exception:  # noqa: BLE001
+        logger.exception("Error obteniendo estadísticas")
+        return Response.error("Error interno obteniendo estadísticas", 500)
 
 
 # ==== ERROR HANDLERS ====

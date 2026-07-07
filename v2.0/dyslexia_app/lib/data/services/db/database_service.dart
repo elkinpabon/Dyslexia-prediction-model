@@ -42,7 +42,7 @@ class DatabaseService {
     try {
       return await openDatabase(
         path,
-        version: 5,
+        version: 6,
         onCreate: _createTables,
         onUpgrade: _onUpgrade,
       );
@@ -58,7 +58,7 @@ class DatabaseService {
         // Recrear
         return await openDatabase(
           path,
-          version: 5,
+          version: 6,
           onCreate: _createTables,
           onUpgrade: _onUpgrade,
         );
@@ -153,6 +153,30 @@ class DatabaseService {
       }
       await _createPendingScreeningsTable(db);
     }
+
+    if (oldVersion < 6) {
+      // Tipo de resultado: 'screening' (con predicción ML) o 'practice'
+      // (juegos, solo métricas locales). Las filas previas eran cribados.
+      _logger.i('Adding kind column to activity_results...');
+      try {
+        await db.execute('''
+          ALTER TABLE $_activityResultsTable
+          ADD COLUMN kind TEXT NOT NULL DEFAULT 'screening'
+        ''');
+      } catch (e) {
+        _logger.w('kind column may already exist: $e');
+      }
+
+      // Consentimiento del tutor para el tratamiento de datos del niño.
+      try {
+        await db.execute('''
+          ALTER TABLE $_childrenTable
+          ADD COLUMN consent INTEGER NOT NULL DEFAULT 0
+        ''');
+      } catch (e) {
+        _logger.w('consent column may already exist: $e');
+      }
+    }
   }
 
   /// Crear tablas
@@ -183,6 +207,7 @@ class DatabaseService {
         gender TEXT NOT NULL DEFAULT 'Male',
         nativeLang INTEGER NOT NULL DEFAULT 1,
         otherLang INTEGER NOT NULL DEFAULT 0,
+        consent INTEGER NOT NULL DEFAULT 0,
         dateOfBirth TEXT,
         notes TEXT,
         createdAt TEXT NOT NULL,
@@ -203,6 +228,7 @@ class DatabaseService {
         result TEXT NOT NULL,
         probability REAL NOT NULL,
         confidence REAL NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'screening',
         details TEXT NOT NULL,
         durationSeconds INTEGER NOT NULL,
         FOREIGN KEY (userId) REFERENCES $_usersTable (id),
@@ -522,6 +548,7 @@ class DatabaseService {
     String gender = 'Male',
     bool nativeLang = true,
     bool otherLang = false,
+    bool consent = false,
     DateTime? dateOfBirth,
     String? notes,
   }) async {
@@ -540,6 +567,7 @@ class DatabaseService {
         'gender': gender,
         'nativeLang': nativeLang ? 1 : 0,
         'otherLang': otherLang ? 1 : 0,
+        'consent': consent ? 1 : 0,
         'dateOfBirth': dateOfBirth?.toIso8601String(),
         'notes': notes,
         'createdAt': now,
@@ -560,6 +588,7 @@ class DatabaseService {
         gender: gender,
         nativeLang: nativeLang,
         otherLang: otherLang,
+        consent: consent,
         dateOfBirth: dateOfBirth,
         notes: notes,
         createdAt: DateTime.parse(now),
@@ -618,6 +647,7 @@ class DatabaseService {
     String gender = 'Male',
     bool nativeLang = true,
     bool otherLang = false,
+    bool consent = false,
     DateTime? dateOfBirth,
     String? notes,
   }) async {
@@ -632,6 +662,7 @@ class DatabaseService {
           'gender': gender,
           'nativeLang': nativeLang ? 1 : 0,
           'otherLang': otherLang ? 1 : 0,
+          'consent': consent ? 1 : 0,
           'dateOfBirth': dateOfBirth?.toIso8601String(),
           'notes': notes,
           'updatedAt': DateTime.now().toIso8601String(),
@@ -698,6 +729,7 @@ class DatabaseService {
         'result': result.result,
         'probability': result.probability,
         'confidence': result.confidence,
+        'kind': result.kind,
         'details': _encodeJson(result.details),
         'durationSeconds': result.duration.inSeconds,
       };
@@ -912,6 +944,7 @@ class DatabaseService {
       result: map['result'] as String,
       probability: (map['probability'] as num).toDouble(),
       confidence: (map['confidence'] as num).toDouble(),
+      kind: (map['kind'] as String?) ?? ActivityResultKind.screening,
       details: _decodeJson(map['details'] as String),
       duration: Duration(seconds: map['durationSeconds'] as int),
     );

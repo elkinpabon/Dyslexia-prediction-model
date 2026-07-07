@@ -1,26 +1,28 @@
-﻿from flask import Flask
-from flask_cors import CORS
-from flask_migrate import Migrate
-from app.config import Config, DevelopmentConfig
-from app.models.database import db
+﻿import logging
 import os
 
-migrate = Migrate()
+from flask import Flask
+from flask_cors import CORS
+
+from app.config import Config, DevelopmentConfig
+from app.models.database import db
+
+logger = logging.getLogger(__name__)
+
 
 def create_app(config_class=None):
     """Factory para crear la aplicación Flask"""
     app = Flask(__name__)
-    
+
     # Cargar configuración
     if config_class is None:
         env = os.getenv('FLASK_ENV', 'development')
         config_class = DevelopmentConfig if env == 'development' else Config
-    
+
     app.config.from_object(config_class)
-    
+
     # Inicializar extensiones
     db.init_app(app)
-    migrate.init_app(app, db)
     
     # Configurar CORS
     CORS(app, resources={
@@ -59,9 +61,20 @@ def create_app(config_class=None):
     def shutdown_session(exception=None):
         """Cierra la sesión de BD después de cada request"""
         if exception is not None:
-            print(f"❌ Excepción en request: {exception}")
+            logger.error("Excepción en request: %s", exception)
             db.session.rollback()
         db.session.remove()
+
+    # Manejador global de errores: nunca filtrar detalles internos al
+    # cliente (los endpoints ya loguean la excepción completa).
+    @app.errorhandler(500)
+    def internal_server_error(error):
+        from flask import jsonify
+        return jsonify({
+            "success": False,
+            "message": "Error interno del servidor",
+            "error_code": "INTERNAL_ERROR",
+        }), 500
     
     # Crear tablas si no existen. Es idempotente (CREATE TABLE IF NOT
     # EXISTS), y en producción es imprescindible: sin esto un despliegue

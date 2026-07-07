@@ -1,287 +1,90 @@
-# Dyslexia Prediction Model
+# Dyslexia Prediction Model — v2.0
 
-Sistema integral para la predicción de dislexia que incluye un modelo de machine learning, backend API dockerizado, aplicación móvil Flutter y despliegue en Google Cloud Run.
+Sistema integral de **cribado orientativo de dislexia infantil**: pipeline
+de machine learning reproducible, backend Flask con inferencia calibrada,
+aplicación móvil Flutter (test de 32 tareas + juegos de práctica) y panel
+de administración React. El resultado del sistema NO es un diagnóstico.
 
-## 🏗️ Arquitectura General
+## Arquitectura
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                    ARQUITECTURA DEL SISTEMA                     │
-└─────────────────────────────────────────────────────────────────┘
-
-   ┌──────────────────────┐
-   │   Flutter APK        │
-   │  (Dispositivo)       │
-   │                      │
-   │ • Test screening     │
-   │ • Audio capture      │
-   │ • Envía datos JSON   │
-   └──────────────┬───────┘
-                  │ HTTP/HTTPS
-                  │
-                  ▼
-   ┌──────────────────────────────────────┐
-   │   Google Cloud Run                   │
-   │ ☁️ https://dyslexia-backend-xxx.run.app
-   │                                      │
-   │  ┌────────────────────────────────┐ │
-   │  │  Flask Backend (Docker)        │ │
-   │  │  • API REST                    │ │
-   │  │  • Predicción ML               │ │
-   │  │  • XGBoost Modelo              │ │
-   │  └────────────────────────────────┘ │
-   │                                      │
-   │  ┌────────────────────────────────┐ │
-   │  │  Modelos Serializado           │ │
-   │  │  • modelo_dislexia.pkl         │ │
-   │  │  • scaler.pkl                  │ │
-   │  │  • imputer.pkl                 │ │
-   │  └────────────────────────────────┘ │
-   │                                      │
-   │  ┌────────────────────────────────┐ │
-   │  │  Base de Datos (Cloud SQL)     │ │
-   │  │  MySQL - Resultados & Usuarios │ │
-   │  └────────────────────────────────┘ │
-   └──────────────────────────────────────┘
-                  ▲
-                  │ Predicción + Resultados
-                  │
-            ┌─────┴─────┐
-            │           │
-       [APK]       [Dashboard Web]
+┌────────────────────┐         ┌───────────────────────────────┐
+│  App Flutter       │  HTTPS  │  Backend Flask (Docker)       │
+│  (tablet)          │────────▶│  gunicorn :8080               │
+│                    │ X-Api-  │                               │
+│ • Test de cribado  │  Key    │ • ml_core: features/schema/   │
+│   (32 tareas,      │         │   inference (compartido con   │
+│   7 fases)         │         │   el entrenamiento)           │
+│ • 5 juegos de      │         │ • Bundle versionado:          │
+│   práctica         │         │   pipeline.joblib +           │
+│ • BD SQLite local  │         │   model_card.json             │
+│   (offline-first)  │         │ • SQLite (resultados)         │
+└────────────────────┘         └──────────────┬────────────────┘
+                                              │ token admin
+                               ┌──────────────▼────────────────┐
+                               │  Panel React (login)          │
+                               │  Dashboard/Usuarios/Resultados│
+                               └───────────────────────────────┘
 ```
 
-## ✨ Características Principales
+## Componentes
 
-### 🔬 Backend ML
-- Modelo XGBoost entrenado con 85.1% de precisión
-- API RESTful con Flask
-- **NUEVO**: Dockerizado y desplegado en Google Cloud Run
-- Predicción en tiempo real
-- Extracción automática de características
+| Carpeta | Qué es | Documentación |
+|---|---|---|
+| `ml/` | Pipeline de entrenamiento, validación científica (IC bootstrap, equidad, sensibilidad) y umbrales por subgrupo | [`ml/README.md`](ml/README.md) |
+| `web/backend/` | API Flask + servicio de inferencia; autenticación por API key + login admin | [`web/backend/README.md`](web/backend/README.md) |
+| `web/frontend/` | Panel de administración React (detrás de login) | [`web/frontend/README.md`](web/frontend/README.md) |
+| `dyslexia_app/` | App Flutter: test de cribado, juegos, estadísticas, guardado offline | — |
+| `dataset/` | Dataset Dytective (desktop + tablet) usado en el entrenamiento | — |
 
-### 📱 Aplicación Móvil
-- Tests interactivos de screening
-- Captura de audio (Speech-to-Text con OpenAI)
-- Cálculo de métricas en tiempo real
-- Sincronización con backend
+## Modelo (bundle v4.2.0)
 
-### ☁️ Infraestructura Cloud
-- **Docker**: Containerización del backend
-- **Google Cloud Run**: Despliegue serverless
-- **Cloud SQL**: Base de datos MySQL
-- **Escalado automático**: Maneja múltiples usuarios
-- **HTTPS**: Conexión segura
+- HistGradientBoosting **calibrado (isotónico)**, seleccionado por PR-AUC
+  en CV 5-fold frente a LogReg / RandomForest / XGBoost.
+- Umbral de decisión por **F2 sobre out-of-fold** (recall pesa 4× — en
+  screening un falso negativo cuesta más que un falso positivo).
+- **Umbrales por subgrupo** (igualdad de oportunidad, lengua nativa) para
+  mitigar la disparidad de sensibilidad causada por la diferencia de
+  prevalencia entre grupos.
+- Métricas honestas en holdout con **IC 95% por bootstrap** y figuras en
+  `web/backend/ml_artifacts/v4.2.0/validation/`.
+- Model card completo por versión: métricas, umbrales, rangos OOD,
+  entorno y limitaciones.
 
-## 📋 Estructura del Proyecto
-
-### `/web/backend` - API Flask en Docker
-Backend de la aplicación desarrollado en Flask/Python, **ahora completamente containerizado**.
-
-**Características:**
-- ✓ API RESTful para predicciones
-- ✓ Modelo ML con calibración
-- ✓ Dockerfile listo para Cloud Run
-- ✓ Scripts de deployment automático
-
-**Archivos principales:**
-- `run.py`: Punto de entrada (soporte para puerto 8080)
-- `requirements.txt`: Dependencias de Python
-- `Dockerfile`: Configuración para Docker
-- `deploy.ps1`: Script de deployment automático (Windows)
-- `deploy.sh`: Script de deployment automático (Linux/Mac)
-- `DEPLOYMENT_GUIDE.md`: Guía completa de despliegue
-- `app/`: Código fuente de la aplicación
-  - `routes/`: Endpoints de la API
-  - `services/`: Lógica de negocio (predictor, extractor)
-  - `models/`: Gestión del modelo ML
-  - `utils/`: Utilidades y helpers
-- `pkl/`: Modelos serializados
-  - `modelo_dislexia.pkl`: Modelo XGBoost
-  - `scaler.pkl`: Normalizador
-  - `imputer.pkl`: Imputador de valores
-
-### `/dataset`
-Conjuntos de datos utilizados para entrenar y evaluar el modelo de predicción de dislexia.
-
-**Archivos:**
-- `Dyt-desktop.csv`: Dataset recopilado en dispositivos de escritorio
-- `Dyt-tablet.csv`: Dataset recopilado en tablets
-
-### `/dyslexia_app`
-Aplicación móvil desarrollada en Flutter para realizar pruebas de screening de dislexia.
-
-**Características:**
-- Interfaz de usuario intuitiva
-- Juegos y actividades interactivas
-- Test de screening
-- Estadísticas y seguimiento
-- Integración con el backend para predicciones
-
-**Estructura:**
-- `lib/`: Código fuente de la aplicación
-  - `screens/`: Pantallas de la app
-  - `services/`: Servicios (API, audio, almacenamiento)
-  - `models/`: Modelos de datos
-  - `widgets/`: Componentes reutilizables
-- `assets/`: Recursos multimedia (animaciones, imágenes, sonidos)
-- `android/`: Configuración específica de Android
-
-### `/pkl`
-Archivos del modelo de machine learning entrenado.
-
-**Contenido:**
-- Modelo serializado en formato pickle
-- `modelo_info.json`: Información y metadatos del modelo
-
-### `/py`
-Scripts de Python para el entrenamiento y uso del modelo.
-
-**Archivos:**
-- `modelo_dislexia.py`: Script de entrenamiento del modelo
-- `predictor.py`: Script para realizar predicciones
-- `log_info.py`: Utilidades de logging
-
-## 🚀 Instalación
-
-### Backend
+## Inicio rápido
 
 ```bash
-cd backend
-python -m venv venv
-# Windows
-venv\Scripts\activate
-# Linux/Mac
-source venv/bin/activate
+# Backend (desarrollo)
+cd web/backend && pip install -r requirements.txt && python run.py
 
-pip install -r requirements.txt
-python run.py
+# Panel admin (Node >= 16)
+cd web/frontend && npm install && npm start
+# login de desarrollo: admin / admin-dev-password
+
+# App móvil
+cd dyslexia_app && flutter pub get
+flutter run --dart-define=API_URL=http://<ip-backend>:8080/api
 ```
 
-### Aplicación Móvil
+## Tests
 
 ```bash
-cd dyslexia_app
-flutter pub get
-flutter run
+cd web/backend && python -m pytest tests -q   # 22 tests (API + panel)
+cd ml && python -m pytest tests -q            # 18 tests (features/schema/fairness)
+cd dyslexia_app && flutter test               # 22 tests (contrato/hashing/UI)
 ```
 
-## 📋 Requisitos
+## Seguridad y privacidad (datos de menores)
 
-### Backend
-- Python 3.8+
-- Ver `backend/requirements.txt` para dependencias específicas
+- Panel admin **con login obligatorio** (token firmado, expira en 8 h).
+- API protegida por `X-Api-Key`; rate limiting por IP en predicción.
+- Consentimiento del tutor obligatorio para registrar un niño en la app.
+- Contraseñas locales con PBKDF2-HMAC-SHA256 (RFC 2898).
+- HTTPS obligatorio en despliegue (Cloud Run lo provee).
+- Los errores del API no exponen detalles internos.
 
-### Aplicación Móvil
-- Flutter SDK 3.0+
-- Android Studio / Xcode (para desarrollo móvil)
-- Dart SDK
+## Despliegue
 
-## 🔧 Configuración
-
-1. Configurar las variables de entorno necesarias en el backend
-2. Asegurar que los archivos del modelo en `/pkl` estén disponibles
-3. Configurar la URL del backend en `dyslexia_app/lib/services/api_service.dart`
-
-## ☁️ Despliegue en Producción (Google Cloud Run)
-
-### 🚀 Inicio Rápido (Windows PowerShell)
-
-```powershell
-# 1. Navega al backend
-cd "web/backend"
-
-# 2. Ejecuta el script de deployment
-.\deploy.ps1 -DockerUsername "tu_usuario_dockerhub"
-
-# El script hará todo automáticamente:
-# ✓ Build Docker image
-# ✓ Push a Docker Hub
-# ✓ Deploy en Cloud Run
-# ✓ Muestra URL final
-```
-
-### 📚 Guías Completas
-
-- **Guía Rápida**: Lee `GUIA_DEPLOYMENT_RAPIDO.md`
-- **Guía Detallada**: Lee `web/backend/DEPLOYMENT_GUIDE.md`
-
-### 📋 Requisitos para Despliegue
-
-1. **Docker Hub**: Cuenta gratuita en https://hub.docker.com
-2. **Google Cloud**: Cuenta gratuita en https://cloud.google.com
-3. **Docker Desktop**: Instalado localmente
-4. **Google Cloud SDK**: `gcloud` CLI instalado
-
-### 🔄 Pasos de Deployment
-
-1. **Build & Push a Docker Hub**
-   ```bash
-   docker build -t usuario/dyslexia-backend:latest .
-   docker push usuario/dyslexia-backend:latest
-   ```
-
-2. **Deploy en Cloud Run**
-   ```bash
-   gcloud run deploy dyslexia-backend \
-     --image docker.io/usuario/dyslexia-backend:latest \
-     --platform managed \
-     --region us-central1 \
-     --port 8080 \
-     --allow-unauthenticated
-   ```
-
-3. **Obtener URL**
-   ```bash
-   gcloud run services describe dyslexia-backend --region us-central1 --format 'value(status.url)'
-   ```
-
-4. **Usar en Flutter APK**
-   - Editar `dyslexia_app/lib/services/api_service.dart`
-   - Reemplazar `API_URL` con la URL de Cloud Run
-   - Rebuild APK: `flutter build apk --release`
-
-### 💰 Costos
-
-- **Cloud Run**: Gratis hasta 2M requests/mes
-- **Cloud Storage**: 5GB gratuitos (modelos PKL)
-- **Cloud SQL**: ~$15-30/mes según configuración
-
-## 📱 Uso
-
-1. **Desplegar backend** en Cloud Run (ver sección anterior)
-2. **Build APK** de Flutter con URL correcta
-3. **Ejecutar en dispositivo** y realizar tests
-4. **Ver predicciones** en tiempo real desde backend
-5. **Consultar logs** en Cloud Console
-
-## 🧪 Testing
-
-### Backend - Endpoints Disponibles
-
-```bash
-# Health check
-curl https://your-backend.run.app/api/health
-
-# Información del modelo
-curl https://your-backend.run.app/api/model/info
-
-# Predicción
-curl -X POST https://your-backend.run.app/api/predict \
-  -H "Content-Type: application/json" \
-  -d '{"activities": [0.88, 0.85, 0.80]}'
-```
-
-### Niveles de Riesgo
-
-| Probabilidad | Nivel | Acción |
-|-------------|-------|--------|
-| < 5% | 🟢 Bajo | Sin riesgo aparente |
-| 5-30% | 🟡 Moderado | Seguimiento recomendado |
-| 30-70% | 🟠 Alto | Evaluación clínica recomendada |
-| ≥ 70% | 🔴 Crítico | Atención inmediata recomendada |
-
-## 🤝 Contribuciones
-
-Este proyecto es parte de un sistema de investigación para la detección temprana de dislexia.
-
+El backend se containeriza con `web/backend/Dockerfile` (gunicorn, puerto
+8080, listo para Cloud Run). Ver [`web/README.md`](web/README.md) para
+variables de entorno y pasos completos.

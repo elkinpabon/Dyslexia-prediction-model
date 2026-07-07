@@ -1,9 +1,12 @@
 """
 Servicio de base de datos para operaciones CRUD
 """
+import logging
 from datetime import datetime
 from app.models.database import db, User, Child, TestResult, ActivityRound
 from sqlalchemy.exc import SQLAlchemyError
+
+logger = logging.getLogger(__name__)
 
 
 class DatabaseService:
@@ -36,9 +39,12 @@ class DatabaseService:
         return User.query.get(user_id)
     
     @staticmethod
-    def get_all_users():
-        """Obtener todos los usuarios"""
-        return User.query.order_by(User.created_at.desc()).all()
+    def get_all_users(limit=None, offset=0):
+        """Obtener usuarios (paginado si se indica limit)"""
+        query = User.query.order_by(User.created_at.desc())
+        if limit is not None:
+            query = query.offset(offset).limit(limit)
+        return query.all()
     
     @staticmethod
     def update_user(user_id, user_data):
@@ -85,7 +91,9 @@ class DatabaseService:
             # Asegurar que el usuario (tutor) existe
             user = User.query.get(user_id)
             if not user:
-                print(f"[WARN] Usuario {user_id} no existe, creando automáticamente...")
+                logger.warning(
+                    "Usuario %s no existe, creando automáticamente", user_id
+                )
                 user = User(
                     id=user_id,
                     name=child_data.get('tutor_name', f'Tutor {user_id}'),
@@ -107,29 +115,31 @@ class DatabaseService:
                 birth_date=child_data.get('birth_date')
             )
             
-            print(f"📝 Creando Child: id={child.id}, name={child.name}, age={child.age}, gender={child.gender}, user_id={child.user_id}")
-            
+            logger.info(
+                "Creando Child id=%s age=%s user_id=%s",
+                child.id, child.age, child.user_id,
+            )
+
             db.session.add(child)
             db.session.commit()
-            
+
             # Obtener los datos ANTES de desatachar
             child_id = child.id
-            child_name = child.name
-            
+
             # Desatachar el objeto para evitar problemas con transacciones
             db.session.expunge(child)
-            
-            print(f"✅ Niño guardado exitosamente en BD: {child_name} (ID: {child_id})")
+
+            logger.info("Niño guardado en BD (ID: %s)", child_id)
             return child
-            
-        except SQLAlchemyError as e:
+
+        except SQLAlchemyError:
             db.session.rollback()
-            print(f"❌ Error SQLAlchemy creando niño: {str(e)}")
-            raise e
-        except Exception as e:
+            logger.exception("Error SQLAlchemy creando niño")
+            raise
+        except Exception:
             db.session.rollback()
-            print(f"❌ Error general creando niño: {str(e)}")
-            raise e
+            logger.exception("Error general creando niño")
+            raise
     
     @staticmethod
     def get_child(child_id):
@@ -137,9 +147,12 @@ class DatabaseService:
         return Child.query.get(child_id)
     
     @staticmethod
-    def get_all_children():
-        """Obtener todos los niños"""
-        return Child.query.order_by(Child.created_at.desc()).all()
+    def get_all_children(limit=None, offset=0):
+        """Obtener niños (paginado si se indica limit)"""
+        query = Child.query.order_by(Child.created_at.desc())
+        if limit is not None:
+            query = query.offset(offset).limit(limit)
+        return query.all()
     
     @staticmethod
     def get_children_by_user(user_id):
@@ -197,7 +210,7 @@ class DatabaseService:
             )
             db.session.add(user)
             db.session.flush()
-            print(f"✅ Usuario creado automáticamente: {user_id}")
+            logger.info("Usuario creado automáticamente: %s", user_id)
         return user
     
     @staticmethod
@@ -215,7 +228,7 @@ class DatabaseService:
             )
             db.session.add(child)
             db.session.flush()
-            print(f"✅ Niño creado automáticamente: {child_id}")
+            logger.info("Niño creado automáticamente: %s", child_id)
         return child
     
     # ============ TEST RESULTS ============
@@ -281,9 +294,12 @@ class DatabaseService:
         return TestResult.query.get(result_id)
     
     @staticmethod
-    def get_all_test_results():
-        """Obtener todos los resultados"""
-        return TestResult.query.order_by(TestResult.timestamp.desc()).all()
+    def get_all_test_results(limit=None, offset=0):
+        """Obtener resultados (paginado si se indica limit)"""
+        query = TestResult.query.order_by(TestResult.timestamp.desc())
+        if limit is not None:
+            query = query.offset(offset).limit(limit)
+        return query.all()
     
     @staticmethod
     def get_test_results_by_user(user_id):

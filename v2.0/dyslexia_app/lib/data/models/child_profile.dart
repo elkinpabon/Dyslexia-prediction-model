@@ -13,6 +13,10 @@ class ChildProfile {
 
   /// Habla otro idioma además del español — feature demográfica del modelo.
   final bool otherLang;
+
+  /// El tutor autorizó el registro y tratamiento de los datos del niño
+  /// (consentimiento informado; obligatorio para crear el perfil).
+  final bool consent;
   final DateTime? dateOfBirth;
   final String? notes;
   final DateTime createdAt;
@@ -26,6 +30,7 @@ class ChildProfile {
     this.gender = 'Male',
     this.nativeLang = true,
     this.otherLang = false,
+    this.consent = false,
     this.dateOfBirth,
     this.notes,
     required this.createdAt,
@@ -42,6 +47,7 @@ class ChildProfile {
       // SQLite no tiene booleanos: se almacenan como 0/1.
       'nativeLang': nativeLang ? 1 : 0,
       'otherLang': otherLang ? 1 : 0,
+      'consent': consent ? 1 : 0,
       'dateOfBirth': dateOfBirth?.toIso8601String(),
       'notes': notes,
       'createdAt': createdAt.toIso8601String(),
@@ -58,6 +64,7 @@ class ChildProfile {
       gender: (map['gender'] as String?) ?? 'Male',
       nativeLang: (map['nativeLang'] as int?) != 0,
       otherLang: (map['otherLang'] as int?) == 1,
+      consent: (map['consent'] as int?) == 1,
       dateOfBirth: map['dateOfBirth'] != null
           ? DateTime.parse(map['dateOfBirth'] as String)
           : null,
@@ -77,6 +84,7 @@ class ChildProfile {
     String? gender,
     bool? nativeLang,
     bool? otherLang,
+    bool? consent,
     DateTime? dateOfBirth,
     String? notes,
     DateTime? createdAt,
@@ -90,6 +98,7 @@ class ChildProfile {
       gender: gender ?? this.gender,
       nativeLang: nativeLang ?? this.nativeLang,
       otherLang: otherLang ?? this.otherLang,
+      consent: consent ?? this.consent,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,

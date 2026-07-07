@@ -107,14 +107,20 @@ class InferenceService:
         probability = float(self._pipeline.predict_proba(features)[0, 1])
 
         threshold = float(self._card["decision_threshold"])
+        # Umbral por subgrupo (igualdad de oportunidad): si el model card
+        # define subgroup_thresholds, la decision usa el umbral del grupo
+        # demografico del nino (ver ml/fairness.py). La probabilidad
+        # calibrada NO cambia: solo el punto de corte.
+        applied_threshold = self._subgroup_threshold(features, threshold)
+
         bands = self._card["risk_bands"]
         risk_level = self._risk_level(probability, bands)
-        prediction = probability >= threshold
+        prediction = probability >= applied_threshold
 
         # Confianza: distancia de la probabilidad calibrada a la banda de
-        # indecision (umbral). 0.5 = sobre el umbral, 1.0 = extremos.
-        confidence = min(1.0, 0.5 + abs(probability - threshold) / max(
-            threshold, 1 - threshold
+        # indecision (umbral aplicado). 0.5 = sobre el umbral, 1.0 = extremos.
+        confidence = min(1.0, 0.5 + abs(probability - applied_threshold) / max(
+            applied_threshold, 1 - applied_threshold
         ) * 0.5)
 
         # Guard de out-of-distribution: si el perfil cae fuera de los rangos
@@ -160,6 +166,7 @@ class InferenceService:
             "trace": {
                 "out_of_distribution": is_ood,
                 "age_out_of_range": age_out,
+                "applied_threshold": round(applied_threshold, 4),
                 "ood_features": ood_flags,
                 "rounds_used": len(rounds),
                 "global_accuracy": round(
@@ -181,6 +188,24 @@ class InferenceService:
                 "inference_ms": round(elapsed_ms, 1),
             },
         }
+
+    def _subgroup_threshold(
+        self, features: pd.DataFrame, default: float
+    ) -> float:
+        """Umbral de decision del subgrupo demografico, si esta definido.
+
+        El model card puede incluir `subgroup_thresholds` (ml/fairness.py):
+        umbrales por valor de una feature (p.ej. Nativelang) elegidos con
+        criterio de igualdad de oportunidad sobre OOF.
+        """
+        spec = self._card.get("subgroup_thresholds")
+        if not spec:
+            return default
+        feature = spec.get("feature")
+        if feature not in features.columns:
+            return default
+        key = str(int(float(features[feature].iloc[0])))
+        return float(spec.get("thresholds", {}).get(key, default))
 
     def _out_of_distribution_flags(self, features: pd.DataFrame) -> List[str]:
         """Features fuera del rango [p1, p99] visto en entrenamiento."""

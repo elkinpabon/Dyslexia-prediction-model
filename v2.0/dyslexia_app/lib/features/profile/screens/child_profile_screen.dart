@@ -104,6 +104,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         gender: data.gender,
         nativeLang: data.nativeLang,
         otherLang: data.otherLang,
+        consent: data.consent,
         dateOfBirth: data.dateOfBirth,
         notes: data.notes,
       );
@@ -143,6 +144,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         gender: data.gender,
         nativeLang: data.nativeLang,
         otherLang: data.otherLang,
+        consent: data.consent,
         dateOfBirth: data.dateOfBirth,
         notes: data.notes,
       );

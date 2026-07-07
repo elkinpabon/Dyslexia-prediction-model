@@ -45,15 +45,9 @@ abstract final class AppConstants {
   static const List<int> rhythmPattern = [1, 2, 1, 1];
   static const List<String> sequenceLetters = ["c", "a", "s", "a"];
 
-  // ---- Claves de almacenamiento ----
+  // ---- Claves de almacenamiento (solo sesión y selección; el historial
+  // de resultados vive en SQLite) ----
   static const String keyUserProfile = "user_profile";
-  static const String keyActivityHistory = "activity_history";
-  static const String keyStatistics = "statistics";
-  static const String keyFirstLaunch = "first_launch";
-  static const String keySoundEnabled = "sound_enabled";
-  static const String keyVoiceEnabled = "voice_enabled";
-  static const String keyUserId = "user_id";
-  static const String keyIsLoggedIn = "is_logged_in";
   static const String keySelectedChildId = "selected_child_id";
 
   // ---- Niveles de riesgo ----

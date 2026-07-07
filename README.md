@@ -1,116 +1,29 @@
 # Dyslexia Prediction Model
 
-Sistema integral para la predicción de dislexia que incluye un modelo de machine learning, backend API y aplicación móvil Flutter.
+Sistema de **cribado orientativo de dislexia infantil** basado en machine
+learning: pipeline de entrenamiento reproducible, backend de inferencia,
+aplicación móvil Flutter y panel de administración web.
 
-## 📁 Estructura del Proyecto
+> El resultado del sistema es un cribado orientativo, **no un diagnóstico**.
 
-### `/backend`
-Backend de la aplicación desarrollado en Flask/Python que proporciona una API REST para realizar predicciones de dislexia.
+## Versiones
 
-**Características:**
-- API RESTful para predicciones
-- Gestión del modelo de machine learning
-- Extracción de características
-- Servicios de predicción
+| Carpeta | Estado | Descripción |
+|---|---|---|
+| [`v2.0/`](v2.0/README.md) | **Actual** | Rediseño completo: pipeline ML calibrado y validado (IC bootstrap, análisis de equidad con mitigación, sensibilidad al nº de rondas), backend con autenticación y panel admin con login, app Flutter con test de 32 tareas, juegos de práctica, guardado offline y consentimiento del tutor. |
+| `v1.0/` | Histórica | Primera iteración (se conserva como referencia del proceso). |
 
-**Archivos principales:**
-- `run.py`: Punto de entrada de la aplicación
-- `requirements.txt`: Dependencias de Python
-- `app/`: Código fuente de la aplicación
-  - `routes/`: Endpoints de la API
-  - `services/`: Lógica de negocio
-  - `models/`: Gestión del modelo ML
-  - `utils/`: Utilidades y helpers
+## Empezar
 
-### `/dataset`
-Conjuntos de datos utilizados para entrenar y evaluar el modelo de predicción de dislexia.
+Toda la documentación de la versión actual vive en
+[`v2.0/README.md`](v2.0/README.md), con guías específicas por componente:
 
-**Archivos:**
-- `Dyt-desktop.csv`: Dataset recopilado en dispositivos de escritorio
-- `Dyt-tablet.csv`: Dataset recopilado en tablets
+- Pipeline de ML y validación científica: `v2.0/ml/README.md`
+- Backend (API + inferencia): `v2.0/web/backend/README.md`
+- Panel de administración: `v2.0/web/frontend/README.md`
 
-### `/dyslexia_app`
-Aplicación móvil desarrollada en Flutter para realizar pruebas de screening de dislexia.
+## Dataset
 
-**Características:**
-- Interfaz de usuario intuitiva
-- Juegos y actividades interactivas
-- Test de screening
-- Estadísticas y seguimiento
-- Integración con el backend para predicciones
-
-**Estructura:**
-- `lib/`: Código fuente de la aplicación
-  - `screens/`: Pantallas de la app
-  - `services/`: Servicios (API, audio, almacenamiento)
-  - `models/`: Modelos de datos
-  - `widgets/`: Componentes reutilizables
-- `assets/`: Recursos multimedia (animaciones, imágenes, sonidos)
-- `android/`: Configuración específica de Android
-
-### `/pkl`
-Archivos del modelo de machine learning entrenado.
-
-**Contenido:**
-- Modelo serializado en formato pickle
-- `modelo_info.json`: Información y metadatos del modelo
-
-### `/py`
-Scripts de Python para el entrenamiento y uso del modelo.
-
-**Archivos:**
-- `modelo_dislexia.py`: Script de entrenamiento del modelo
-- `predictor.py`: Script para realizar predicciones
-- `log_info.py`: Utilidades de logging
-
-## 🚀 Instalación
-
-### Backend
-
-```bash
-cd backend
-python -m venv venv
-# Windows
-venv\Scripts\activate
-# Linux/Mac
-source venv/bin/activate
-
-pip install -r requirements.txt
-python run.py
-```
-
-### Aplicación Móvil
-
-```bash
-cd dyslexia_app
-flutter pub get
-flutter run
-```
-
-## 📋 Requisitos
-
-### Backend
-- Python 3.8+
-- Ver `backend/requirements.txt` para dependencias específicas
-
-### Aplicación Móvil
-- Flutter SDK 3.0+
-- Android Studio / Xcode (para desarrollo móvil)
-- Dart SDK
-
-## 🔧 Configuración
-
-1. Configurar las variables de entorno necesarias en el backend
-2. Asegurar que los archivos del modelo en `/pkl` estén disponibles
-3. Configurar la URL del backend en `dyslexia_app/lib/services/api_service.dart`
-
-## 📱 Uso
-
-1. Iniciar el servidor backend
-2. Ejecutar la aplicación móvil
-3. Realizar las actividades y tests de screening
-4. Obtener predicciones y estadísticas
-
-## 🤝 Contribuciones
-
-Este proyecto es parte de un sistema de investigación para la detección temprana de dislexia.
+Entrenado con el dataset público **Dytective** (`v2.0/dataset/`,
+desktop + tablet, edades 7–17). Las limitaciones de transferencia de
+dominio están documentadas en el model card del bundle desplegado.

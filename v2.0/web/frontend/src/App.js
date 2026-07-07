@@ -1,5 +1,10 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+} from 'react-router-dom';
 import {
   Box,
   CssBaseline,
@@ -13,6 +18,8 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  IconButton,
+  Tooltip,
   ThemeProvider,
   createTheme,
 } from '@mui/material';
@@ -20,12 +27,15 @@ import {
   Dashboard as DashboardIcon,
   People as PeopleIcon,
   Assessment as AssessmentIcon,
+  Logout as LogoutIcon,
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import Dashboard from './components/Dashboard';
 import Users from './components/Users';
 import Results from './components/Results';
+import Login from './components/Login';
+import { authService } from './services/api';
 
 const drawerWidth = 240;
 
@@ -46,9 +56,22 @@ const menuItems = [
   { text: 'Resultados', icon: <AssessmentIcon />, path: '/results' },
 ];
 
-function AppContent() {
+/** Redirige al login si no hay sesión de administrador. */
+function RequireAuth({ children }) {
+  if (!authService.isAuthenticated()) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+}
+
+function AdminLayout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
+
+  const handleLogout = () => {
+    authService.logout();
+    navigate('/login', { replace: true });
+  };
 
   return (
     <Box sx={{ display: 'flex' }}>
@@ -57,10 +80,15 @@ function AppContent() {
         position="fixed"
         sx={{ width: `calc(100% - ${drawerWidth}px)`, ml: `${drawerWidth}px` }}
       >
-        <Toolbar>
+        <Toolbar sx={{ justifyContent: 'space-between' }}>
           <Typography variant="h6" noWrap component="div">
             Panel de Administración - Predicción de Dislexia
           </Typography>
+          <Tooltip title="Cerrar sesión">
+            <IconButton color="inherit" onClick={handleLogout}>
+              <LogoutIcon />
+            </IconButton>
+          </Tooltip>
         </Toolbar>
       </AppBar>
       <Drawer
@@ -99,12 +127,7 @@ function AppContent() {
         component="main"
         sx={{ flexGrow: 1, bgcolor: 'background.default', p: 3, mt: 8 }}
       >
-        <Routes>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/users" element={<Users />} />
-          <Route path="/results" element={<Results />} />
-        </Routes>
+        {children}
       </Box>
     </Box>
   );
@@ -114,7 +137,27 @@ function App() {
   return (
     <ThemeProvider theme={theme}>
       <Router>
-        <AppContent />
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route
+            path="/*"
+            element={
+              <RequireAuth>
+                <AdminLayout>
+                  <Routes>
+                    <Route
+                      path="/"
+                      element={<Navigate to="/dashboard" replace />}
+                    />
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/users" element={<Users />} />
+                    <Route path="/results" element={<Results />} />
+                  </Routes>
+                </AdminLayout>
+              </RequireAuth>
+            }
+          />
+        </Routes>
       </Router>
     </ThemeProvider>
   );

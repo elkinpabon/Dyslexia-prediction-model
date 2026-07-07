@@ -61,28 +61,17 @@ const Results = () => {
     }
 
     if (filterRisk !== 'all') {
-      filtered = filtered.filter(r => {
-        if (filterRisk === 'low') return r.probability < 30;
-        if (filterRisk === 'medium') return r.probability >= 30 && r.probability < 70;
-        if (filterRisk === 'high') return r.probability >= 70;
-        return true;
-      });
+      // risk_level viene del backend (bandas calibradas del modelo).
+      filtered = filtered.filter(r => r.risk_level === filterRisk);
     }
 
     setFilteredResults(filtered);
   };
 
-  const getRiskColor = (probability) => {
-    if (probability < 30) return 'success';
-    if (probability < 70) return 'warning';
-    return 'error';
-  };
-
-  const getRiskLabel = (probability) => {
-    if (probability < 30) return 'Bajo';
-    if (probability < 70) return 'Medio';
-    return 'Alto';
-  };
+  // El nivel de riesgo lo calcula el backend con las bandas calibradas del
+  // modelo (model card); aquí solo se colorea.
+  const RISK_COLORS = { Bajo: 'success', Medio: 'warning', Alto: 'error' };
+  const getRiskColor = (riskLevel) => RISK_COLORS[riskLevel] || 'default';
 
   const handleViewDetails = (result) => {
     setSelectedResult(result);
@@ -133,9 +122,9 @@ const Results = () => {
               onChange={(e) => setFilterRisk(e.target.value)}
             >
               <MenuItem value="all">Todos</MenuItem>
-              <MenuItem value="low">Bajo (&lt;30%)</MenuItem>
-              <MenuItem value="medium">Medio (30-70%)</MenuItem>
-              <MenuItem value="high">Alto (&gt;70%)</MenuItem>
+              <MenuItem value="Bajo">Bajo</MenuItem>
+              <MenuItem value="Medio">Medio</MenuItem>
+              <MenuItem value="Alto">Alto</MenuItem>
             </TextField>
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
@@ -166,8 +155,8 @@ const Results = () => {
           <TableBody>
             {filteredResults.map((result, index) => (
               <TableRow key={index} hover>
-                <TableCell>{result.userName || result.userId}</TableCell>
-                <TableCell>{result.activityName}</TableCell>
+                <TableCell>{result.userName || result.user_id}</TableCell>
+                <TableCell>{result.activity_name}</TableCell>
                 <TableCell>
                   {new Date(result.timestamp).toLocaleDateString('es-ES', {
                     year: 'numeric',
@@ -189,13 +178,13 @@ const Results = () => {
                 </TableCell>
                 <TableCell>
                   <Chip
-                    label={getRiskLabel(result.probability)}
+                    label={result.risk_level || 'N/A'}
                     size="small"
-                    color={getRiskColor(result.probability)}
+                    color={getRiskColor(result.risk_level)}
                   />
                 </TableCell>
                 <TableCell>
-                  {result.durationSeconds ? `${Math.floor(result.durationSeconds / 60)}m` : 'N/A'}
+                  {result.duration_seconds ? `${Math.floor(result.duration_seconds / 60)}m` : 'N/A'}
                 </TableCell>
                 <TableCell align="center">
                   <IconButton
@@ -223,11 +212,11 @@ const Results = () => {
               <Grid container spacing={2}>
                 <Grid item xs={6}>
                   <Typography variant="body2" color="textSecondary">Usuario:</Typography>
-                  <Typography variant="body1">{selectedResult.userName || selectedResult.userId}</Typography>
+                  <Typography variant="body1">{selectedResult.userName || selectedResult.user_id}</Typography>
                 </Grid>
                 <Grid item xs={6}>
                   <Typography variant="body2" color="textSecondary">Actividad:</Typography>
-                  <Typography variant="body1">{selectedResult.activityName}</Typography>
+                  <Typography variant="body1">{selectedResult.activity_name}</Typography>
                 </Grid>
                 <Grid item xs={6}>
                   <Typography variant="body2" color="textSecondary">Fecha:</Typography>
@@ -249,8 +238,8 @@ const Results = () => {
                 <Grid item xs={6}>
                   <Typography variant="body2" color="textSecondary">Nivel de Riesgo:</Typography>
                   <Chip
-                    label={getRiskLabel(selectedResult.probability)}
-                    color={getRiskColor(selectedResult.probability)}
+                    label={selectedResult.risk_level || 'N/A'}
+                    color={getRiskColor(selectedResult.risk_level)}
                   />
                 </Grid>
                 <Grid item xs={6}>
@@ -260,7 +249,7 @@ const Results = () => {
                 <Grid item xs={6}>
                   <Typography variant="body2" color="textSecondary">Duración:</Typography>
                   <Typography variant="body1">
-                    {selectedResult.durationSeconds ? `${Math.floor(selectedResult.durationSeconds / 60)} minutos` : 'N/A'}
+                    {selectedResult.duration_seconds ? `${Math.floor(selectedResult.duration_seconds / 60)} minutos` : 'N/A'}
                   </Typography>
                 </Grid>
               </Grid>

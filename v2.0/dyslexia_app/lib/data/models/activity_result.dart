@@ -1,11 +1,25 @@
+/// Tipo de resultado guardado localmente.
+abstract final class ActivityResultKind {
+  /// Test de cribado completo evaluado por el modelo ML.
+  static const String screening = 'screening';
+
+  /// Juego de práctica: solo métricas locales, sin predicción.
+  static const String practice = 'practice';
+}
+
 /// Modelo de resultado de actividad
 class ActivityResult {
   final String activityId;
   final String activityName;
   final DateTime timestamp;
-  final String result; // "SÍ" o "NO"
+  final String result; // "SÍ" / "NO" (cribado) o "PRÁCTICA"
   final double probability;
   final double confidence;
+
+  /// [ActivityResultKind.screening] o [ActivityResultKind.practice].
+  /// Las estadísticas los muestran por separado: solo el cribado lleva
+  /// predicción del modelo.
+  final String kind;
   final Map<String, dynamic> details;
   final Duration duration;
 
@@ -16,9 +30,12 @@ class ActivityResult {
     required this.result,
     required this.probability,
     required this.confidence,
+    this.kind = ActivityResultKind.screening,
     required this.details,
     required this.duration,
   });
+
+  bool get isPractice => kind == ActivityResultKind.practice;
 
   // Convertir a JSON para almacenamiento
   Map<String, dynamic> toJson() => {
@@ -28,6 +45,7 @@ class ActivityResult {
     'result': result,
     'probability': probability,
     'confidence': confidence,
+    'kind': kind,
     'details': details,
     'durationSeconds': duration.inSeconds,
   };
@@ -40,6 +58,7 @@ class ActivityResult {
     result: json['result'],
     probability: json['probability'].toDouble(),
     confidence: json['confidence'].toDouble(),
+    kind: (json['kind'] as String?) ?? ActivityResultKind.screening,
     details: json['details'],
     duration: Duration(seconds: json['durationSeconds']),
   );

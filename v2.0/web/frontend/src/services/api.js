@@ -6,6 +6,8 @@ const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 // En produccion definir REACT_APP_API_KEY en el .env del build.
 const API_KEY = process.env.REACT_APP_API_KEY || 'dyslexia-dev-key';
 
+const TOKEN_KEY = 'admin_token';
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -14,14 +16,44 @@ const api = axios.create({
   },
 });
 
-// Interceptor para manejar errores
+// Adjuntar el token de administrador (si hay sesión iniciada).
+api.interceptors.request.use((config) => {
+  const token = sessionStorage.getItem(TOKEN_KEY);
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Sesión expirada o token inválido: volver al login.
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    console.error('API Error:', error);
+    const status = error.response?.status;
+    const isLoginCall = error.config?.url?.includes('/api/admin/login');
+    if (status === 401 && !isLoginCall) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+    }
     return Promise.reject(error);
   }
 );
+
+export const authService = {
+  isAuthenticated: () => Boolean(sessionStorage.getItem(TOKEN_KEY)),
+
+  login: async (username, password) => {
+    const response = await api.post('/api/admin/login', { username, password });
+    sessionStorage.setItem(TOKEN_KEY, response.data.data.token);
+    return response.data;
+  },
+
+  logout: () => {
+    sessionStorage.removeItem(TOKEN_KEY);
+  },
+};
 
 export const apiService = {
   // Obtener todos los usuarios

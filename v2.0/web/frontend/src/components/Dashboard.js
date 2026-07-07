@@ -37,29 +37,23 @@ const Dashboard = () => {
   const loadDashboardData = async () => {
     try {
       setLoading(true);
-      const [resultsData, usersData] = await Promise.all([
+      // KPIs desde /api/statistics (agregados en el servidor);
+      // los resultados solo se traen para las gráficas de distribución.
+      const [statsData, resultsData] = await Promise.all([
+        apiService.getStatistics(),
         apiService.getAllResults(),
-        apiService.getUsers(),
       ]);
 
-      const allResults = resultsData.data || [];
-      const allUsers = usersData.data || [];
-
-      const positiveCount = allResults.filter(r => r.result === 'SÍ').length;
-      const negativeCount = allResults.filter(r => r.result === 'NO').length;
-      const avgRisk = allResults.length > 0
-        ? allResults.reduce((acc, r) => acc + r.probability, 0) / allResults.length
-        : 0;
-
+      const serverStats = statsData.data || {};
       setStats({
-        totalUsers: allUsers.length,
-        totalTests: allResults.length,
-        positiveTests: positiveCount,
-        negativeTests: negativeCount,
-        averageRisk: avgRisk,
+        totalUsers: serverStats.total_users || 0,
+        totalTests: serverStats.total_tests || 0,
+        positiveTests: serverStats.positive_tests || 0,
+        negativeTests: serverStats.negative_tests || 0,
+        averageRisk: serverStats.average_risk || 0,
       });
 
-      setResults(allResults);
+      setResults(resultsData.data || []);
     } catch (error) {
       console.error('Error cargando datos del dashboard:', error);
     } finally {
@@ -102,10 +96,11 @@ const Dashboard = () => {
     { name: 'Con Riesgo', value: stats.positiveTests },
   ];
 
+  // risk_level lo asigna el backend con las bandas calibradas del modelo.
   const riskDistribution = [
-    { name: 'Bajo (<30%)', value: results.filter(r => r.probability < 30).length },
-    { name: 'Medio (30-70%)', value: results.filter(r => r.probability >= 30 && r.probability < 70).length },
-    { name: 'Alto (>70%)', value: results.filter(r => r.probability >= 70).length },
+    { name: 'Bajo', value: results.filter(r => r.risk_level === 'Bajo').length },
+    { name: 'Medio', value: results.filter(r => r.risk_level === 'Medio').length },
+    { name: 'Alto', value: results.filter(r => r.risk_level === 'Alto').length },
   ];
 
   if (loading) {

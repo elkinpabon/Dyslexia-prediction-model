@@ -17,6 +17,9 @@ class ChildFormData {
 
   /// Habla otro idioma además del español (feature del modelo ML).
   final bool otherLang;
+
+  /// Consentimiento informado del tutor (obligatorio).
+  final bool consent;
   final DateTime? dateOfBirth;
   final String? notes;
 
@@ -26,6 +29,7 @@ class ChildFormData {
     required this.gender,
     required this.nativeLang,
     required this.otherLang,
+    required this.consent,
     this.dateOfBirth,
     this.notes,
   });
@@ -68,6 +72,8 @@ class _ChildFormSheetState extends State<ChildFormSheet> {
   late String _gender = widget.child?.gender ?? 'Male';
   late bool _nativeLang = widget.child?.nativeLang ?? true;
   late bool _otherLang = widget.child?.otherLang ?? false;
+  late bool _consent = widget.child?.consent ?? false;
+  bool _consentError = false;
 
   bool get _isEditing => widget.child != null;
 
@@ -111,6 +117,12 @@ class _ChildFormSheetState extends State<ChildFormSheet> {
 
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    // El consentimiento del tutor es obligatorio: sin él no se registran
+    // datos del niño.
+    if (!_consent) {
+      setState(() => _consentError = true);
+      return;
+    }
     final notes = _notesController.text.trim();
     Navigator.pop(
       context,
@@ -120,6 +132,7 @@ class _ChildFormSheetState extends State<ChildFormSheet> {
         gender: _gender,
         nativeLang: _nativeLang,
         otherLang: _otherLang,
+        consent: _consent,
         dateOfBirth: _selectedDate,
         notes: notes.isEmpty ? null : notes,
       ),
@@ -197,6 +210,15 @@ class _ChildFormSheetState extends State<ChildFormSheet> {
                     label: 'Notas (opcional)',
                     prefixIcon: Icons.notes_rounded,
                     maxLines: 3,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _ConsentCheckbox(
+                    value: _consent,
+                    showError: _consentError,
+                    onChanged: (v) => setState(() {
+                      _consent = v;
+                      if (v) _consentError = false;
+                    }),
                   ),
                   const SizedBox(height: AppSpacing.xxl),
                   Row(
@@ -315,6 +337,82 @@ class _GenderOption extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Consentimiento informado del tutor: obligatorio para registrar los
+/// datos del niño (se almacenan localmente y se usan para el cribado).
+class _ConsentCheckbox extends StatelessWidget {
+  final bool value;
+  final bool showError;
+  final ValueChanged<bool> onChanged;
+
+  const _ConsentCheckbox({
+    required this.value,
+    required this.showError,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.colors;
+    final borderColor = showError
+        ? AppColors.error
+        : (value ? AppColors.primary : colors.border);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TapScale(
+          onTap: () => onChanged(!value),
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: colors.surfaceAlt,
+              borderRadius: AppRadius.mdAll,
+              border: Border.all(color: borderColor),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Checkbox(
+                  value: value,
+                  onChanged: (v) => onChanged(v ?? false),
+                  visualDensity: VisualDensity.compact,
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: Text(
+                      'Como tutor/a, autorizo el registro de estos datos y su '
+                      'uso para el cribado orientativo de dislexia. Entiendo '
+                      'que el resultado NO es un diagnóstico.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (showError)
+          Padding(
+            padding: const EdgeInsets.only(
+              top: AppSpacing.xs,
+              left: AppSpacing.md,
+            ),
+            child: Text(
+              'Debes aceptar el consentimiento para crear el perfil',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.error,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

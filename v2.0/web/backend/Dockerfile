@@ -28,6 +28,7 @@ COPY . .
 # Exponer el puerto 8080 (Cloud Run requiere 8080)
 EXPOSE 8080
 
-# Comando para ejecutar la aplicación
-# Cloud Run ejecutará este comando
-CMD ["python", "run.py"]
+# Servidor WSGI de producción (NUNCA el dev server de Flask en despliegue).
+# 2 workers + threads: suficiente para una instancia de Cloud Run; el
+# modelo se carga una vez por worker al importar run:app.
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "--threads", "4", "--timeout", "120", "run:app"]

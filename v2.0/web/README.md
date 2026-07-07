@@ -1,281 +1,143 @@
 # Sistema Web de Predicción de Dislexia
 
-Sistema completo con backend Flask + MySQL y frontend React para predicción de dislexia.
+Backend Flask (API + inferencia ML) y panel de administración React.
 
-## 📁 Estructura del Proyecto
+## Estructura
 
 ```
 web/
-├── backend/               # API Flask con MySQL
+├── backend/                # API Flask + servicio de inferencia ML
 │   ├── app/
-│   │   ├── models/       # Modelos de base de datos
-│   │   ├── routes/       # Endpoints API
-│   │   ├── services/     # Lógica de negocio
-│   │   └── utils/        # Utilidades
-│   ├── requirements.txt  # Dependencias Python
-│   ├── run.py           # Punto de entrada
-│   ├── init_db.py       # Inicializar BD
-│   └── generate_test_data.py  # Datos de prueba
+│   │   ├── models/        # Modelos SQLAlchemy (SQLite)
+│   │   ├── routes/        # Endpoints /api/*
+│   │   ├── services/      # CRUD de base de datos
+│   │   └── utils/         # Respuestas estándar + auth del panel
+│   ├── ml_core/           # Features/validación/inferencia (compartido con ml/)
+│   ├── ml_artifacts/      # Bundles versionados del modelo (pipeline + model card)
+│   ├── tests/             # Tests de integración del API
+│   ├── requirements.txt
+│   ├── Dockerfile         # Producción: gunicorn en :8080 (Cloud Run)
+│   └── run.py             # Desarrollo: python run.py
 │
-└── frontend/             # Panel de administración React
-    ├── public/
-    ├── src/
-    │   ├── components/   # Componentes React
-    │   └── services/     # API service
-    ├── package.json
-    └── README.md
+└── frontend/              # Panel admin React (Material-UI + Recharts)
+    ├── src/components/    # Login, Dashboard, Users, Results
+    └── src/services/      # Cliente axios (API key + token admin)
 ```
 
-## 🚀 Inicio Rápido (Desarrollo Local)
+## Inicio rápido (desarrollo local)
 
-### 1. Backend
+### Backend
 
 ```bash
 cd backend
-
-# Instalar dependencias
 pip install -r requirements.txt
-
-# Configurar .env (copiar de .env.example)
-cp .env.example .env
-# Editar .env con tus credenciales de MySQL
-
-# Inicializar base de datos
-python init_db.py
-
-# (Opcional) Generar datos de prueba
-python generate_test_data.py
-
-# Iniciar servidor
-python run.py
+python run.py          # SQLite local (dyslexia.db) se crea sola
 ```
 
-Backend corriendo en: `http://localhost:5000`
+Backend en `http://localhost:8080` (o `PORT`). La base de datos es
+**SQLite local** (`backend/dyslexia.db`): no requiere ningún servidor de
+base de datos.
 
-### 2. Frontend
+### Frontend
 
 ```bash
 cd frontend
-
-# Instalar dependencias
-npm install
-
-# Configurar .env
-cp .env.example .env
-# REACT_APP_API_URL=http://localhost:5000
-
-# Iniciar servidor de desarrollo
+npm install            # requiere Node >= 16
 npm start
 ```
 
-Frontend corriendo en: `http://localhost:3000`
+Panel en `http://localhost:3000`. Credenciales de desarrollo del panel:
+`admin` / `admin-dev-password` (cámbialas en producción con las variables
+`ADMIN_USERNAME` / `ADMIN_PASSWORD` del backend).
 
-## 🎯 Deploy en Railway
+## Autenticación (dos niveles)
 
-### Paso 1: Crear Proyecto en Railway
+1. **X-Api-Key** — todo `/api/*` (salvo `/api/health`) exige esta cabecera.
+   La usan la app móvil y el panel. Clave: env `API_KEY`.
+2. **Token de administrador** — los endpoints que exponen datos de menores
+   (`/users` GET, `/children` GET, `/results*`, `/statistics` y las
+   operaciones por id) exigen además `Authorization: Bearer <token>`,
+   emitido por `POST /api/admin/login`.
 
-1. Ve a [railway.app](https://railway.app)
-2. Inicia sesión con GitHub
-3. Crea un nuevo proyecto
-4. Conecta tu repositorio de GitHub
-
-### Paso 2: Desplegar Backend
-
-1. **Agregar Servicio MySQL:**
-   - En tu proyecto de Railway, haz clic en "+ New"
-   - Selecciona "Database" → "MySQL"
-   - Railway creará automáticamente la base de datos y las variables de entorno
-
-2. **Desplegar Backend:**
-   - Agrega un nuevo servicio desde tu repositorio GitHub
-   - Railway detectará automáticamente que es Python
-   - Asegúrate de que el directorio raíz apunte a `/web/backend`
-
-3. **Configurar Variables de Entorno (Opcional):**
-   ```
-   SECRET_KEY=tu-clave-secreta-aleatoria
-   FLASK_ENV=production
-   DEBUG=False
-   CORS_ORIGINS=https://tu-frontend.railway.app
-   ```
-
-4. **Inicializar Base de Datos:**
-   Una vez desplegado, conecta por SSH o usa Railway CLI:
-   ```bash
-   railway run python init_db.py
-   ```
-
-### Paso 3: Desplegar Frontend
-
-1. **Agregar Servicio Frontend:**
-   - En el mismo proyecto, agrega otro servicio desde GitHub
-   - Apunta al directorio `/web/frontend`
-
-2. **Configurar Variable de Entorno:**
-   ```
-   REACT_APP_API_URL=https://tu-backend.railway.app
-   ```
-
-3. **Configurar Build:**
-   - Build Command: `npm run build`
-   - Start Command: `npx serve -s build -l $PORT`
-   
-   **IMPORTANTE:** Agrega `serve` a package.json:
-   ```bash
-   cd frontend
-   npm install --save serve
-   ```
-
-### Paso 4: Conectar Servicios
-
-Railway automáticamente:
-- ✅ Generará URLs HTTPS para backend y frontend
-- ✅ Configurará variables de entorno de MySQL en el backend
-- ✅ Manejará el networking entre servicios
-
-## 📊 Base de Datos MySQL
-
-### Tablas Principales
-
-1. **users** - Usuarios del sistema
-2. **children** - Niños asociados a usuarios
-3. **test_results** - Resultados de evaluaciones
-4. **activity_rounds** - Rondas individuales de actividades
-
-Ver `backend/README.md` para detalles completos del esquema.
-
-## 🔌 API Endpoints
-
-### Principales Endpoints
+## Endpoints
 
 ```
-GET  /api/health                    # Estado del servidor
-GET  /api/model/info                # Info del modelo ML
-GET  /api/users                     # Listar usuarios
-POST /api/users                     # Crear usuario
-GET  /api/results                   # Listar resultados
-GET  /api/statistics                # Estadísticas generales
-POST /api/activities/rounds/evaluate # Evaluar y predecir
+POST /api/admin/login                 # Login del panel → token firmado
+GET  /api/health                      # Estado del servidor y modelo (sin auth)
+GET  /api/model/info                  # Model card del modelo en producción
+POST /api/predict                     # Inferencia sin persistencia (rate limited)
+POST /api/activities/rounds/evaluate  # Cribado completo: valida, predice, persiste
+POST /api/users                       # Alta de tutor (app móvil, payload validado)
+POST /api/children                    # Alta de niño (clientes autorizados)
+GET  /api/users            [admin]    # Paginado: ?limit=&offset=
+GET  /api/children         [admin]    # Paginado
+GET  /api/results          [admin]    # Paginado
+GET  /api/results/user/<id>  [admin]
+GET  /api/results/child/<id> [admin]
+GET  /api/statistics       [admin]
+GET|PUT|DELETE /api/users/<id>    [admin]
+GET|PUT|DELETE /api/children/<id> [admin]
 ```
 
-Ver documentación completa en `backend/README.md`
+## Variables de entorno del backend
 
-## 🛠️ Tecnologías
-
-### Backend
-- Flask 3.0
-- SQLAlchemy + PyMySQL
-- Flask-CORS
-- scikit-learn (ML)
-- pandas, numpy
+| Variable | Default (solo desarrollo) | Descripción |
+|---|---|---|
+| `SECRET_KEY` | `dev-secret-key-…` | Firma de tokens del panel. **Obligatoria en producción.** |
+| `API_KEY` | `dyslexia-dev-key` | Clave compartida con app y panel. **Cambiar en producción.** |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin-dev-password` | Credenciales del panel. **Cambiar en producción.** |
+| `ADMIN_TOKEN_MAX_AGE` | `28800` (8 h) | Vigencia del token del panel en segundos. |
+| `ML_MODEL_VERSION` | `4.2.0` | Bundle de `ml_artifacts/` que se carga. |
+| `RATE_LIMIT_MAX_REQUESTS` / `RATE_LIMIT_WINDOW_SECONDS` | `30` / `60` | Límite por IP en los endpoints de predicción. |
+| `CORS_ORIGINS` | `http://localhost:3000` | Orígenes permitidos (separados por coma). |
+| `FLASK_ENV` | `development` | `production` desactiva debug. |
 
 ### Frontend
-- React 18
-- Material-UI
-- React Router
-- Recharts
-- Axios
-
-## 📝 Variables de Entorno
-
-### Backend (.env)
 
 ```env
-# Railway proporciona automáticamente:
-# MYSQLHOST, MYSQLPORT, MYSQLDATABASE, MYSQLUSER, MYSQLPASSWORD
-
-# Configurables:
-SECRET_KEY=tu-clave-secreta
-FLASK_ENV=production
-DEBUG=False
-CORS_ORIGINS=https://tu-frontend.railway.app
+REACT_APP_API_URL=https://tu-backend
+REACT_APP_API_KEY=la-misma-API_KEY-del-backend
 ```
 
-### Frontend (.env)
+## Despliegue (Docker / Cloud Run)
 
-```env
-REACT_APP_API_URL=https://tu-backend.railway.app
-```
+El `backend/Dockerfile` construye la imagen de producción y arranca con
+**gunicorn** (nunca el servidor de desarrollo de Flask):
 
-## 🔒 Seguridad
-
-### Checklist para Producción:
-
-- [ ] Cambiar `SECRET_KEY` a valor aleatorio
-- [ ] Establecer `DEBUG=False` en backend
-- [ ] Configurar CORS solo para dominios específicos
-- [ ] Usar HTTPS (Railway lo proporciona automáticamente)
-- [ ] Revisar permisos de base de datos
-- [ ] Implementar rate limiting
-- [ ] Agregar autenticación para endpoints de admin
-
-## 🧪 Testing
-
-### Backend
 ```bash
 cd backend
-python -m pytest
+docker build -t dyslexia-backend .
+docker run -p 8080:8080 \
+  -e SECRET_KEY=... -e API_KEY=... \
+  -e ADMIN_USERNAME=... -e ADMIN_PASSWORD=... \
+  -e FLASK_ENV=production \
+  dyslexia-backend
 ```
 
-### Frontend
+**HTTPS es obligatorio en producción**: la API key y el token del panel
+viajan en cabeceras. Cloud Run lo proporciona automáticamente; en otros
+entornos, poner un proxy TLS delante.
+
+Nota: SQLite vive en el contenedor. Para persistencia real en despliegues
+efímeros, montar un volumen o migrar `SQLALCHEMY_DATABASE_URI` a un motor
+gestionado (el código es agnóstico: solo cambia la URI).
+
+## Privacidad (datos de menores)
+
+- El panel exige login: los listados de niños/resultados nunca son públicos.
+- Los perfiles de niños en la app requieren el consentimiento del tutor.
+- Los errores del API nunca exponen detalles internos.
+- Rate limiting por IP en los endpoints de predicción.
+
+## Testing
+
 ```bash
-cd frontend
-npm test
+cd backend
+python -m pytest tests -q     # 22 tests: auth, validación, inferencia, panel
 ```
 
-## 📚 Documentación Adicional
+## Documentación adicional
 
-- [Backend README](./backend/README.md) - Detalles del API
-- [Frontend README](./frontend/README.md) - Detalles del panel
-- [Railway Docs](https://docs.railway.app/) - Deploy y configuración
-
-## 🐛 Troubleshooting
-
-### Backend no conecta con MySQL
-
-1. Verifica que el servicio MySQL esté activo en Railway
-2. Comprueba que las variables de entorno estén configuradas
-3. Revisa los logs del backend en Railway
-
-### Frontend no puede conectar con Backend
-
-1. Verifica que `REACT_APP_API_URL` esté correctamente configurada
-2. Asegúrate de que CORS esté habilitado en el backend
-3. Comprueba que ambos servicios estén corriendo
-
-### Error "Table doesn't exist"
-
-Ejecuta el script de inicialización:
-```bash
-railway run python init_db.py
-```
-
-## 📈 Monitoreo
-
-Railway proporciona:
-- ✅ Logs en tiempo real
-- ✅ Métricas de uso (CPU, RAM, Network)
-- ✅ Health checks automáticos
-- ✅ Alertas por email
-
-## 🤝 Contribuir
-
-1. Fork el repositorio
-2. Crea una rama (`git checkout -b feature/nueva-funcionalidad`)
-3. Commit tus cambios (`git commit -am 'Agregar nueva funcionalidad'`)
-4. Push a la rama (`git push origin feature/nueva-funcionalidad`)
-5. Crea un Pull Request
-
-## 📧 Soporte
-
-Para problemas o preguntas:
-- Abre un issue en GitHub
-- Contacta al equipo de desarrollo
-
-## 📄 Licencia
-
-Este proyecto es privado y confidencial.
-
----
-
-**Nota:** Este README asume que estás usando Railway para el deploy. Si usas otro proveedor (AWS, Heroku, etc.), ajusta las instrucciones según corresponda.
+- [Backend README](./backend/README.md)
+- [Frontend README](./frontend/README.md)
+- Pipeline de ML y validación científica: `../ml/README.md`

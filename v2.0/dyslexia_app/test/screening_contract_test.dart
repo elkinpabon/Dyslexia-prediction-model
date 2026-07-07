@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:dyslexia_app/data/models/activity_result.dart';
 import 'package:dyslexia_app/data/models/child_profile.dart';
 import 'package:dyslexia_app/data/models/round_data.dart';
 import 'package:dyslexia_app/features/screening/models/screening_phase.dart';
@@ -73,7 +74,8 @@ void main() {
   });
 
   group('Demografía del niño (features del modelo ML)', () {
-    test('gender, nativeLang y otherLang sobreviven el viaje a SQLite', () {
+    test('gender, nativeLang, otherLang y consent sobreviven el viaje '
+        'a SQLite', () {
       final child = ChildProfile(
         id: 'c1',
         tutorId: 't1',
@@ -82,6 +84,7 @@ void main() {
         gender: 'Female',
         nativeLang: false,
         otherLang: true,
+        consent: true,
         createdAt: DateTime(2026, 1, 1),
       );
 
@@ -90,6 +93,7 @@ void main() {
       expect(restored.gender, 'Female');
       expect(restored.nativeLang, false);
       expect(restored.otherLang, true);
+      expect(restored.consent, true);
     });
 
     test('filas antiguas sin columnas de idioma usan valores por defecto',
@@ -105,6 +109,43 @@ void main() {
       expect(restored.gender, 'Male');
       expect(restored.nativeLang, true);
       expect(restored.otherLang, false);
+      expect(restored.consent, false);
+    });
+  });
+
+  group('Tipos de resultado (cribado vs práctica)', () {
+    test('kind sobrevive la serialización y distingue la práctica', () {
+      final practice = ActivityResult(
+        activityId: 'memory',
+        activityName: 'Memoria',
+        timestamp: DateTime(2026, 1, 1),
+        result: 'PRÁCTICA',
+        probability: 0,
+        confidence: 0,
+        kind: ActivityResultKind.practice,
+        details: const {'averageAccuracy': 0.8},
+        duration: const Duration(minutes: 3),
+      );
+
+      final restored = ActivityResult.fromJson(practice.toJson());
+      expect(restored.isPractice, true);
+      expect(restored.kind, ActivityResultKind.practice);
+    });
+
+    test('resultados antiguos sin kind se tratan como cribado', () {
+      final restored = ActivityResult.fromJson({
+        'activityId': 'screening_test',
+        'activityName': 'Test',
+        'timestamp': DateTime(2026, 1, 1).toIso8601String(),
+        'result': 'NO',
+        'probability': 12.0,
+        'confidence': 80.0,
+        'details': <String, dynamic>{},
+        'durationSeconds': 600,
+      });
+
+      expect(restored.isPractice, false);
+      expect(restored.kind, ActivityResultKind.screening);
     });
   });
 }

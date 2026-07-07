@@ -40,6 +40,7 @@ v2.0/dyslexia_app/build/
 v2.0/dyslexia_app/.dart_tool/
 v2.0/dyslexia_app/.flutter-plugins*
 
-# ---- Node: dependencias descargables (respaldo del .gitignore
-#      propio de web/frontend) ----
+# ---- Node: dependencias descargables y build del panel (respaldo del
+#      .gitignore propio de web/frontend) ----
 node_modules/
+v2.0/web/frontend/build/

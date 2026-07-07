@@ -36,10 +36,24 @@ class DyslexiaApp extends StatelessWidget {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: ThemeMode.system,
-        home: const LoginScreen(),
+        home: _initialScreen(),
         onGenerateRoute: _onGenerateRoute,
       ),
     );
+  }
+
+  /// Sesión persistente: si hay un tutor con sesión iniciada se entra
+  /// directo al inicio; el login solo aparece tras cerrar sesión.
+  Widget _initialScreen() {
+    try {
+      final profile = StorageService().getUserProfile();
+      if (profile != null) {
+        return HomeScreen(userId: profile.id);
+      }
+    } catch (_) {
+      // Storage sin inicializar (fallo en bootstrap): caer al login.
+    }
+    return const LoginScreen();
   }
 
   Route<dynamic>? _onGenerateRoute(RouteSettings settings) {

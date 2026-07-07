@@ -152,3 +152,41 @@ class TestSchema:
             self.payload(activities=[{"name": "x", "rounds": make_rounds(32)}])
         )
         assert len(rounds) == 32
+
+
+class TestFairnessThresholds:
+    """Criterio de igualdad de oportunidad (ml/fairness.py)."""
+
+    def test_umbral_garantiza_recall_objetivo(self):
+        from fairness import select_equal_opportunity_threshold
+
+        rng = np.random.default_rng(7)
+        y = rng.integers(0, 2, 500)
+        # Probabilidades correlacionadas con la etiqueta.
+        proba = np.clip(y * 0.4 + rng.uniform(0, 0.6, 500), 0, 1)
+
+        threshold = select_equal_opportunity_threshold(y, proba, 0.8)
+        recall = ((proba >= threshold) & (y == 1)).sum() / (y == 1).sum()
+        assert recall >= 0.8
+
+    def test_umbral_es_el_mas_alto_posible(self):
+        from fairness import select_equal_opportunity_threshold
+
+        # Caso construido: positivos en 0.9 y 0.6, negativo en 0.7.
+        y = np.array([1, 1, 0, 0])
+        proba = np.array([0.9, 0.6, 0.7, 0.1])
+
+        # recall 1.0 exige capturar el 0.6; el umbral debe ser 0.6 (el mas
+        # alto que aun lo captura), no algo menor.
+        threshold = select_equal_opportunity_threshold(y, proba, 1.0)
+        assert threshold == pytest.approx(0.6)
+
+    def test_objetivo_inalcanzable_devuelve_umbral_minimo(self):
+        from fairness import select_equal_opportunity_threshold
+
+        # El positivo tiene la probabilidad mas baja: ningun umbral supera
+        # recall 0 salvo el minimo, que captura todo.
+        y = np.array([0, 0, 1])
+        proba = np.array([0.9, 0.8, 0.1])
+        threshold = select_equal_opportunity_threshold(y, proba, 1.0)
+        assert threshold == pytest.approx(0.1)

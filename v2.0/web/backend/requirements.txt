@@ -2,8 +2,9 @@
 flask==3.0.0
 flask-cors==4.0.0
 flask-sqlalchemy==3.1.1
-flask-migrate==4.0.5
 python-dotenv==1.0.0
+itsdangerous>=2.1        # tokens firmados del panel admin
+gunicorn==21.2.0         # servidor WSGI de produccion (Docker/Cloud Run)
 
 # --- ML (versiones FIJADAS al entorno de entrenamiento de ml/train.py;
 #     cambiarlas puede romper la deserializacion del pipeline.joblib) ---

@@ -32,6 +32,20 @@ def client():
         yield test_client
 
 
+def admin_headers(client):
+    """Cabeceras con API key + token de administrador válido."""
+    response = client.post(
+        "/api/admin/login",
+        json={
+            "username": SqliteMemoryConfig.ADMIN_USERNAME,
+            "password": SqliteMemoryConfig.ADMIN_PASSWORD,
+        },
+        headers=HEADERS,
+    )
+    token = response.get_json()["data"]["token"]
+    return {**HEADERS, "Authorization": f"Bearer {token}"}
+
+
 def valid_payload(n_rounds=12):
     return {
         "userId": "test_user",
@@ -169,6 +183,24 @@ class TestEvaluate:
         assert data["trace"]["age_out_of_range"] is True
         assert "edad" in data["recommendation"]
 
+    def test_umbral_por_subgrupo_de_lengua_nativa(self, client):
+        # El model card define umbrales por subgrupo (igualdad de
+        # oportunidad): la decision usa el umbral del grupo demografico.
+        def applied(native):
+            payload = valid_payload()
+            payload["user"]["native_lang"] = native
+            response = client.post(
+                "/api/predict", json=payload, headers=HEADERS
+            )
+            assert response.status_code == 200
+            return response.get_json()["data"]["trace"]["applied_threshold"]
+
+        native_threshold = applied(True)
+        non_native_threshold = applied(False)
+        # No nativos: umbral menor para retener la misma sensibilidad
+        # con una prevalencia ~4x mas baja.
+        assert non_native_threshold < native_threshold
+
     def test_predict_sin_persistencia(self, client):
         response = client.post(
             "/api/predict", json=valid_payload(), headers=HEADERS
@@ -185,6 +217,82 @@ class TestEvaluate:
             json=valid_payload(),
             headers=HEADERS,
         )
-        results = client.get("/api/results", headers=HEADERS).get_json()["data"]
+        results = client.get(
+            "/api/results", headers=admin_headers(client)
+        ).get_json()["data"]
         assert len(results) == 1
         assert results[0]["result"] in ("SÍ", "NO")
+
+
+class TestAdminPanel:
+    """Autenticación y autorización del panel de administración."""
+
+    def test_login_correcto_emite_token(self, client):
+        response = client.post(
+            "/api/admin/login",
+            json={
+                "username": SqliteMemoryConfig.ADMIN_USERNAME,
+                "password": SqliteMemoryConfig.ADMIN_PASSWORD,
+            },
+            headers=HEADERS,
+        )
+        assert response.status_code == 200
+        data = response.get_json()["data"]
+        assert data["token"]
+        assert data["expires_in_seconds"] > 0
+
+    def test_login_credenciales_incorrectas(self, client):
+        response = client.post(
+            "/api/admin/login",
+            json={"username": "admin", "password": "incorrecta"},
+            headers=HEADERS,
+        )
+        assert response.status_code == 401
+
+    def test_datos_de_menores_requieren_token_admin(self, client):
+        # Con solo la API key (como la app móvil) NO se puede listar.
+        for path in ("/api/users", "/api/children", "/api/results",
+                     "/api/statistics"):
+            response = client.get(path, headers=HEADERS)
+            assert response.status_code == 401, path
+
+    def test_token_invalido_rechazado(self, client):
+        response = client.get(
+            "/api/users",
+            headers={**HEADERS, "Authorization": "Bearer token-falso"},
+        )
+        assert response.status_code == 401
+
+    def test_listados_accesibles_con_token(self, client):
+        headers = admin_headers(client)
+        for path in ("/api/users", "/api/children", "/api/results",
+                     "/api/statistics"):
+            response = client.get(path, headers=headers)
+            assert response.status_code == 200, path
+
+    def test_paginacion_de_resultados(self, client):
+        # Dos evaluaciones persistidas; limit=1 devuelve solo una.
+        for _ in range(2):
+            client.post(
+                "/api/activities/rounds/evaluate",
+                json=valid_payload(),
+                headers=HEADERS,
+            )
+        results = client.get(
+            "/api/results?limit=1", headers=admin_headers(client)
+        ).get_json()["data"]
+        assert len(results) == 1
+
+    def test_crear_usuario_valida_payload(self, client):
+        # La app móvil puede crear usuarios con la API key, pero el
+        # payload se valida (antes un JSON incompleto daba 500).
+        response = client.post("/api/users", json={}, headers=HEADERS)
+        assert response.status_code == 400
+
+        response = client.post(
+            "/api/users",
+            json={"id": "u1", "name": "Tutor", "age": 30,
+                  "gender": "Male"},
+            headers=HEADERS,
+        )
+        assert response.status_code == 200

@@ -208,5 +208,35 @@
     "xgboost": "3.1.3",
     "pandas": "2.3.3"
   },
-  "limitations": "Entrenado con datos Dytective (edades 7-17, tareas de escritorio y tablet). Las actividades de la app son analogas pero no identicas: el resultado es un cribado orientativo, no un diagnostico. Reentrenar con datos propios cuando existan."
+  "limitations": "Entrenado con datos Dytective (edades 7-17, tareas de escritorio y tablet). Las actividades de la app son analogas pero no identicas: el resultado es un cribado orientativo, no un diagnostico. Reentrenar con datos propios cuando existan.",
+  "subgroup_thresholds": {
+    "feature": "Nativelang",
+    "thresholds": {
+      "1": 0.1525,
+      "0": 0.0562
+    },
+    "criterion": "Igualdad de oportunidad: umbral mas alto con recall OOF del grupo >= 0.75 (el recall OOF del umbral global). Mitiga la disparidad de sensibilidad causada por la diferencia de prevalencia entre grupos.",
+    "holdout_effect": {
+      "1": {
+        "label": "Lengua nativa: si",
+        "n": 469,
+        "recall_antes": 0.7791,
+        "recall_despues": 0.6977,
+        "specificity_antes": 0.4909,
+        "specificity_despues": 0.6319,
+        "precision_antes": 0.2557,
+        "precision_despues": 0.2985
+      },
+      "0": {
+        "label": "Lengua nativa: no",
+        "n": 539,
+        "recall_antes": 0.2727,
+        "recall_despues": 0.5,
+        "specificity_antes": 0.8801,
+        "specificity_despues": 0.7273,
+        "precision_antes": 0.0882,
+        "precision_despues": 0.0724
+      }
+    }
+  }
 }

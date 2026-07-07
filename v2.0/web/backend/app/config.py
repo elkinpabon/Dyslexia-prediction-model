@@ -15,6 +15,13 @@ class Config:
     # header X-Api-Key. En produccion definir la variable de entorno API_KEY.
     API_KEY = os.getenv('API_KEY', 'dyslexia-dev-key')
 
+    # Credenciales del panel de administracion (POST /api/admin/login).
+    # Los endpoints que exponen datos de menores exigen ademas el token
+    # firmado que emite ese login. En produccion definir ambas env vars.
+    ADMIN_USERNAME = os.getenv('ADMIN_USERNAME', 'admin')
+    ADMIN_PASSWORD = os.getenv('ADMIN_PASSWORD', 'admin-dev-password')
+    ADMIN_TOKEN_MAX_AGE = int(os.getenv('ADMIN_TOKEN_MAX_AGE', 8 * 3600))
+
     # Rate limiting simple para los endpoints de prediccion.
     RATE_LIMIT_MAX_REQUESTS = int(os.getenv('RATE_LIMIT_MAX_REQUESTS', 30))
     RATE_LIMIT_WINDOW_SECONDS = int(os.getenv('RATE_LIMIT_WINDOW_SECONDS', 60))
