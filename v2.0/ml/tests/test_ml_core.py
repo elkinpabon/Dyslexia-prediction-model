@@ -139,8 +139,16 @@ class TestSchema:
         with pytest.raises(PayloadValidationError, match="rango"):
             validate_evaluation_payload(bad)
 
-    def test_caps_rounds_at_32(self):
+    def test_rejects_more_than_32_rounds(self):
+        # Rechazo explicito, nunca truncado silencioso: descartar rondas
+        # dejaria fuera parte del esfuerzo del nino sin aviso.
+        bad = self.payload(activities=[{"name": "x", "rounds": make_rounds(50)}])
+        with pytest.raises(PayloadValidationError, match="32"):
+            validate_evaluation_payload(bad)
+
+    def test_accepts_exactly_32_rounds(self):
+        # El test de cribado de la app envia exactamente 32 rondas.
         _, rounds = validate_evaluation_payload(
-            self.payload(activities=[{"name": "x", "rounds": make_rounds(50)}])
+            self.payload(activities=[{"name": "x", "rounds": make_rounds(32)}])
         )
         assert len(rounds) == 32

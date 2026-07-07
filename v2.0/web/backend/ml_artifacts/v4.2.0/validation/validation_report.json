@@ -1,0 +1,157 @@
+{
+  "bundle_version": "4.2.0",
+  "n_test": 1008,
+  "n_test_positivos": 108,
+  "decision_threshold": 0.1044,
+  "bootstrap_n": 1000,
+  "metricas_ic95": {
+    "recall": {
+      "point": 0.6759,
+      "ci95_low": 0.5897,
+      "ci95_high": 0.7652
+    },
+    "specificity": {
+      "point": 0.7144,
+      "ci95_low": 0.6857,
+      "ci95_high": 0.7439
+    },
+    "precision": {
+      "point": 0.2212,
+      "ci95_low": 0.1793,
+      "ci95_high": 0.2667
+    },
+    "npv": {
+      "point": 0.9484,
+      "ci95_low": 0.9306,
+      "ci95_high": 0.9646
+    },
+    "f2": {
+      "point": 0.479,
+      "ci95_low": 0.4114,
+      "ci95_high": 0.5417
+    },
+    "roc_auc": {
+      "point": 0.7312,
+      "ci95_low": 0.6791,
+      "ci95_high": 0.7847
+    },
+    "pr_auc": {
+      "point": 0.2814,
+      "ci95_low": 0.2181,
+      "ci95_high": 0.3661
+    },
+    "brier": {
+      "point": 0.0874,
+      "ci95_low": 0.075,
+      "ci95_high": 0.1009
+    }
+  },
+  "equidad": {
+    "genero": {
+      "Masculino": {
+        "n": 473,
+        "n_positivos": 52,
+        "recall": 0.6731,
+        "specificity": 0.6865,
+        "precision": 0.2096,
+        "roc_auc": 0.7459
+      },
+      "Femenino": {
+        "n": 535,
+        "n_positivos": 56,
+        "recall": 0.6786,
+        "specificity": 0.739,
+        "precision": 0.2331,
+        "roc_auc": 0.7136
+      }
+    },
+    "lengua_nativa": {
+      "Nativa: si": {
+        "n": 469,
+        "n_positivos": 86,
+        "recall": 0.7791,
+        "specificity": 0.4909,
+        "precision": 0.2557,
+        "roc_auc": 0.6669
+      },
+      "Nativa: no": {
+        "n": 539,
+        "n_positivos": 22,
+        "recall": 0.2727,
+        "specificity": 0.8801,
+        "precision": 0.0882,
+        "roc_auc": 0.6521
+      }
+    },
+    "banda_edad": {
+      "7-9": {
+        "n": 379,
+        "n_positivos": 40,
+        "recall": 0.675,
+        "specificity": 0.6962,
+        "precision": 0.2077,
+        "roc_auc": 0.7268
+      },
+      "10-12": {
+        "n": 407,
+        "n_positivos": 43,
+        "recall": 0.7209,
+        "specificity": 0.717,
+        "precision": 0.2313,
+        "roc_auc": 0.747
+      },
+      "13-17": {
+        "n": 222,
+        "n_positivos": 25,
+        "recall": 0.6,
+        "specificity": 0.7411,
+        "precision": 0.2273,
+        "roc_auc": 0.7199
+      }
+    }
+  },
+  "sensibilidad_rondas": [
+    {
+      "rondas": 8,
+      "recall": 0.1944,
+      "specificity": 0.9322,
+      "roc_auc": 0.6936,
+      "pr_auc": 0.1956
+    },
+    {
+      "rondas": 12,
+      "recall": 0.4537,
+      "specificity": 0.8356,
+      "roc_auc": 0.7125,
+      "pr_auc": 0.2416
+    },
+    {
+      "rondas": 16,
+      "recall": 0.4722,
+      "specificity": 0.7844,
+      "roc_auc": 0.6744,
+      "pr_auc": 0.2159
+    },
+    {
+      "rondas": 24,
+      "recall": 0.7685,
+      "specificity": 0.58,
+      "roc_auc": 0.7225,
+      "pr_auc": 0.2209
+    },
+    {
+      "rondas": 32,
+      "recall": 0.6759,
+      "specificity": 0.7144,
+      "roc_auc": 0.7312,
+      "pr_auc": 0.2814
+    }
+  ],
+  "figuras": [
+    "calibracion.png",
+    "precision_recall.png",
+    "matriz_confusion.png",
+    "equidad_subgrupos.png",
+    "sensibilidad_rondas.png"
+  ]
+}

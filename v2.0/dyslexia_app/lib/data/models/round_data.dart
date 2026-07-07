@@ -7,6 +7,13 @@ class RoundData {
   final int score;
   final double accuracy;
   final double missrate;
+
+  /// Tiempo de reacción medio del intento (ms), o null si no se midió.
+  ///
+  /// El modelo ML actual no lo consume, pero se persiste desde ya: la
+  /// velocidad de procesamiento es una señal clave en cribado de dislexia
+  /// y este dato construye el dataset propio para reentrenamientos futuros.
+  final int? avgReactionMs;
   final DateTime timestamp;
 
   RoundData({
@@ -17,6 +24,7 @@ class RoundData {
     required this.score,
     required this.accuracy,
     required this.missrate,
+    this.avgReactionMs,
     required this.timestamp,
   });
 
@@ -28,6 +36,7 @@ class RoundData {
     'score': score,
     'accuracy': accuracy,
     'missrate': missrate,
+    'avg_reaction_ms': avgReactionMs,
     'timestamp': timestamp.toIso8601String(),
   };
 
@@ -39,6 +48,7 @@ class RoundData {
     score: json['score'],
     accuracy: json['accuracy'],
     missrate: json['missrate'],
+    avgReactionMs: json['avg_reaction_ms'],
     timestamp: DateTime.parse(json['timestamp']),
   );
 
@@ -48,6 +58,7 @@ class RoundData {
     required int clicks,
     required int hits,
     required int misses,
+    int? avgReactionMs,
   }) {
     final score = hits;
     // P1: Corregir fórmula de accuracy para que accuracy + missrate = 1.0
@@ -63,6 +74,7 @@ class RoundData {
       score: score,
       accuracy: accuracy,
       missrate: missrate,
+      avgReactionMs: avgReactionMs,
       timestamp: DateTime.now(),
     );
   }

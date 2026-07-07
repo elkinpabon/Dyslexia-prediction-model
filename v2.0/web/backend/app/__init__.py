@@ -27,13 +27,32 @@ def create_app(config_class=None):
         r"/api/*": {
             "origins": app.config['CORS_ORIGINS'],
             "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-            "allow_headers": ["Content-Type", "Authorization"]
+            "allow_headers": ["Content-Type", "Authorization", "X-Api-Key"]
         }
     })
     
     # Registrar blueprints
     from app.routes import api_bp
     app.register_blueprint(api_bp)
+
+    # ---- Autenticación por API key ----
+    # Todos los endpoints /api/* (salvo /api/health y preflights CORS)
+    # requieren el header X-Api-Key: la API expone datos de menores.
+    @app.before_request
+    def require_api_key():
+        from flask import jsonify, request
+        if request.method == 'OPTIONS':
+            return None
+        if not request.path.startswith('/api/'):
+            return None
+        if request.path == '/api/health':
+            return None
+        if request.headers.get('X-Api-Key') != app.config['API_KEY']:
+            return jsonify({
+                "success": False,
+                "message": "No autorizado: falta o es inválida la X-Api-Key",
+                "error_code": "UNAUTHORIZED",
+            }), 401
     
     # Manejador para cerrar transacciones después de cada request
     @app.teardown_appcontext
@@ -44,9 +63,10 @@ def create_app(config_class=None):
             db.session.rollback()
         db.session.remove()
     
-    # Crear tablas si no existen (solo en desarrollo)
+    # Crear tablas si no existen. Es idempotente (CREATE TABLE IF NOT
+    # EXISTS), y en producción es imprescindible: sin esto un despliegue
+    # nuevo arranca con la BD vacía y falla al guardar resultados.
     with app.app_context():
-        if app.config['DEBUG']:
-            db.create_all()
-    
+        db.create_all()
+
     return app

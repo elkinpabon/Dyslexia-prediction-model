@@ -54,6 +54,7 @@ dependencies:
 
   # Utilidades
   logger: ^2.5.0
+  crypto: ^3.0.3
 
   # Fuente optimizada para dislexia
   google_fonts: ^6.1.0

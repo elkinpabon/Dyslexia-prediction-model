@@ -8,15 +8,17 @@ import '../../../data/services/audio/audio_service.dart';
 import '../models/screening_phase.dart';
 import '../models/screening_task_bank.dart';
 
-/// Estado y lógica completa del test de cribado (48 mini-tareas, 7 fases).
+/// Estado y lógica completa del test de cribado (32 mini-tareas, 7 fases).
 ///
 /// Contiene TODO lo que no es UI: avance de tareas, generación de estímulos,
 /// métricas por ronda (clicks/hits/misses → RoundData), reintentos, TTS y
 /// construcción del resultado final. La pantalla solo compone widgets y
 /// escucha con [ListenableBuilder].
 ///
-/// La semántica de métricas es idéntica al test original: el backend
-/// extrae 205 features de estos datos y no debe cambiar.
+/// El total de 32 tareas es deliberado: es el máximo de rondas que consume
+/// el modelo ML (dataset Dytective), de modo que TODAS las tareas del niño
+/// cuentan para la predicción. La semántica clicks/hits/misses por ronda no
+/// debe cambiar: de ella derivan las features de distribución del backend.
 class ScreeningTestController extends ChangeNotifier {
   ScreeningTestController({
     required this.userId,
@@ -93,6 +95,9 @@ class ScreeningTestController extends ChangeNotifier {
   Map<String, dynamic> get taskState => _taskState;
   ScreeningPhaseConfig get phase => ScreeningPhases.forTask(_currentTask);
 
+  /// Índice de la tarea actual dentro de su fase (0-based).
+  int get _phaseTaskIndex => _currentTask - phase.firstTask;
+
   // ========== CICLO DE VIDA ==========
 
   /// Arranca el test: cronómetro + modal de la primera fase.
@@ -167,12 +172,11 @@ class ScreeningTestController extends ChangeNotifier {
     }
   }
 
-  // ========== TAREAS VISUALES (0-7) ==========
+  // ========== TAREAS VISUALES ==========
 
   void _initVisualTask() {
-    _taskState = Map<String, dynamic>.from(
-      ScreeningTaskBank.visualTasks[_currentTask % 8],
-    );
+    final bank = ScreeningTaskBank.visualTasks;
+    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex % bank.length]);
     _generateVisualGrid();
   }
 
@@ -203,13 +207,12 @@ class ScreeningTestController extends ChangeNotifier {
     await _completeTask();
   }
 
-  // ========== TAREAS AUDITIVAS (8-15) ==========
+  // ========== TAREAS AUDITIVAS ==========
 
   void _initAuditoryTask() {
     // Copia del task para que el shuffle no modifique el banco original.
-    _taskState = Map<String, dynamic>.from(
-      ScreeningTaskBank.auditoryTasks[(_currentTask - 8) % 8],
-    );
+    final bank = ScreeningTaskBank.auditoryTasks;
+    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex % bank.length]);
     _taskState['played'] = false;
 
     // Shuffle determinista con seed basada en la tarea (como el original).
@@ -231,11 +234,12 @@ class ScreeningTestController extends ChangeNotifier {
     await _completeTask();
   }
 
-  // ========== TAREAS DE MEMORIA (16-23) ==========
+  // ========== TAREAS DE MEMORIA ==========
 
   void _initMemoryTask() {
-    final taskIndex = _currentTask - 16;
-    final length = ScreeningTaskBank.memorySequenceLengths[taskIndex % 8];
+    final taskIndex = _phaseTaskIndex;
+    final lengths = ScreeningTaskBank.memorySequenceLengths;
+    final length = lengths[taskIndex % lengths.length];
 
     final allLetters = List<String>.from(ScreeningTaskBank.spanishAlphabet);
     allLetters.shuffle(_random);
@@ -311,12 +315,11 @@ class ScreeningTestController extends ChangeNotifier {
     }
   }
 
-  // ========== TAREAS DE DICTADO (24-31) ==========
+  // ========== TAREAS DE DICTADO ==========
 
   void _initDictationTask() {
-    _taskState = Map<String, dynamic>.from(
-      ScreeningTaskBank.dictationWords[(_currentTask - 24) % 8],
-    );
+    final bank = ScreeningTaskBank.dictationWords;
+    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex % bank.length]);
     _taskState['played'] = false;
   }
 
@@ -333,14 +336,11 @@ class ScreeningTestController extends ChangeNotifier {
     await _completeTask();
   }
 
-  // ========== TAREAS DE VELOCIDAD (32-35) ==========
+  // ========== TAREAS DE VELOCIDAD ==========
 
   void _initSpeedTask() {
-    // Mismo índice efectivo que el original: (task - 28) % 4 == (task - 32) % 4
-    // para el rango 32..35.
-    _taskState = Map<String, dynamic>.from(
-      ScreeningTaskBank.speedSentences[(_currentTask - 32) % 4],
-    );
+    final bank = ScreeningTaskBank.speedSentences;
+    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex % bank.length]);
   }
 
   Future<void> handleSpeedAnswer(bool userSaysCorrect) async {
@@ -352,12 +352,11 @@ class ScreeningTestController extends ChangeNotifier {
     await _completeTask();
   }
 
-  // ========== TAREAS DE LETRA INTRUSA (36-41) ==========
+  // ========== TAREAS DE LETRA INTRUSA ==========
 
   void _initWrongLetterTask() {
-    _taskState = Map<String, dynamic>.from(
-      ScreeningTaskBank.wrongLetterTasks[(_currentTask - 36) % 6],
-    );
+    final bank = ScreeningTaskBank.wrongLetterTasks;
+    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex % bank.length]);
   }
 
   Future<void> handleWrongLetterTap(int index) async {
@@ -366,12 +365,11 @@ class ScreeningTestController extends ChangeNotifier {
     await _completeTask();
   }
 
-  // ========== TAREAS DE COMPLETAR PALABRA (42-47) ==========
+  // ========== TAREAS DE COMPLETAR PALABRA ==========
 
   void _initCompleteWordTask() {
-    _taskState = Map<String, dynamic>.from(
-      ScreeningTaskBank.completeWordTasks[(_currentTask - 42) % 6],
-    );
+    final bank = ScreeningTaskBank.completeWordTasks;
+    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex % bank.length]);
   }
 
   Future<void> handleCompleteWordTap(String letter) async {
@@ -461,12 +459,20 @@ class ScreeningTestController extends ChangeNotifier {
     _taskAnswered = true;
     notifyListeners();
 
+    // Tiempo de reacción medio del último intento de la tarea (en los
+    // reintentos la lista se reinicia, así que refleja el intento final).
+    final avgReactionMs = _reactionTimes.isEmpty
+        ? null
+        : (_reactionTimes.reduce((a, b) => a + b) / _reactionTimes.length)
+            .round();
+
     _completedRounds.add(
       RoundData.calculate(
         roundNumber: _currentTask + 1,
         clicks: _currentClicks,
         hits: _currentHits,
         misses: _currentMisses,
+        avgReactionMs: avgReactionMs,
       ),
     );
 

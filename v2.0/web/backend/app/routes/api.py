@@ -12,6 +12,9 @@ ml_core.InferenceService: aqui no hay heuristicas ni ajustes manuales.
 """
 
 import logging
+import time
+from collections import defaultdict, deque
+from functools import wraps
 
 from flask import Blueprint, request
 
@@ -39,6 +42,41 @@ if inference_service.is_ready:
     )
 else:
     logger.error("Modelo NO disponible: %s", inference_service.load_error)
+
+
+# ---- Rate limiting simple (por IP, ventana deslizante en memoria) ----
+_request_log: dict = defaultdict(deque)
+
+
+def rate_limited(f):
+    """Limita peticiones por IP en los endpoints de predicción.
+
+    Ventana deslizante en memoria: suficiente para un despliegue de una
+    sola instancia (LAN o Cloud Run con concurrencia por defecto).
+    """
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        window = Config.RATE_LIMIT_WINDOW_SECONDS
+        max_requests = Config.RATE_LIMIT_MAX_REQUESTS
+        # remote_addr y NO X-Forwarded-For: esa cabecera la escribe el
+        # cliente, asi que permitiria evadir el limite con IPs inventadas.
+        # Si se despliega tras un proxy de confianza, usar ProxyFix de
+        # werkzeug en lugar de leer la cabecera a mano.
+        ip = request.remote_addr or '?'
+        now = time.monotonic()
+
+        log = _request_log[ip]
+        while log and now - log[0] > window:
+            log.popleft()
+        if len(log) >= max_requests:
+            return Response.error(
+                "Demasiadas peticiones; inténtalo de nuevo en un momento",
+                429,
+            )
+        log.append(now)
+        return f(*args, **kwargs)
+
+    return wrapper
 
 
 # ==== SALUD Y METADATA ====
@@ -71,6 +109,7 @@ def model_info():
 # ==== INFERENCIA ====
 
 @api_bp.route('/predict', methods=['POST'])
+@rate_limited
 def predict():
     """Inferencia pura sin persistencia. Mismo payload que rounds/evaluate.
 
@@ -93,6 +132,7 @@ def predict():
 
 
 @api_bp.route('/activities/rounds/evaluate', methods=['POST'])
+@rate_limited
 def evaluate_rounds():
     """Evaluacion completa del cribado: valida, predice y persiste.
 

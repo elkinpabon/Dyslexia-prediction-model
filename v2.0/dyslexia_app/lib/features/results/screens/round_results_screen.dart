@@ -6,6 +6,7 @@ import '../../../data/models/activity_result.dart';
 import '../../../data/models/round_data.dart';
 import '../../../data/services/api_service.dart';
 import '../../../data/services/db/database_service.dart';
+import '../../../data/services/screening_evaluation_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../widgets/celebration_header.dart';
 import '../widgets/metric_tile.dart';
@@ -24,11 +25,18 @@ class RoundResultsScreen extends StatefulWidget {
   final String userId;
   final String childId;
 
+  /// `true` solo para el test de cribado: evalúa con el modelo ML y
+  /// persiste el resultado. Los juegos de práctica (false) muestran
+  /// únicamente las métricas locales — el modelo se diseñó para el test
+  /// completo y una sola actividad no es un cribado válido.
+  final bool isScreening;
+
   const RoundResultsScreen({
     super.key,
     required this.result,
     required this.userId,
     required this.childId,
+    this.isScreening = false,
   });
 
   @override
@@ -46,10 +54,35 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
   /// Mensaje de error de la evaluación (estado error con reintento).
   String? _evaluationError;
 
+  /// Id del cribado guardado offline; se elimina al evaluar con éxito.
+  String? _pendingId;
+
+  /// Aclaración para el tutor: aunque la evaluación falle, el cribado
+  /// quedó guardado y se recuperará solo.
+  String get _savedOfflineNote => _pendingId != null
+      ? '\n\nTranquilo: el test quedó guardado en el dispositivo y se '
+          'evaluará automáticamente cuando vuelva la conexión.'
+      : '';
+
   @override
   void initState() {
     super.initState();
-    _evaluateWithML();
+    // Solo el cribado completo se evalúa con el modelo; la práctica no.
+    if (widget.isScreening) {
+      _persistAndEvaluate();
+    }
+  }
+
+  /// Guarda las rondas crudas ANTES de evaluar: si el backend no responde
+  /// o el tutor sale de la pantalla, el cribado no se pierde y se recupera
+  /// automáticamente cuando vuelve la conexión.
+  Future<void> _persistAndEvaluate() async {
+    _pendingId = await DatabaseService().savePendingScreening(
+      userId: widget.userId,
+      childId: widget.childId,
+      result: widget.result,
+    );
+    await _evaluateWithML();
   }
 
   /// Envía las rondas al backend, construye el [ActivityResult] con la
@@ -61,106 +94,22 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
     });
 
     try {
-      final apiService = context.read<ApiService>();
-      final dbService = DatabaseService();
-
-      if (widget.result.childId == null) {
-        throw Exception('El resultado no tiene un ID de niño asociado');
-      }
-
-      final child = await dbService.getChildById(widget.result.childId!);
-      if (child == null) {
-        throw Exception('No se encontró el perfil del niño');
-      }
-
-      // Información del padre/tutor.
-      final tutor = await dbService.getUserById(child.tutorId);
-      final tutorName = tutor?.name ?? 'Usuario Desconocido';
-
-      // Datos del niño para el backend.
-      final userData = {
-        'gender': 'Male',
-        'age': child.age,
-        'native_lang': true,
-        'other_lang': false,
-      };
-
-      // Evaluación con el modelo ML usando IDs reales de la BD local.
-      final response = await apiService.evaluateAllActivities(
-        userData: userData,
-        completedActivities: [widget.result],
-        userId: child.tutorId,
-        childId: child.id,
-        userName: tutorName,
-        childName: child.name,
+      final evaluationService = ScreeningEvaluationService(
+        apiService: context.read<ApiService>(),
       );
 
+      // Evalúa con la demografía real del perfil, guarda el resultado en
+      // la BD local y elimina el registro pendiente si todo tiene éxito.
+      final mlResult = await evaluationService.evaluateAndSave(
+        userId: widget.userId,
+        childId: widget.childId,
+        result: widget.result,
+        pendingId: _pendingId,
+      );
+      _pendingId = null;
+
       if (mounted) {
-        // El backend ya envía probability/confidence en porcentaje (0-100).
-        final mlResult = ActivityResult(
-          activityId: widget.result.activityId,
-          activityName: widget.result.activityName,
-          timestamp: DateTime.now(),
-          result: response['result'],
-          probability: (response['probability'] as num).toDouble(),
-          confidence: (response['confidence'] as num).toDouble(),
-          details: {
-            'risk_level': response['risk_level'],
-            'recommendation': response['recommendation'],
-            'model_version': response['model']?['version'],
-            'activities_processed': response['details']
-                ['activities_processed'],
-            'total_rounds': response['details']['total_rounds'],
-            'global_accuracy': response['details']['global_accuracy'],
-            'rounds': widget.result.rounds
-                .map(
-                  (round) => {
-                    'roundNumber': round.roundNumber,
-                    'clicks': round.clicks,
-                    'hits': round.hits,
-                    'misses': round.misses,
-                    'score': round.score,
-                    'accuracy': round.accuracy,
-                    'missrate': round.missrate,
-                  },
-                )
-                .toList(),
-            'totalClicks': widget.result.totalClicks,
-            'totalHits': widget.result.totalHits,
-            'totalMisses': widget.result.totalMisses,
-            'averageAccuracy': widget.result.averageAccuracy,
-          },
-          duration: widget.result.totalDuration,
-        );
-
         setState(() => _mlResult = mlResult);
-
-        // Guardar resultado CON evaluación ML.
-        try {
-          final db = DatabaseService();
-          final saved = await db.saveActivityResult(
-            userId: widget.userId,
-            childId: widget.childId,
-            result: mlResult,
-          );
-
-          if (saved) {
-            debugPrint(
-              'Resultado guardado exitosamente con ML - '
-              'userId: ${widget.userId}, childId: ${widget.childId}',
-            );
-          } else {
-            debugPrint('Error: No se pudo guardar el resultado');
-            if (mounted) {
-              AppSnackbar.warning(context, 'Error al guardar el resultado');
-            }
-          }
-        } catch (saveError) {
-          debugPrint('Error al guardar: $saveError');
-          if (mounted) {
-            AppSnackbar.error(context, 'Error al guardar: $saveError');
-          }
-        }
         // No se lee ningún mensaje por voz: los resultados se muestran
         // visualmente para que la familia los revise con calma.
       }
@@ -168,14 +117,15 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
       // Error con mensaje del servidor (validación, modelo caído, red).
       debugPrint('Error de API en evaluación ML: $e');
       if (mounted) {
-        setState(() => _evaluationError = e.message);
+        setState(() => _evaluationError = '${e.message}$_savedOfflineNote');
       }
     } catch (e) {
       debugPrint('Error en evaluación ML: $e');
       if (mounted) {
         setState(
           () => _evaluationError =
-              'Ocurrió un error al evaluar los resultados: $e',
+              'Ocurrió un error al evaluar los resultados: $e'
+              '$_savedOfflineNote',
         );
       }
     } finally {
@@ -241,6 +191,7 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
             child: _DetailsColumn(
               result: widget.result,
               mlResult: _mlResult,
+              isScreening: widget.isScreening,
               evaluationError: _evaluationError,
               onRetry: _evaluateWithML,
               formatDuration: _formatDuration,
@@ -262,6 +213,7 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
           _DetailsColumn(
             result: widget.result,
             mlResult: _mlResult,
+            isScreening: widget.isScreening,
             evaluationError: _evaluationError,
             onRetry: _evaluateWithML,
             formatDuration: _formatDuration,
@@ -297,6 +249,7 @@ class _CelebrationPanel extends StatelessWidget {
 class _DetailsColumn extends StatelessWidget {
   final ActivityRoundResult result;
   final ActivityResult? mlResult;
+  final bool isScreening;
   final String? evaluationError;
   final VoidCallback onRetry;
   final String Function(Duration) formatDuration;
@@ -304,6 +257,7 @@ class _DetailsColumn extends StatelessWidget {
   const _DetailsColumn({
     required this.result,
     required this.mlResult,
+    required this.isScreening,
     required this.evaluationError,
     required this.onRetry,
     required this.formatDuration,
@@ -368,7 +322,13 @@ class _DetailsColumn extends StatelessWidget {
           index: 2,
           child: RoundsBreakdownList(rounds: result.rounds),
         ),
-        if (mlResult != null) ...[
+        if (!isScreening) ...[
+          const SizedBox(height: AppSpacing.lg),
+          FadeSlideIn.staggered(
+            index: 3,
+            child: const _PracticeModeBanner(),
+          ),
+        ] else if (mlResult != null) ...[
           const SizedBox(height: AppSpacing.lg),
           FadeSlideIn.staggered(
             index: 3,
@@ -385,6 +345,54 @@ class _DetailsColumn extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Banner informativo del modo práctica: los juegos sueltos no generan
+/// predicción (el modelo de cribado se diseñó para el test completo).
+class _PracticeModeBanner extends StatelessWidget {
+  const _PracticeModeBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppCard(
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.info.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.sports_esports_rounded,
+              color: AppColors.info,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Modo práctica', style: theme.textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Los juegos de práctica no generan predicción de dislexia. '
+                  'Para una evaluación con IA, realiza el Test de Cribado '
+                  'completo desde el inicio.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: context.colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

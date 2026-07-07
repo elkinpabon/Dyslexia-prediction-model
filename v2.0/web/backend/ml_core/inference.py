@@ -121,9 +121,27 @@ class InferenceService:
         # de entrenamiento (percentiles 1-99), el modelo no puede extrapolar
         # con garantias: se degrada la confianza y se advierte.
         ood_flags = self._out_of_distribution_flags(features)
-        is_ood = len(ood_flags) >= 2
+
+        # La edad fuera del rango de entrenamiento invalida la extrapolacion
+        # por si sola (el desempeno esperado depende fuertemente de la edad):
+        # a diferencia del resto de features, no requiere un segundo flag.
+        age_range = self._card.get("ood_ranges", {}).get("Age")
+        age = float(features["Age"].iloc[0])
+        age_out = age_range is not None and not (
+            age_range[0] <= age <= age_range[1]
+        )
+
+        is_ood = age_out or len(ood_flags) >= 2
         recommendation = _RECOMMENDATIONS[risk_level]
-        if is_ood:
+        if age_out:
+            confidence *= 0.6
+            recommendation += (
+                f" Nota: la edad ({int(age)} anos) esta fuera del rango con "
+                f"el que se entreno el modelo ({int(age_range[0])}-"
+                f"{int(age_range[1])} anos); este resultado debe "
+                "interpretarse con especial cautela."
+            )
+        elif is_ood:
             confidence *= 0.6
             recommendation += (
                 " Nota: el patron de respuestas esta fuera del rango tipico "
@@ -141,6 +159,7 @@ class InferenceService:
             "recommendation": recommendation,
             "trace": {
                 "out_of_distribution": is_ood,
+                "age_out_of_range": age_out,
                 "ood_features": ood_flags,
                 "rounds_used": len(rounds),
                 "global_accuracy": round(

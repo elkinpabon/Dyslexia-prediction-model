@@ -8,6 +8,7 @@ import '../../../data/models/child_profile.dart';
 import '../../../data/services/api_service.dart';
 import '../../../data/services/db/database_service.dart';
 import '../../../data/services/db/storage_service.dart';
+import '../../../data/services/screening_evaluation_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../games/screens/games_menu_screen.dart';
 import '../../screening/screens/screening_loading_screen.dart';
@@ -52,6 +53,31 @@ class _HomeScreenState extends State<HomeScreen> {
       _isConnected = connected;
       _isCheckingConnection = false;
     });
+    if (connected) {
+      await _recoverPendingScreenings(apiService);
+    }
+  }
+
+  /// Re-evalúa los cribados que quedaron guardados offline (el backend no
+  /// estaba disponible al terminar el test). Corre en segundo plano cada
+  /// vez que se confirma la conexión.
+  Future<void> _recoverPendingScreenings(ApiService apiService) async {
+    try {
+      final recovered = await ScreeningEvaluationService(
+        apiService: apiService,
+      ).recoverPending(userId: widget.userId);
+
+      if (recovered > 0 && mounted) {
+        AppSnackbar.success(
+          context,
+          recovered == 1
+              ? 'Se evaluó un test de cribado que estaba pendiente'
+              : 'Se evaluaron $recovered tests de cribado pendientes',
+        );
+      }
+    } catch (_) {
+      // Silencioso: los pendientes se reintentarán en la próxima conexión.
+    }
   }
 
   /// Carga los niños del tutor y restaura el seleccionado desde prefs.

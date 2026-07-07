@@ -64,13 +64,16 @@ class ScreeningPhaseConfig {
   });
 }
 
-/// Definición de las 48 mini-tareas agrupadas en 7 fases.
+/// Definición de las 32 mini-tareas agrupadas en 7 fases.
 ///
-/// Los rangos son EXACTAMENTE los del test original:
-/// 0-7 visual, 8-15 auditivo, 16-23 memoria, 24-31 dictado,
-/// 32-35 velocidad, 36-41 letra intrusa, 42-47 completar palabra.
+/// El total es EXACTAMENTE 32 porque el modelo ML consume como máximo 32
+/// rondas (dataset Dytective): con más tareas, el backend descartaría el
+/// excedente y parte del esfuerzo del niño no contaría para la predicción.
+/// Las 7 fases se mantienen para cubrir todos los constructos del cribado:
+/// 0-4 visual, 5-9 auditivo, 10-14 memoria, 15-19 dictado,
+/// 20-23 velocidad, 24-27 letra intrusa, 28-31 completar palabra.
 abstract final class ScreeningPhases {
-  static const int totalTasks = 48;
+  static const int totalTasks = 32;
 
   static const List<ScreeningPhaseConfig> all = [
     ScreeningPhaseConfig(
@@ -83,7 +86,7 @@ abstract final class ScreeningPhases {
       icon: Icons.remove_red_eye_rounded,
       accent: AppColors.activityVisual,
       firstTask: 0,
-      taskCount: 8,
+      taskCount: 5,
       introTitle: 'Discriminación Visual - Nivel 1',
       introDetail:
           'Vas a ver dos imágenes. Necesitas encontrar qué es diferente entre ellas. '
@@ -101,8 +104,8 @@ abstract final class ScreeningPhases {
       helpText: 'Correspondencia sonido-letra',
       icon: Icons.hearing_rounded,
       accent: AppColors.activitySoundLetter,
-      firstTask: 8,
-      taskCount: 8,
+      firstTask: 5,
+      taskCount: 5,
       introTitle: 'Tareas Auditivas - Nivel 1',
       introDetail:
           'Vas a escuchar una palabra o sonido. Después, escucharás varias opciones. '
@@ -120,8 +123,8 @@ abstract final class ScreeningPhases {
       helpText: 'Memoria secuencial de letras',
       icon: Icons.psychology_rounded,
       accent: AppColors.activityMemory,
-      firstTask: 16,
-      taskCount: 8,
+      firstTask: 10,
+      taskCount: 5,
       introTitle: 'Memoria Secuencial - Nivel 1',
       introDetail:
           'Vas a ver una serie de números en orden. Tienes que recordar ese orden. '
@@ -139,8 +142,8 @@ abstract final class ScreeningPhases {
       helpText: 'Reconocimiento ortográfico',
       icon: Icons.edit_note_rounded,
       accent: AppColors.activityDictation,
-      firstTask: 24,
-      taskCount: 8,
+      firstTask: 15,
+      taskCount: 5,
       introTitle: 'Dictado - Nivel 1',
       introDetail:
           'Escucharás una palabra. Luego debes escribirla en el teclado lo mejor que puedas. '
@@ -158,7 +161,7 @@ abstract final class ScreeningPhases {
       helpText: 'Detección de errores gramaticales',
       icon: Icons.speed_rounded,
       accent: AppColors.accent,
-      firstTask: 32,
+      firstTask: 20,
       taskCount: 4,
       introTitle: 'Velocidad y Gramática - Nivel 1',
       introDetail:
@@ -177,8 +180,8 @@ abstract final class ScreeningPhases {
       helpText: 'Identificar letra intrusa en la palabra',
       icon: Icons.search_rounded,
       accent: AppColors.activitySpelling,
-      firstTask: 36,
-      taskCount: 6,
+      firstTask: 24,
+      taskCount: 4,
       introTitle: 'Identificar Letra Incorrecta - Nivel 1',
       introDetail:
           'Vas a ver palabras. Una letra en cada palabra está equivocada. '
@@ -196,8 +199,8 @@ abstract final class ScreeningPhases {
       helpText: 'Completar palabra con letra faltante',
       icon: Icons.auto_fix_high_rounded,
       accent: AppColors.secondary,
-      firstTask: 42,
-      taskCount: 6,
+      firstTask: 28,
+      taskCount: 4,
       introTitle: 'Completar Palabra - Nivel 1',
       introDetail:
           'Vas a ver palabras incompletas. Falta una o más letras. '

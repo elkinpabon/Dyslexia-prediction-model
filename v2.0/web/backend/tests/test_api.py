@@ -1,0 +1,190 @@
+"""Tests de integración del API Flask.
+
+Cubren el contrato completo que consume la app móvil: autenticación por
+API key, health, model info, validación de payloads e inferencia real
+(se carga el bundle de ml_artifacts).
+
+Ejecutar desde web/backend:  python -m pytest tests -q
+"""
+
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from app import create_app  # noqa: E402
+from app.config import TestingConfig  # noqa: E402
+
+API_KEY = TestingConfig.API_KEY
+HEADERS = {"Content-Type": "application/json", "X-Api-Key": API_KEY}
+
+
+class SqliteMemoryConfig(TestingConfig):
+    SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+
+
+@pytest.fixture()
+def client():
+    app = create_app(SqliteMemoryConfig)
+    with app.test_client() as test_client:
+        yield test_client
+
+
+def valid_payload(n_rounds=12):
+    return {
+        "userId": "test_user",
+        "childId": "test_child",
+        "userName": "Tutor Test",
+        "childName": "Nino Test",
+        "childAge": 8,
+        "user": {
+            "gender": "Male",
+            "age": 8,
+            "native_lang": True,
+            "other_lang": False,
+        },
+        "activities": [{
+            "name": "screening_test",
+            "displayName": "Prueba de Cribado",
+            "rounds": [
+                {"clicks": 10, "hits": 8, "misses": 2, "score": 8,
+                 "accuracy": 0.8, "missrate": 0.2}
+                for _ in range(n_rounds)
+            ],
+        }],
+    }
+
+
+class TestAuth:
+    def test_health_no_requiere_api_key(self, client):
+        response = client.get("/api/health")
+        assert response.status_code == 200
+
+    def test_endpoints_rechazan_sin_api_key(self, client):
+        response = client.post(
+            "/api/activities/rounds/evaluate", json=valid_payload()
+        )
+        assert response.status_code == 401
+
+    def test_endpoints_rechazan_api_key_invalida(self, client):
+        response = client.get(
+            "/api/model/info", headers={"X-Api-Key": "clave-incorrecta"}
+        )
+        assert response.status_code == 401
+
+
+class TestHealthAndInfo:
+    def test_health_reporta_modelo_cargado(self, client):
+        data = client.get("/api/health").get_json()["data"]
+        assert data["model_loaded"] is True
+        assert data["model_version"] is not None
+
+    def test_model_info_expone_model_card(self, client):
+        data = client.get("/api/model/info", headers=HEADERS).get_json()["data"]
+        assert data["ready"] is True
+        assert "decision_threshold" in data
+        assert "risk_bands" in data
+        assert "test_metrics" in data
+
+
+class TestEvaluate:
+    def test_evaluacion_exitosa_contrato_completo(self, client):
+        response = client.post(
+            "/api/activities/rounds/evaluate",
+            json=valid_payload(),
+            headers=HEADERS,
+        )
+        assert response.status_code == 200
+        data = response.get_json()["data"]
+
+        assert data["result"] in ("SÍ", "NO")
+        assert 0 <= data["probability"] <= 100
+        assert 0 <= data["confidence"] <= 100
+        assert data["risk_level"] in ("Bajo", "Medio", "Alto")
+        assert data["recommendation"]
+        assert data["model"]["version"]
+
+    def test_rechaza_payload_sin_user(self, client):
+        payload = valid_payload()
+        del payload["user"]
+        response = client.post(
+            "/api/activities/rounds/evaluate", json=payload, headers=HEADERS
+        )
+        assert response.status_code == 400
+        assert "user" in response.get_json()["message"]
+
+    def test_rechaza_pocas_rondas(self, client):
+        response = client.post(
+            "/api/activities/rounds/evaluate",
+            json=valid_payload(n_rounds=2),
+            headers=HEADERS,
+        )
+        assert response.status_code == 400
+        assert "rondas" in response.get_json()["message"]
+
+    def test_rechaza_mas_de_32_rondas(self, client):
+        # Nunca truncar en silencio: con >32 rondas parte del esfuerzo del
+        # nino quedaria fuera de la prediccion sin aviso.
+        response = client.post(
+            "/api/activities/rounds/evaluate",
+            json=valid_payload(n_rounds=33),
+            headers=HEADERS,
+        )
+        assert response.status_code == 400
+        assert "32" in response.get_json()["message"]
+
+    def test_acepta_exactamente_32_rondas(self, client):
+        # El test de cribado de la app envia exactamente 32 rondas.
+        response = client.post(
+            "/api/activities/rounds/evaluate",
+            json=valid_payload(n_rounds=32),
+            headers=HEADERS,
+        )
+        assert response.status_code == 200
+        data = response.get_json()["data"]
+        assert data["details"]["total_rounds"] == 32
+
+    def test_rechaza_edad_invalida(self, client):
+        payload = valid_payload()
+        payload["user"]["age"] = 99
+        response = client.post(
+            "/api/activities/rounds/evaluate", json=payload, headers=HEADERS
+        )
+        assert response.status_code == 400
+
+    def test_edad_fuera_de_rango_de_entrenamiento_advierte(self, client):
+        # El modelo se entreno con edades 7-17; el esquema admite 3-25.
+        # Fuera de ese rango la prediccion se devuelve con advertencia
+        # explicita y confianza degradada.
+        payload = valid_payload()
+        payload["user"]["age"] = 20
+        payload["childAge"] = 20
+        response = client.post(
+            "/api/predict", json=payload, headers=HEADERS
+        )
+        assert response.status_code == 200
+        data = response.get_json()["data"]
+        assert data["trace"]["age_out_of_range"] is True
+        assert "edad" in data["recommendation"]
+
+    def test_predict_sin_persistencia(self, client):
+        response = client.post(
+            "/api/predict", json=valid_payload(), headers=HEADERS
+        )
+        assert response.status_code == 200
+        data = response.get_json()["data"]
+        assert "probability" in data
+        assert "risk_level" in data
+        assert data["trace"]["rounds_used"] == 12
+
+    def test_evaluacion_persiste_resultado(self, client):
+        client.post(
+            "/api/activities/rounds/evaluate",
+            json=valid_payload(),
+            headers=HEADERS,
+        )
+        results = client.get("/api/results", headers=HEADERS).get_json()["data"]
+        assert len(results) == 1
+        assert results[0]["result"] in ("SÍ", "NO")

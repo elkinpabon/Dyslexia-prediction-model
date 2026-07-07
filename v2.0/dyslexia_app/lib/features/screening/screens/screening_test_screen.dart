@@ -83,6 +83,8 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
         result: result,
         userId: widget.userId,
         childId: widget.childId,
+        // Solo el test completo genera predicción del modelo ML.
+        isScreening: true,
       ),
     );
   }

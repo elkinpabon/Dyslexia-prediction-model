@@ -123,8 +123,9 @@ abstract final class ScreeningTaskBank {
     },
   ];
 
-  /// Tareas 16-23: longitudes de secuencia con dificultad progresiva.
-  static const List<int> memorySequenceLengths = [2, 2, 3, 3, 3, 4, 4, 5];
+  /// Fase de memoria: longitudes de secuencia con dificultad progresiva
+  /// (una por tarea de la fase).
+  static const List<int> memorySequenceLengths = [2, 3, 3, 4, 5];
 
   /// Alfabeto español completo (secuencias de memoria y teclado).
   static const List<String> spanishAlphabet = [

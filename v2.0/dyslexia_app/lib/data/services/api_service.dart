@@ -22,7 +22,7 @@ class ApiException implements Exception {
 /// Superficie mínima y alineada con la API real:
 /// - checkHealth / getModelInfo
 /// - evaluateAllActivities (POST /activities/rounds/evaluate)
-/// - syncUserToBackend / syncChildToBackend
+/// - syncUserToBackend
 class ApiService {
   static final ApiService _instance = ApiService._internal();
   factory ApiService() => _instance;
@@ -31,13 +31,20 @@ class ApiService {
   final _logger = Logger();
   bool _isConnected = false;
 
+  /// Cabeceras comunes: tipo de contenido + clave de API compartida.
+  static const Map<String, String> _headers = {
+    'Content-Type': 'application/json',
+    'X-Api-Key': AppConstants.apiKey,
+  };
+
   bool get isConnected => _isConnected;
 
   /// Verificar estado del servidor y del modelo.
   Future<bool> checkHealth() async {
     try {
       final response = await http
-          .get(Uri.parse('${AppConstants.apiBaseUrl}/health'))
+          .get(Uri.parse('${AppConstants.apiBaseUrl}/health'),
+              headers: _headers)
           .timeout(const Duration(seconds: 3));
 
       _isConnected = response.statusCode == 200;
@@ -54,7 +61,8 @@ class ApiService {
   Future<Map<String, dynamic>?> getModelInfo() async {
     try {
       final response = await http
-          .get(Uri.parse('${AppConstants.apiBaseUrl}/model/info'))
+          .get(Uri.parse('${AppConstants.apiBaseUrl}/model/info'),
+              headers: _headers)
           .timeout(AppConstants.apiTimeout);
 
       if (response.statusCode == 200) {
@@ -121,7 +129,7 @@ class ApiService {
       response = await http
           .post(
             Uri.parse('${AppConstants.apiBaseUrl}/activities/rounds/evaluate'),
-            headers: {'Content-Type': 'application/json'},
+            headers: _headers,
             body: jsonEncode(requestData),
           )
           .timeout(AppConstants.apiTimeout);
@@ -181,7 +189,7 @@ class ApiService {
       final response = await http
           .post(
             Uri.parse('${AppConstants.apiBaseUrl}/users'),
-            headers: {'Content-Type': 'application/json'},
+            headers: _headers,
             body: jsonEncode(userData),
           )
           .timeout(AppConstants.apiTimeout);
@@ -195,48 +203,6 @@ class ApiService {
       return ok;
     } catch (e) {
       _logger.e('Error sincronizando usuario al backend: $e');
-      return false;
-    }
-  }
-
-  /// Sincronizar nuevo niño con el backend.
-  Future<bool> syncChildToBackend({
-    required String childId,
-    required String tutorId,
-    required String childName,
-    required int childAge,
-  }) async {
-    try {
-      _logger.i('Sincronizando niño al backend: $childName');
-
-      final childData = {
-        'id': childId,
-        'user_id': tutorId,
-        'name': childName,
-        'age': childAge,
-        'gender': 'Male',
-      };
-
-      final response = await http
-          .post(
-            Uri.parse('${AppConstants.apiBaseUrl}/children'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(childData),
-          )
-          .timeout(AppConstants.apiTimeout);
-
-      final ok = response.statusCode == 200 || response.statusCode == 201;
-      if (ok) {
-        _logger.i('Niño sincronizado correctamente al backend');
-      } else {
-        _logger.w(
-          'Error al sincronizar niño: '
-          '${response.statusCode} - ${response.body}',
-        );
-      }
-      return ok;
-    } catch (e) {
-      _logger.e('Error sincronizando niño al backend: $e');
       return false;
     }
   }

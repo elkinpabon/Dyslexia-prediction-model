@@ -10,7 +10,15 @@ class Config:
     
     # Flask
     SECRET_KEY = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')
-    
+
+    # Clave compartida con los clientes (app movil y panel admin) via
+    # header X-Api-Key. En produccion definir la variable de entorno API_KEY.
+    API_KEY = os.getenv('API_KEY', 'dyslexia-dev-key')
+
+    # Rate limiting simple para los endpoints de prediccion.
+    RATE_LIMIT_MAX_REQUESTS = int(os.getenv('RATE_LIMIT_MAX_REQUESTS', 30))
+    RATE_LIMIT_WINDOW_SECONDS = int(os.getenv('RATE_LIMIT_WINDOW_SECONDS', 60))
+
     # Paths
     BASE_DIR = os.path.abspath(os.path.dirname(__file__))
     BACKEND_ROOT = os.path.dirname(BASE_DIR)  # Sube a backend/

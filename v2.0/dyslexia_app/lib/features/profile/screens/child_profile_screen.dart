@@ -101,6 +101,9 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         tutorId: _parentProfile!.id,
         name: data.name,
         age: data.age,
+        gender: data.gender,
+        nativeLang: data.nativeLang,
+        otherLang: data.otherLang,
         dateOfBirth: data.dateOfBirth,
         notes: data.notes,
       );
@@ -137,6 +140,9 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         childId: child.id,
         name: data.name,
         age: data.age,
+        gender: data.gender,
+        nativeLang: data.nativeLang,
+        otherLang: data.otherLang,
         dateOfBirth: data.dateOfBirth,
         notes: data.notes,
       );

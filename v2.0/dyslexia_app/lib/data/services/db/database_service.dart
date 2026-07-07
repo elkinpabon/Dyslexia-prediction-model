@@ -1,9 +1,16 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import 'package:logger/logger.dart';
 import '../../models/user_profile.dart';
 import '../../models/activity_result.dart';
 import '../../models/child_profile.dart';
+import '../../models/pending_screening.dart';
+import '../../models/round_data.dart';
 
 /// Servicio de base de datos SQLite para autenticación y gestión de usuarios
 class DatabaseService {
@@ -17,6 +24,7 @@ class DatabaseService {
   static const String _usersTable = 'users';
   static const String _activityResultsTable = 'activity_results';
   static const String _childrenTable = 'children';
+  static const String _pendingScreeningsTable = 'pending_screenings';
 
   /// Inicializar la base de datos
   Future<Database> get database async {
@@ -34,7 +42,7 @@ class DatabaseService {
     try {
       return await openDatabase(
         path,
-        version: 3,
+        version: 5,
         onCreate: _createTables,
         onUpgrade: _onUpgrade,
       );
@@ -50,7 +58,7 @@ class DatabaseService {
         // Recrear
         return await openDatabase(
           path,
-          version: 3,
+          version: 5,
           onCreate: _createTables,
           onUpgrade: _onUpgrade,
         );
@@ -115,6 +123,36 @@ class DatabaseService {
         _logger.e('Error creating children table: $e');
       }
     }
+
+    if (oldVersion < 4) {
+      // Género del niño (feature demográfica del modelo ML).
+      _logger.i('Adding gender column to children...');
+      try {
+        await db.execute('''
+          ALTER TABLE $_childrenTable
+          ADD COLUMN gender TEXT NOT NULL DEFAULT 'Male'
+        ''');
+      } catch (e) {
+        _logger.w('gender column may already exist: $e');
+      }
+    }
+
+    if (oldVersion < 5) {
+      // Idiomas del niño (features demográficas del modelo ML) y tabla de
+      // cribados pendientes de evaluación (soporte offline).
+      _logger.i('Adding language columns and pending_screenings table...');
+      for (final statement in [
+        "ALTER TABLE $_childrenTable ADD COLUMN nativeLang INTEGER NOT NULL DEFAULT 1",
+        "ALTER TABLE $_childrenTable ADD COLUMN otherLang INTEGER NOT NULL DEFAULT 0",
+      ]) {
+        try {
+          await db.execute(statement);
+        } catch (e) {
+          _logger.w('language column may already exist: $e');
+        }
+      }
+      await _createPendingScreeningsTable(db);
+    }
   }
 
   /// Crear tablas
@@ -142,6 +180,9 @@ class DatabaseService {
         tutorId TEXT NOT NULL,
         name TEXT NOT NULL,
         age INTEGER NOT NULL,
+        gender TEXT NOT NULL DEFAULT 'Male',
+        nativeLang INTEGER NOT NULL DEFAULT 1,
+        otherLang INTEGER NOT NULL DEFAULT 0,
         dateOfBirth TEXT,
         notes TEXT,
         createdAt TEXT NOT NULL,
@@ -169,7 +210,119 @@ class DatabaseService {
       )
     ''');
 
+    await _createPendingScreeningsTable(db);
+
     _logger.i('Database tables created successfully');
+  }
+
+  /// Tabla de cribados terminados pero aún no evaluados por el modelo
+  /// (soporte offline: el payload crudo se guarda como JSON).
+  Future<void> _createPendingScreeningsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $_pendingScreeningsTable (
+        id TEXT PRIMARY KEY,
+        userId TEXT NOT NULL,
+        childId TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        createdAt TEXT NOT NULL
+      )
+    ''');
+  }
+
+  // ==================== SEGURIDAD DE CONTRASEÑAS ====================
+
+  /// Iteraciones de PBKDF2 (HMAC-SHA256). Suficiente para un dispositivo
+  /// móvil sin penalizar el login.
+  static const int _pbkdf2Iterations = 10000;
+
+  /// PBKDF2-HMAC-SHA256 según RFC 2898 (dkLen = 32 bytes = un bloque):
+  /// U1 = HMAC(password, salt || INT_BE(1)); Ui = HMAC(password, U(i-1));
+  /// resultado = U1 xor U2 xor ... xor Uc.
+  @visibleForTesting
+  static List<int> pbkdf2Sha256(
+    List<int> password,
+    List<int> salt,
+    int iterations,
+  ) {
+    final prf = Hmac(sha256, password);
+    var block = prf.convert([...salt, 0, 0, 0, 1]).bytes;
+    final result = List<int>.from(block);
+    for (var i = 1; i < iterations; i++) {
+      block = prf.convert(block).bytes;
+      for (var j = 0; j < result.length; j++) {
+        result[j] ^= block[j];
+      }
+    }
+    return result;
+  }
+
+  /// Derivación del esquema ANTERIOR (no era PBKDF2 estándar). Se conserva
+  /// solo para verificar hashes ya almacenados; al hacer login con éxito
+  /// se re-almacenan con [pbkdf2Sha256].
+  static List<int> _legacyDerive(String password, List<int> salt) {
+    var block = Hmac(sha256, salt).convert(utf8.encode(password)).bytes;
+    final result = List<int>.from(block);
+    for (var i = 1; i < _pbkdf2Iterations; i++) {
+      block = Hmac(sha256, utf8.encode(password)).convert(block).bytes;
+      for (var j = 0; j < result.length; j++) {
+        result[j] ^= block[j];
+      }
+    }
+    return result;
+  }
+
+  /// Comparación en tiempo constante (no corta en el primer byte distinto).
+  static bool _constantTimeEquals(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a[i] ^ b[i];
+    }
+    return diff == 0;
+  }
+
+  /// Deriva un hash con formato `pbkdf2:<iteraciones>:<saltB64>:<hashB64>`.
+  static String _hashPassword(String password) {
+    final salt = List<int>.generate(16, (_) => Random.secure().nextInt(256));
+    final derived = pbkdf2Sha256(utf8.encode(password), salt, _pbkdf2Iterations);
+    return 'pbkdf2:$_pbkdf2Iterations:${base64Encode(salt)}:'
+        '${base64Encode(derived)}';
+  }
+
+  /// Verifica una contraseña contra el hash almacenado.
+  ///
+  /// `needsRehash` indica que el registro usa un formato anterior (texto
+  /// plano o el esquema legado) y debe re-almacenarse con PBKDF2 real.
+  @visibleForTesting
+  static ({bool ok, bool needsRehash}) checkPassword(
+    String password,
+    String stored,
+  ) {
+    if (stored.startsWith('pbkdf2:')) {
+      final parts = stored.split(':');
+      final iterations = parts.length == 4 ? int.tryParse(parts[1]) : null;
+      if (iterations == null || iterations <= 0) {
+        return (ok: false, needsRehash: false);
+      }
+      final salt = base64Decode(parts[2]);
+      final expected = base64Decode(parts[3]);
+
+      final derived = pbkdf2Sha256(utf8.encode(password), salt, iterations);
+      if (_constantTimeEquals(derived, expected)) {
+        return (ok: true, needsRehash: false);
+      }
+
+      // Hash creado por el esquema anterior (pre-RFC 2898): verificar con
+      // esa derivación y migrar en el login.
+      final legacy = _legacyDerive(password, salt);
+      return (
+        ok: _constantTimeEquals(legacy, expected),
+        needsRehash: true,
+      );
+    }
+
+    // Formato más antiguo: texto plano.
+    return (ok: stored == password, needsRehash: true);
   }
 
   // ==================== USUARIOS ====================
@@ -203,7 +356,7 @@ class DatabaseService {
       await db.insert(_usersTable, {
         'id': id,
         'username': username,
-        'password': password, // En producción usar bcrypt
+        'password': _hashPassword(password),
         'email': email,
         'fullName': fullName,
         'age': age,
@@ -235,8 +388,8 @@ class DatabaseService {
 
       final result = await db.query(
         _usersTable,
-        where: 'username = ? AND password = ?',
-        whereArgs: [username, password],
+        where: 'username = ?',
+        whereArgs: [username],
       );
 
       if (result.isEmpty) {
@@ -245,6 +398,25 @@ class DatabaseService {
       }
 
       final user = result.first;
+      final stored = user['password'] as String;
+
+      final check = checkPassword(password, stored);
+      if (!check.ok) {
+        _logger.w('Credenciales inválidas');
+        return null;
+      }
+
+      // Migración transparente: texto plano o esquema de hash anterior se
+      // re-almacenan con PBKDF2 real (RFC 2898).
+      if (check.needsRehash) {
+        await db.update(
+          _usersTable,
+          {'password': _hashPassword(password)},
+          where: 'id = ?',
+          whereArgs: [user['id']],
+        );
+        _logger.i('Contraseña migrada a PBKDF2');
+      }
 
       return UserProfile(
         id: user['id'] as String,
@@ -347,6 +519,9 @@ class DatabaseService {
     required String tutorId,
     required String name,
     required int age,
+    String gender = 'Male',
+    bool nativeLang = true,
+    bool otherLang = false,
     DateTime? dateOfBirth,
     String? notes,
   }) async {
@@ -362,6 +537,9 @@ class DatabaseService {
         'tutorId': tutorId,
         'name': name,
         'age': age,
+        'gender': gender,
+        'nativeLang': nativeLang ? 1 : 0,
+        'otherLang': otherLang ? 1 : 0,
         'dateOfBirth': dateOfBirth?.toIso8601String(),
         'notes': notes,
         'createdAt': now,
@@ -379,6 +557,9 @@ class DatabaseService {
         tutorId: tutorId,
         name: name,
         age: age,
+        gender: gender,
+        nativeLang: nativeLang,
+        otherLang: otherLang,
         dateOfBirth: dateOfBirth,
         notes: notes,
         createdAt: DateTime.parse(now),
@@ -434,6 +615,9 @@ class DatabaseService {
     required String childId,
     required String name,
     required int age,
+    String gender = 'Male',
+    bool nativeLang = true,
+    bool otherLang = false,
     DateTime? dateOfBirth,
     String? notes,
   }) async {
@@ -445,6 +629,9 @@ class DatabaseService {
         {
           'name': name,
           'age': age,
+          'gender': gender,
+          'nativeLang': nativeLang ? 1 : 0,
+          'otherLang': otherLang ? 1 : 0,
           'dateOfBirth': dateOfBirth?.toIso8601String(),
           'notes': notes,
           'updatedAt': DateTime.now().toIso8601String(),
@@ -476,23 +663,12 @@ class DatabaseService {
     }
   }
 
-  /// Mapear resultado de BD a ChildProfile
-  ChildProfile _mapToChildProfile(Map<String, dynamic> map) {
-    return ChildProfile(
-      id: map['id'] as String,
-      tutorId: map['tutorId'] as String,
-      name: map['name'] as String,
-      age: map['age'] as int,
-      dateOfBirth: map['dateOfBirth'] != null
-          ? DateTime.parse(map['dateOfBirth'] as String)
-          : null,
-      notes: map['notes'] as String?,
-      createdAt: DateTime.parse(map['createdAt'] as String),
-      updatedAt: map['updatedAt'] != null
-          ? DateTime.parse(map['updatedAt'] as String)
-          : null,
-    );
-  }
+  /// Mapear resultado de BD a ChildProfile.
+  ///
+  /// Delegado al modelo: así los campos demográficos del modelo ML
+  /// (gender, nativeLang, otherLang) no pueden quedarse fuera del mapeo.
+  ChildProfile _mapToChildProfile(Map<String, dynamic> map) =>
+      ChildProfile.fromMap(map);
 
   // ==================== RESULTADOS DE ACTIVIDADES ====================
 
@@ -647,6 +823,84 @@ class DatabaseService {
     }
   }
 
+  // ==================== CRIBADOS PENDIENTES (OFFLINE) ====================
+
+  /// Guarda las rondas crudas de un cribado ANTES de evaluarlo con el
+  /// modelo. Devuelve el id del registro, o null si falla.
+  Future<String?> savePendingScreening({
+    required String userId,
+    required String childId,
+    required ActivityRoundResult result,
+  }) async {
+    try {
+      final db = await database;
+      final id = 'pending_${DateTime.now().millisecondsSinceEpoch}';
+
+      await db.insert(_pendingScreeningsTable, {
+        'id': id,
+        'userId': userId,
+        'childId': childId,
+        'payload': jsonEncode(result.toJson()),
+        'createdAt': DateTime.now().toIso8601String(),
+      });
+
+      _logger.i('Cribado pendiente guardado: $id');
+      return id;
+    } catch (e) {
+      _logger.e('Error guardando cribado pendiente: $e');
+      return null;
+    }
+  }
+
+  /// Cribados aún sin evaluar, del más antiguo al más reciente
+  /// (opcionalmente filtrados por tutor).
+  Future<List<PendingScreening>> getPendingScreenings({String? userId}) async {
+    try {
+      final db = await database;
+
+      final rows = await db.query(
+        _pendingScreeningsTable,
+        where: userId != null ? 'userId = ?' : null,
+        whereArgs: userId != null ? [userId] : null,
+        orderBy: 'createdAt ASC',
+      );
+
+      return rows
+          .map(
+            (row) => PendingScreening(
+              id: row['id'] as String,
+              userId: row['userId'] as String,
+              childId: row['childId'] as String,
+              result: ActivityRoundResult.fromJson(
+                jsonDecode(row['payload'] as String) as Map<String, dynamic>,
+              ),
+              createdAt: DateTime.parse(row['createdAt'] as String),
+            ),
+          )
+          .toList();
+    } catch (e) {
+      _logger.e('Error obteniendo cribados pendientes: $e');
+      return [];
+    }
+  }
+
+  /// Elimina un cribado pendiente (tras evaluarlo y guardarlo con éxito).
+  Future<bool> deletePendingScreening(String id) async {
+    try {
+      final db = await database;
+      await db.delete(
+        _pendingScreeningsTable,
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      _logger.i('Cribado pendiente eliminado: $id');
+      return true;
+    } catch (e) {
+      _logger.e('Error eliminando cribado pendiente: $e');
+      return false;
+    }
+  }
+
   // ==================== MÉTODOS AUXILIARES ====================
 
   /// Mapear resultado de BD a ActivityResult
@@ -665,16 +919,18 @@ class DatabaseService {
 
   /// Codificar JSON como string
   String _encodeJson(Map<String, dynamic> data) {
-    return data.toString();
+    return jsonEncode(data);
   }
 
-  /// Decodificar JSON desde string
+  /// Decodificar JSON desde string.
+  ///
+  /// Las filas guardadas por versiones anteriores usaban `toString()` en
+  /// lugar de JSON: para esas se conserva el texto crudo bajo 'raw'.
   Map<String, dynamic> _decodeJson(String data) {
     try {
-      // Simple parsing para evitar dependencias adicionales
-      return {'raw': data};
+      return jsonDecode(data) as Map<String, dynamic>;
     } catch (e) {
-      return {};
+      return {'raw': data};
     }
   }
 

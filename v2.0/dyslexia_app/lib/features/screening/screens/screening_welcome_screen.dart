@@ -141,8 +141,8 @@ class _StepData {
 const List<_StepData> _steps = [
   _StepData(
     Icons.timer_rounded,
-    '48 Actividades',
-    'Aproximadamente 15-20 minutos',
+    '32 Actividades',
+    'Aproximadamente 15 minutos',
     AppColors.info,
   ),
   _StepData(

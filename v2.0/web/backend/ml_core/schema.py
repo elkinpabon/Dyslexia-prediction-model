@@ -71,13 +71,22 @@ def validate_evaluation_payload(data: Any) -> Tuple[Dict[str, Any], List[Dict[st
             f"confiable (recibidas: {len(rounds)})"
         )
 
+    # Rechazo explicito, NUNCA truncado silencioso: descartar rondas
+    # significaria que parte del esfuerzo del nino no cuenta para la
+    # prediccion sin que nadie lo sepa.
+    if len(rounds) > MAX_ROUNDS:
+        raise PayloadValidationError(
+            f"El modelo admite como maximo {MAX_ROUNDS} rondas "
+            f"(recibidas: {len(rounds)})"
+        )
+
     normalized_user = {
         "gender": "Male" if gender.startswith("m") else "Female",
         "age": float(age),
         "native_lang": bool(user.get("native_lang", True)),
         "other_lang": bool(user.get("other_lang", False)),
     }
-    return normalized_user, rounds[:MAX_ROUNDS]
+    return normalized_user, rounds
 
 
 def _validate_round(rnd: Any, a_idx: int, r_idx: int) -> Dict[str, Any]:

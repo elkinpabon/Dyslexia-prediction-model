@@ -8,12 +8,24 @@ import '../../../shared/widgets/widgets.dart';
 class ChildFormData {
   final String name;
   final int age;
+
+  /// 'Male' | 'Female' — se usa como feature demográfica del modelo ML.
+  final String gender;
+
+  /// El español es su lengua materna (feature de mayor peso del modelo ML).
+  final bool nativeLang;
+
+  /// Habla otro idioma además del español (feature del modelo ML).
+  final bool otherLang;
   final DateTime? dateOfBirth;
   final String? notes;
 
   const ChildFormData({
     required this.name,
     required this.age,
+    required this.gender,
+    required this.nativeLang,
+    required this.otherLang,
     this.dateOfBirth,
     this.notes,
   });
@@ -53,6 +65,9 @@ class _ChildFormSheetState extends State<ChildFormSheet> {
   late final TextEditingController _notesController =
       TextEditingController(text: widget.child?.notes ?? '');
   late DateTime? _selectedDate = widget.child?.dateOfBirth;
+  late String _gender = widget.child?.gender ?? 'Male';
+  late bool _nativeLang = widget.child?.nativeLang ?? true;
+  late bool _otherLang = widget.child?.otherLang ?? false;
 
   bool get _isEditing => widget.child != null;
 
@@ -102,6 +117,9 @@ class _ChildFormSheetState extends State<ChildFormSheet> {
       ChildFormData(
         name: _nameController.text.trim(),
         age: int.parse(_ageController.text.trim()),
+        gender: _gender,
+        nativeLang: _nativeLang,
+        otherLang: _otherLang,
         dateOfBirth: _selectedDate,
         notes: notes.isEmpty ? null : notes,
       ),
@@ -153,6 +171,25 @@ class _ChildFormSheetState extends State<ChildFormSheet> {
                     validator: _validateAge,
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  _GenderSelector(
+                    value: _gender,
+                    onChanged: (g) => setState(() => _gender = g),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _LanguageToggle(
+                    icon: Icons.record_voice_over_rounded,
+                    label: 'El español es su lengua materna',
+                    value: _nativeLang,
+                    onChanged: (v) => setState(() => _nativeLang = v),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _LanguageToggle(
+                    icon: Icons.translate_rounded,
+                    label: 'Habla otro idioma además del español',
+                    value: _otherLang,
+                    onChanged: (v) => setState(() => _otherLang = v),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
                   _DateField(date: _selectedDate, onTap: _pickDate),
                   const SizedBox(height: AppSpacing.lg),
                   AppTextField(
@@ -189,6 +226,139 @@ class _ChildFormSheetState extends State<ChildFormSheet> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Selector de género con dos opciones grandes (niño / niña).
+class _GenderSelector extends StatelessWidget {
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  const _GenderSelector({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _GenderOption(
+            label: 'Niño',
+            icon: Icons.face_rounded,
+            selected: value == 'Male',
+            onTap: () => onChanged('Male'),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: _GenderOption(
+            label: 'Niña',
+            icon: Icons.face_3_rounded,
+            selected: value == 'Female',
+            onTap: () => onChanged('Female'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GenderOption extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _GenderOption({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return TapScale(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppMotion.base,
+        curve: AppMotion.standard,
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.primary.withValues(alpha: 0.1)
+              : colors.surfaceAlt,
+          borderRadius: AppRadius.mdAll,
+          border: Border.all(
+            color: selected ? AppColors.primary : colors.border,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              color: selected ? AppColors.primary : colors.textSecondary,
+              size: 24,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color:
+                        selected ? AppColors.primary : colors.textSecondary,
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Interruptor de idioma (lengua materna / otro idioma). Estos valores son
+/// features demográficas del modelo ML: deben reflejar al niño real.
+class _LanguageToggle extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _LanguageToggle({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surfaceAlt,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: AppColors.primary, size: 22),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+          Switch(value: value, onChanged: onChanged),
+        ],
       ),
     );
   }

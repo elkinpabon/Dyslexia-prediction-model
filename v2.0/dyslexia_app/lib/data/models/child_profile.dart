@@ -3,6 +3,16 @@ class ChildProfile {
   final String tutorId;
   final String name;
   final int age;
+
+  /// 'Male' | 'Female' — feature demográfica del modelo ML.
+  final String gender;
+
+  /// El español (idioma del test) es su lengua materna — feature del
+  /// modelo ML con la mayor importancia registrada en el model card.
+  final bool nativeLang;
+
+  /// Habla otro idioma además del español — feature demográfica del modelo.
+  final bool otherLang;
   final DateTime? dateOfBirth;
   final String? notes;
   final DateTime createdAt;
@@ -13,6 +23,9 @@ class ChildProfile {
     required this.tutorId,
     required this.name,
     required this.age,
+    this.gender = 'Male',
+    this.nativeLang = true,
+    this.otherLang = false,
     this.dateOfBirth,
     this.notes,
     required this.createdAt,
@@ -25,6 +38,10 @@ class ChildProfile {
       'tutorId': tutorId,
       'name': name,
       'age': age,
+      'gender': gender,
+      // SQLite no tiene booleanos: se almacenan como 0/1.
+      'nativeLang': nativeLang ? 1 : 0,
+      'otherLang': otherLang ? 1 : 0,
       'dateOfBirth': dateOfBirth?.toIso8601String(),
       'notes': notes,
       'createdAt': createdAt.toIso8601String(),
@@ -38,6 +55,9 @@ class ChildProfile {
       tutorId: map['tutorId'] as String,
       name: map['name'] as String,
       age: map['age'] as int,
+      gender: (map['gender'] as String?) ?? 'Male',
+      nativeLang: (map['nativeLang'] as int?) != 0,
+      otherLang: (map['otherLang'] as int?) == 1,
       dateOfBirth: map['dateOfBirth'] != null
           ? DateTime.parse(map['dateOfBirth'] as String)
           : null,
@@ -54,6 +74,9 @@ class ChildProfile {
     String? tutorId,
     String? name,
     int? age,
+    String? gender,
+    bool? nativeLang,
+    bool? otherLang,
     DateTime? dateOfBirth,
     String? notes,
     DateTime? createdAt,
@@ -64,6 +87,9 @@ class ChildProfile {
       tutorId: tutorId ?? this.tutorId,
       name: name ?? this.name,
       age: age ?? this.age,
+      gender: gender ?? this.gender,
+      nativeLang: nativeLang ?? this.nativeLang,
+      otherLang: otherLang ?? this.otherLang,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,

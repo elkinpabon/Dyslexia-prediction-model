@@ -2,10 +2,15 @@ import axios from 'axios';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
+// Clave compartida con el backend (header X-Api-Key).
+// En produccion definir REACT_APP_API_KEY en el .env del build.
+const API_KEY = process.env.REACT_APP_API_KEY || 'dyslexia-dev-key';
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
+    'X-Api-Key': API_KEY,
   },
 });
 

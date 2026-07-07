@@ -3,8 +3,21 @@
 /// Todo lo visual (colores, spacing, radios, motion) vive en `core/theme/`.
 abstract final class AppConstants {
   // ---- API ----
-  // LOCAL: Backend en PC local
-  static const String apiBaseUrl = "http://10.40.13.232:8080/api";
+  // Configurable en build/run sin tocar código:
+  //   flutter run --dart-define=API_URL=http://192.168.1.50:8080/api
+  //   flutter build apk --dart-define=API_URL=https://mi-backend/api
+  static const String apiBaseUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: "http://10.40.13.232:8080/api",
+  );
+
+  /// Clave compartida con el backend (header X-Api-Key). Sobreescribir en
+  /// producción: `--dart-define=API_KEY=clave-secreta`
+  static const String apiKey = String.fromEnvironment(
+    'API_KEY',
+    defaultValue: 'dyslexia-dev-key',
+  );
+
   static const Duration apiTimeout = Duration(seconds: 30);
 
   // ---- IDs de actividad ----
