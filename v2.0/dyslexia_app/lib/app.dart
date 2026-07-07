@@ -38,6 +38,21 @@ class DyslexiaApp extends StatelessWidget {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: ThemeMode.system,
+        // Accesibilidad: se respeta la escala de texto del sistema hasta
+        // +30%; más allá, las cuadrículas de los juegos romperían su
+        // layout en tablets landscape (limitación declarada).
+        builder: (context, child) {
+          final media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(
+              textScaler: media.textScaler.clamp(
+                minScaleFactor: 1.0,
+                maxScaleFactor: 1.3,
+              ),
+            ),
+            child: child!,
+          );
+        },
         home: _initialScreen(),
         onGenerateRoute: _onGenerateRoute,
       ),
