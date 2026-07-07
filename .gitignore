@@ -44,3 +44,8 @@ v2.0/dyslexia_app/.flutter-plugins*
 #      .gitignore propio de web/frontend) ----
 node_modules/
 v2.0/web/frontend/build/
+
+# ---- Firma de release de la app (secretos locales, nunca commitear) ----
+v2.0/dyslexia_app/android/key.properties
+*.jks
+*.keystore

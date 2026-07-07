@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../../../data/models/round_data.dart';
+import '../../../data/models/screening_progress.dart';
 import '../../../data/services/audio/audio_service.dart';
 import '../models/screening_phase.dart';
 import '../models/screening_task_bank.dart';
@@ -24,11 +25,17 @@ class ScreeningTestController extends ChangeNotifier {
     required this.userId,
     required this.childId,
     AudioService? audioService,
-  }) : _audio = audioService ?? AudioService();
+    ScreeningProgress? resumeFrom,
+  })  : _audio = audioService ?? AudioService(),
+        _resumeFrom = resumeFrom;
 
   final String userId;
   final String childId;
   final AudioService _audio;
+
+  /// Progreso guardado de un test interrumpido; si no es null, el test
+  /// continúa desde esa tarea con las rondas ya completadas.
+  final ScreeningProgress? _resumeFrom;
 
   static const int totalTasks = ScreeningPhases.totalTasks;
 
@@ -42,6 +49,11 @@ class ScreeningTestController extends ChangeNotifier {
 
   /// La UI navega a la pantalla de resultados con el payload final.
   void Function(ActivityRoundResult result)? onFinished;
+
+  /// Se emite tras completar cada tarea con el estado reanudable del
+  /// test; la pantalla lo persiste para poder continuar tras una
+  /// interrupción.
+  void Function(ScreeningProgress progress)? onProgressChanged;
 
   // ---- Estado de sesión ----
   int _currentTask = 0;
@@ -101,8 +113,21 @@ class ScreeningTestController extends ChangeNotifier {
   // ========== CICLO DE VIDA ==========
 
   /// Arranca el test: cronómetro + modal de la primera fase.
+  ///
+  /// Si hay progreso guardado ([_resumeFrom]), continúa desde la tarea
+  /// siguiente con las rondas y el tiempo ya acumulados.
   void start() {
-    _sessionStartTime = DateTime.now();
+    final resume = _resumeFrom;
+    if (resume != null) {
+      _currentTask = resume.nextTask.clamp(0, totalTasks - 1);
+      _completedRounds.addAll(resume.rounds);
+      elapsedSeconds.value = resume.elapsedSeconds;
+    }
+
+    // El inicio de sesión se retrocede para que el cronómetro continúe
+    // desde el tiempo acumulado del intento anterior.
+    _sessionStartTime = DateTime.now()
+        .subtract(Duration(seconds: resume?.elapsedSeconds ?? 0));
     _taskStartTime = DateTime.now();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       elapsedSeconds.value =
@@ -473,6 +498,19 @@ class ScreeningTestController extends ChangeNotifier {
         hits: _currentHits,
         misses: _currentMisses,
         avgReactionMs: avgReactionMs,
+      ),
+    );
+
+    // Estado reanudable: si el test se interrumpe aquí, la próxima
+    // sesión puede continuar en la tarea siguiente.
+    onProgressChanged?.call(
+      ScreeningProgress(
+        userId: userId,
+        childId: childId,
+        nextTask: _currentTask + 1,
+        rounds: List<RoundData>.from(_completedRounds),
+        elapsedSeconds: elapsedSeconds.value,
+        savedAt: DateTime.now(),
       ),
     );
 

@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/activity_result.dart';
 import '../../../data/models/child_profile.dart';
 import '../../../data/services/db/database_service.dart';
+import '../../../data/services/report/screening_report_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../widgets/accuracy_chart.dart';
 import '../widgets/activity_breakdown.dart';
@@ -119,10 +120,27 @@ class _ChildStatisticsScreenState extends State<ChildStatisticsScreen>
       controller: _tabController,
       children: [
         _SummaryTab(results: _screenings),
-        _HistoryTab(results: _screenings),
+        _HistoryTab(results: _screenings, onShare: _shareReport),
         _PracticeTab(results: _practices),
       ],
     );
+  }
+
+  /// Genera el informe PDF de un cribado del historial y lo comparte.
+  Future<void> _shareReport(ActivityResult result) async {
+    try {
+      final tutor = await _dbService.getUserById(widget.child.tutorId);
+      await ScreeningReportService().shareReport(
+        result: result,
+        child: widget.child,
+        tutorName: tutor?.name,
+      );
+    } catch (e) {
+      debugPrint('Error generando informe PDF: $e');
+      if (mounted) {
+        AppSnackbar.error(context, 'No se pudo generar el informe PDF');
+      }
+    }
   }
 }
 
@@ -277,8 +295,9 @@ class _SummaryTab extends StatelessWidget {
 // ============================================================
 class _HistoryTab extends StatelessWidget {
   final List<ActivityResult> results;
+  final void Function(ActivityResult result) onShare;
 
-  const _HistoryTab({required this.results});
+  const _HistoryTab({required this.results, required this.onShare});
 
   @override
   Widget build(BuildContext context) {
@@ -304,11 +323,15 @@ class _HistoryTab extends StatelessWidget {
             child: _ClinicalDisclaimer(),
           );
         }
+        final result = sorted[index - 1];
         return FadeSlideIn.staggered(
           index: index - 1,
           child: Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: ChildHistoryTile(result: sorted[index - 1]),
+            child: ChildHistoryTile(
+              result: result,
+              onShare: () => onShare(result),
+            ),
           ),
         );
       },

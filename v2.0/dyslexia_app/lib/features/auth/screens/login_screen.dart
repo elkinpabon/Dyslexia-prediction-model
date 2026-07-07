@@ -83,6 +83,9 @@ class _LoginScreenState extends State<LoginScreen> {
   void _goToRegister() =>
       Navigator.of(context).pushNamed(AppRoutes.register);
 
+  void _goToForgotPassword() =>
+      Navigator.of(context).pushNamed(AppRoutes.forgotPassword);
+
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
@@ -108,7 +111,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   onSubmit: _login,
                 ),
               ),
-              const SizedBox(height: AppSpacing.xxl),
+              const SizedBox(height: AppSpacing.xl),
+              AuthLinkRow(
+                question: '¿Olvidaste tu contraseña?',
+                actionLabel: 'Recupérala aquí',
+                onTap: _isLoading ? null : _goToForgotPassword,
+              ),
+              const SizedBox(height: AppSpacing.md),
               AuthLinkRow(
                 question: '¿No tienes cuenta?',
                 actionLabel: 'Regístrate aquí',

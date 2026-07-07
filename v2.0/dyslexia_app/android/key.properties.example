@@ -1,0 +1,18 @@
+# Firma de release del APK/AAB.
+#
+# 1. Genera tu keystore (una sola vez, guárdalo fuera del repo):
+#    keytool -genkey -v -keystore %USERPROFILE%\dyslexia-release.jks ^
+#      -keyalg RSA -keysize 2048 -validity 10000 -alias dyslexia
+#
+# 2. Copia este archivo como android/key.properties y completa los valores.
+#    key.properties está en .gitignore: NUNCA lo commitees.
+#
+# 3. Compila el APK firmado:
+#    flutter build apk --release ^
+#      --dart-define=API_URL=https://tu-backend/api ^
+#      --dart-define=API_KEY=tu-clave-de-produccion
+
+storeFile=C:\\Users\\TU_USUARIO\\dyslexia-release.jks
+storePassword=CAMBIA_ESTA_CLAVE
+keyAlias=dyslexia
+keyPassword=CAMBIA_ESTA_CLAVE

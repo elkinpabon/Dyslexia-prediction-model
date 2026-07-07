@@ -7,11 +7,13 @@ import 'data/services/api_service.dart';
 import 'data/services/audio/audio_service.dart';
 import 'data/services/db/database_service.dart';
 import 'data/services/db/storage_service.dart';
+import 'features/auth/screens/forgot_password_screen.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/auth/screens/register_screen.dart';
 import 'features/home/screens/home_screen.dart';
 import 'features/profile/screens/child_profile_screen.dart';
 import 'features/profile/screens/parent_profile_screen.dart';
+import 'features/settings/screens/about_screen.dart';
 
 /// Raíz de la aplicación: providers de servicios + MaterialApp.
 ///
@@ -60,12 +62,14 @@ class DyslexiaApp extends StatelessWidget {
     final builder = switch (settings.name) {
       AppRoutes.login => (_) => const LoginScreen(),
       AppRoutes.register => (_) => const RegisterScreen(),
+      AppRoutes.forgotPassword => (_) => const ForgotPasswordScreen(),
       AppRoutes.home => (_) {
           final args = settings.arguments;
           return HomeScreen(userId: args is String ? args : null);
         },
       AppRoutes.parentProfile => (_) => const ParentProfileScreen(),
       AppRoutes.childProfile => (_) => const ChildProfileScreen(),
+      AppRoutes.about => (_) => const AboutScreen(),
       _ => null,
     };
     if (builder == null) return null;

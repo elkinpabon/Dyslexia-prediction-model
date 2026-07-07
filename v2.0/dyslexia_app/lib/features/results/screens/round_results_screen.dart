@@ -6,6 +6,7 @@ import '../../../data/models/activity_result.dart';
 import '../../../data/models/round_data.dart';
 import '../../../data/services/api_service.dart';
 import '../../../data/services/db/database_service.dart';
+import '../../../data/services/report/screening_report_service.dart';
 import '../../../data/services/screening_evaluation_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../widgets/celebration_header.dart';
@@ -178,6 +179,31 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
     }
   }
 
+  /// Genera y comparte el informe PDF del cribado (para el especialista).
+  Future<void> _shareReport() async {
+    final mlResult = _mlResult;
+    if (mlResult == null) return;
+    try {
+      final db = DatabaseService();
+      final child = await db.getChildById(widget.childId);
+      if (child == null) {
+        throw Exception('No se encontró el perfil del niño');
+      }
+      final tutor = await db.getUserById(child.tutorId);
+
+      await ScreeningReportService().shareReport(
+        result: mlResult,
+        child: child,
+        tutorName: tutor?.name,
+      );
+    } catch (e) {
+      debugPrint('Error generando informe PDF: $e');
+      if (mounted) {
+        AppSnackbar.error(context, 'No se pudo generar el informe PDF');
+      }
+    }
+  }
+
   String _formatDuration(Duration duration) {
     final mins = duration.inMinutes;
     final secs = duration.inSeconds % 60;
@@ -237,6 +263,7 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
               isScreening: widget.isScreening,
               evaluationError: _evaluationError,
               onRetry: _evaluateWithML,
+              onShareReport: _shareReport,
               formatDuration: _formatDuration,
             ),
           ),
@@ -259,6 +286,7 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
             isScreening: widget.isScreening,
             evaluationError: _evaluationError,
             onRetry: _evaluateWithML,
+            onShareReport: _shareReport,
             formatDuration: _formatDuration,
           ),
         ],
@@ -295,6 +323,7 @@ class _DetailsColumn extends StatelessWidget {
   final bool isScreening;
   final String? evaluationError;
   final VoidCallback onRetry;
+  final VoidCallback onShareReport;
   final String Function(Duration) formatDuration;
 
   const _DetailsColumn({
@@ -303,6 +332,7 @@ class _DetailsColumn extends StatelessWidget {
     required this.isScreening,
     required this.evaluationError,
     required this.onRetry,
+    required this.onShareReport,
     required this.formatDuration,
   });
 
@@ -376,6 +406,16 @@ class _DetailsColumn extends StatelessWidget {
           FadeSlideIn.staggered(
             index: 3,
             child: PredictionCard(result: mlResult!),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          FadeSlideIn.staggered(
+            index: 4,
+            child: AppButton.outline(
+              label: 'Compartir informe (PDF)',
+              icon: Icons.picture_as_pdf_rounded,
+              expanded: true,
+              onPressed: onShareReport,
+            ),
           ),
         ] else if (evaluationError != null) ...[
           const SizedBox(height: AppSpacing.lg),

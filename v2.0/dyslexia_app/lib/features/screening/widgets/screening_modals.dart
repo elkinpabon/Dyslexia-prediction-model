@@ -82,17 +82,35 @@ abstract final class ScreeningModals {
     return shouldContinue;
   }
 
-  /// Confirmación al intentar salir del test (se pierde el progreso).
+  /// Confirmación al intentar salir del test (el progreso se conserva).
   static Future<bool> confirmExit(BuildContext context) {
     return showAppConfirmDialog(
       context,
       title: '¿Estás seguro?',
-      message:
-          'Si sales ahora, perderás todo tu progreso en el test de cribado.',
+      message: 'Si sales ahora, el test se pausará. Podrás continuar '
+          'donde quedaste al volver a entrar (hasta 24 horas).',
       confirmLabel: 'Salir',
       cancelLabel: 'Cancelar',
       icon: Icons.logout_rounded,
       destructive: true,
+    );
+  }
+
+  /// Ofrece continuar un test interrumpido (o empezar de nuevo).
+  static Future<bool> confirmResume(
+    BuildContext context, {
+    required int completedTasks,
+    required int totalTasks,
+  }) {
+    return showAppConfirmDialog(
+      context,
+      title: 'Test sin terminar',
+      message: 'Hay un test de cribado a medias para este niño '
+          '($completedTasks de $totalTasks tareas completadas). '
+          '¿Quieres continuar donde quedó?',
+      confirmLabel: 'Continuar',
+      cancelLabel: 'Empezar de nuevo',
+      icon: Icons.restore_rounded,
     );
   }
 }

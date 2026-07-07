@@ -138,11 +138,13 @@ class _DetailRow extends StatelessWidget {
 /// Fila del historial de un niño (resultados de predicción ML).
 ///
 /// Conserva la lógica original: `result == 'SÍ'` implica riesgo, y muestra
-/// confianza, duración y fecha relativa.
+/// confianza, duración y fecha relativa. [onShare] genera el informe PDF
+/// del cribado para compartirlo con el especialista.
 class ChildHistoryTile extends StatelessWidget {
   final ActivityResult result;
+  final VoidCallback? onShare;
 
-  const ChildHistoryTile({super.key, required this.result});
+  const ChildHistoryTile({super.key, required this.result, this.onShare});
 
   @override
   Widget build(BuildContext context) {
@@ -230,6 +232,18 @@ class ChildHistoryTile extends StatelessWidget {
               color: colors.textSecondary,
             ),
           ),
+          if (onShare != null) ...[
+            const SizedBox(width: AppSpacing.sm),
+            IconButton(
+              onPressed: onShare,
+              tooltip: 'Compartir informe PDF',
+              icon: Icon(
+                Icons.picture_as_pdf_rounded,
+                color: colors.textSecondary,
+                size: 22,
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -456,6 +456,94 @@ class DatabaseService {
     }
   }
 
+  /// Restablece la contraseña verificando el email registrado.
+  ///
+  /// Las cuentas son 100% locales (no existe servidor de correo), así que
+  /// el email registrado en la cuenta actúa como factor de verificación:
+  /// solo quien lo conozca puede restablecer. Limitación documentada en
+  /// la tesis; suficiente para el contexto de un dispositivo familiar.
+  Future<bool> resetPassword({
+    required String username,
+    required String email,
+    required String newPassword,
+  }) async {
+    try {
+      final db = await database;
+
+      final rows = await db.query(
+        _usersTable,
+        where: 'username = ?',
+        whereArgs: [username],
+      );
+      if (rows.isEmpty) {
+        _logger.w('Reset de contraseña: usuario no encontrado');
+        return false;
+      }
+
+      final user = rows.first;
+      final storedEmail =
+          (user['email'] as String?)?.trim().toLowerCase() ?? '';
+      if (storedEmail.isEmpty ||
+          storedEmail != email.trim().toLowerCase()) {
+        _logger.w('Reset de contraseña: el email no coincide');
+        return false;
+      }
+
+      await db.update(
+        _usersTable,
+        {
+          'password': _hashPassword(newPassword),
+          'updatedAt': DateTime.now().toIso8601String(),
+        },
+        where: 'id = ?',
+        whereArgs: [user['id']],
+      );
+
+      _logger.i('Contraseña restablecida para $username');
+      return true;
+    } catch (e) {
+      _logger.e('Error restableciendo contraseña: $e');
+      return false;
+    }
+  }
+
+  /// Elimina la cuenta del tutor y TODOS sus datos derivados (niños,
+  /// resultados y cribados pendientes). Irreversible: derecho al olvido.
+  Future<bool> deleteUserAccount(String userId) async {
+    try {
+      final db = await database;
+
+      await db.transaction((txn) async {
+        await txn.delete(
+          _activityResultsTable,
+          where: 'userId = ?',
+          whereArgs: [userId],
+        );
+        await txn.delete(
+          _pendingScreeningsTable,
+          where: 'userId = ?',
+          whereArgs: [userId],
+        );
+        await txn.delete(
+          _childrenTable,
+          where: 'tutorId = ?',
+          whereArgs: [userId],
+        );
+        await txn.delete(
+          _usersTable,
+          where: 'id = ?',
+          whereArgs: [userId],
+        );
+      });
+
+      _logger.i('Cuenta eliminada con todos sus datos: $userId');
+      return true;
+    } catch (e) {
+      _logger.e('Error eliminando cuenta: $e');
+      return false;
+    }
+  }
+
   /// Obtener usuario por nombre de usuario
   Future<UserProfile?> getUserByUsername(String username) async {
     try {
@@ -679,14 +767,34 @@ class DatabaseService {
     }
   }
 
-  /// Eliminar perfil de niño
+  /// Eliminar perfil de niño y TODOS sus datos derivados.
+  ///
+  /// Derecho al olvido: si el tutor retira al niño, sus resultados de
+  /// cribado y cribados pendientes se eliminan también — nunca quedan
+  /// filas huérfanas con predicciones del menor.
   Future<bool> deleteChild(String childId) async {
     try {
       final db = await database;
 
-      await db.delete(_childrenTable, where: 'id = ?', whereArgs: [childId]);
+      await db.transaction((txn) async {
+        await txn.delete(
+          _activityResultsTable,
+          where: 'childId = ?',
+          whereArgs: [childId],
+        );
+        await txn.delete(
+          _pendingScreeningsTable,
+          where: 'childId = ?',
+          whereArgs: [childId],
+        );
+        await txn.delete(
+          _childrenTable,
+          where: 'id = ?',
+          whereArgs: [childId],
+        );
+      });
 
-      _logger.i('Perfil de niño eliminado: $childId');
+      _logger.i('Perfil de niño y sus datos eliminados: $childId');
       return true;
     } catch (e) {
       _logger.e('Error eliminando perfil de niño: $e');

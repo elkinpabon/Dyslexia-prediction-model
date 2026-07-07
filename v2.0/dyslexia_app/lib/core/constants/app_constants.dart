@@ -28,11 +28,6 @@ abstract final class AppConstants {
   static const String activityMemory = "memory";
   static const String activityText = "text";
 
-  // ---- Reconocimiento de voz ----
-  static const String speechLocale = "es-ES";
-  static const Duration speechTimeout = Duration(seconds: 30);
-  static const Duration speechPauseDuration = Duration(seconds: 3);
-
   // ---- TTS ----
   static const String ttsLanguage = "es-ES";
   static const double ttsSpeechRate = 0.5;

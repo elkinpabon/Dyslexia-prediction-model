@@ -1,5 +1,5 @@
 name: dyslexia_app
-description: "App movil educativa para detectar dislexia mediante un modelo de machine learning con Random Forest."
+description: "App movil de cribado orientativo de dislexia infantil mediante un modelo de machine learning calibrado (no es un diagnostico)."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -34,15 +34,19 @@ dependencies:
   # HTTP y networking
   http: ^1.1.0
 
-  # Reconocimiento de voz y síntesis (PLN)
-  speech_to_text: ^7.0.0
+  # Síntesis de voz (el TTS es parte esencial del instrumento; la app NO
+  # captura audio del niño: sin micrófono ni reconocimiento de voz)
   flutter_tts: ^4.2.0
-
-  # Audio y multimedia
-  audioplayers: ^6.1.0
 
   # Estado y gestión
   provider: ^6.1.1
+
+  # Informe PDF del cribado (compartible con el especialista)
+  pdf: ^3.11.1
+  printing: ^5.13.2
+
+  # Versión de la app (pantalla Acerca de)
+  package_info_plus: ^8.0.2
 
   # Almacenamiento local
   shared_preferences: ^2.3.2

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/round_data.dart';
+import '../../../data/services/db/screening_progress_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../controllers/screening_flow_controller.dart';
@@ -38,28 +39,49 @@ class ScreeningTestScreen extends StatefulWidget {
 }
 
 class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
-  late final ScreeningTestController _controller;
+  final _progressService = ScreeningProgressService();
+  ScreeningTestController? _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = ScreeningTestController(
+    // La inicialización es asíncrona: primero se comprueba si hay un
+    // test interrumpido reanudable para este niño.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initTest());
+  }
+
+  Future<void> _initTest() async {
+    var resume = await _progressService.loadFor(childId: widget.childId);
+
+    if (resume != null && mounted) {
+      final continueTest = await ScreeningModals.confirmResume(
+        context,
+        completedTasks: resume.rounds.length,
+        totalTasks: ScreeningTestController.totalTasks,
+      );
+      if (!continueTest) {
+        await _progressService.clear();
+        resume = null;
+      }
+    }
+    if (!mounted) return;
+
+    final controller = ScreeningTestController(
       userId: widget.userId,
       childId: widget.childId,
+      resumeFrom: resume,
     )
       ..onShowPhaseIntro = _showPhaseIntro
-      ..onFinished = _goToResults;
+      ..onFinished = _goToResults
+      ..onProgressChanged = _progressService.save;
 
-    // El modal de la primera fase se muestra tras el primer frame,
-    // igual que en el flujo original.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _controller.start();
-    });
+    setState(() => _controller = controller);
+    controller.start();
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -78,6 +100,8 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
 
   void _goToResults(ActivityRoundResult result) {
     if (!mounted) return;
+    // Test terminado: el progreso reanudable ya no aplica.
+    _progressService.clear();
     context.replaceScreen(
       RoundResultsScreen(
         result: result,
@@ -96,22 +120,30 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
     }
   }
 
-  Widget _buildPhaseView() {
-    return switch (_controller.phase.phase) {
-      ScreeningPhase.visual => VisualPhaseView(controller: _controller),
-      ScreeningPhase.auditory => SoundLetterPhaseView(controller: _controller),
-      ScreeningPhase.memory => MemoryPhaseView(controller: _controller),
-      ScreeningPhase.dictation => DictationPhaseView(controller: _controller),
-      ScreeningPhase.speed => SpeedPhaseView(controller: _controller),
+  Widget _buildPhaseView(ScreeningTestController controller) {
+    return switch (controller.phase.phase) {
+      ScreeningPhase.visual => VisualPhaseView(controller: controller),
+      ScreeningPhase.auditory => SoundLetterPhaseView(controller: controller),
+      ScreeningPhase.memory => MemoryPhaseView(controller: controller),
+      ScreeningPhase.dictation => DictationPhaseView(controller: controller),
+      ScreeningPhase.speed => SpeedPhaseView(controller: controller),
       ScreeningPhase.wrongLetter =>
-        WrongLetterPhaseView(controller: _controller),
+        WrongLetterPhaseView(controller: controller),
       ScreeningPhase.completeWord =>
-        CompleteWordPhaseView(controller: _controller),
+        CompleteWordPhaseView(controller: controller),
     };
   }
 
   @override
   Widget build(BuildContext context) {
+    final controller = _controller;
+    if (controller == null) {
+      // Comprobando si hay un test reanudable (diálogo incluido).
+      return const AppScaffold(
+        accent: AppColors.screening,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -120,27 +152,27 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
       child: AppScaffold(
         accent: AppColors.screening,
         body: ListenableBuilder(
-          listenable: _controller,
+          listenable: controller,
           builder: (context, _) {
             final showTask =
-                !_controller.modalActive && _controller.taskInitialized;
+                !controller.modalActive && controller.taskInitialized;
 
             return LoadingOverlay(
-              isLoading: _controller.isProcessing,
+              isLoading: controller.isProcessing,
               child: Stack(
                 children: [
                   Column(
                     children: [
                       ScreenHeader(
                         title: 'Test de Cribado',
-                        subtitle: _controller.phase.label,
+                        subtitle: controller.phase.label,
                         accent: AppColors.screening,
                         onBack: _confirmExit,
                       ),
                       ScreeningHud(
-                        currentTask: _controller.currentTask,
-                        phase: _controller.phase,
-                        elapsedSeconds: _controller.elapsedSeconds,
+                        currentTask: controller.currentTask,
+                        phase: controller.phase,
+                        elapsedSeconds: controller.elapsedSeconds,
                       ),
                       Expanded(
                         // Transición animada entre mini-tareas: cada cambio
@@ -166,12 +198,12 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
                                 )
                               : SingleChildScrollView(
                                   key: ValueKey(
-                                    'task-${_controller.currentTask}',
+                                    'task-${controller.currentTask}',
                                   ),
                                   padding: const EdgeInsets.symmetric(
                                     vertical: AppSpacing.lg,
                                   ),
-                                  child: _buildPhaseView(),
+                                  child: _buildPhaseView(controller),
                                 ),
                         ),
                       ),
@@ -181,8 +213,8 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
                   if (showTask)
                     Positioned.fill(
                       child: AnswerFeedbackOverlay(
-                        show: _controller.showFeedback,
-                        correct: _controller.lastAnswerCorrect,
+                        show: controller.showFeedback,
+                        correct: controller.lastAnswerCorrect,
                       ),
                     ),
                 ],

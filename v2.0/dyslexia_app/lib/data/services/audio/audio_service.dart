@@ -1,11 +1,13 @@
 import 'dart:math';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:speech_to_text/speech_to_text.dart' as stt;
-import 'package:audioplayers/audioplayers.dart';
 import 'package:logger/logger.dart';
-import '../../../core/constants/app_constants.dart';
 
-/// Servicio de audio, voz y reconocimiento de habla
+/// Servicio de voz (Text-to-Speech).
+///
+/// El TTS es parte esencial del instrumento de cribado: las tareas
+/// auditivas, el dictado y las instrucciones dependen de él. La app NO
+/// captura audio del niño: no usa micrófono ni reconocimiento de voz
+/// (y por eso no declara el permiso RECORD_AUDIO).
 class AudioService {
   static final AudioService _instance = AudioService._internal();
   factory AudioService() => _instance;
@@ -13,15 +15,8 @@ class AudioService {
 
   final _logger = Logger();
   final FlutterTts _tts = FlutterTts();
-  final stt.SpeechToText _speech = stt.SpeechToText();
-  final AudioPlayer _audioPlayer = AudioPlayer();
 
   bool _ttsInitialized = false;
-  bool _speechInitialized = false;
-  bool _isListening = false;
-
-  bool get isListening => _isListening;
-  bool get speechAvailable => _speechInitialized;
 
   /// Inicializar TTS (Text-to-Speech) con voz natural ESPAÑOL LATINO realista
   Future<void> initializeTts() async {
@@ -159,35 +154,6 @@ class AudioService {
     return 'Español genérico';
   }
 
-  /// Inicializar Speech Recognition
-  Future<bool> initializeSpeech() async {
-    if (_speechInitialized) return true;
-
-    try {
-      _speechInitialized = await _speech.initialize(
-        onError: (error) => _logger.e('Speech error: $error'),
-        onStatus: (status) => _logger.i('Speech status: $status'),
-      );
-
-      if (_speechInitialized) {
-        final locales = await _speech.locales();
-        _logger.i('Speech locales available: ${locales.length}');
-
-        // Buscar español
-        final spanishLocale = locales.firstWhere(
-          (l) => l.localeId.startsWith('es'),
-          orElse: () => locales.first,
-        );
-        _logger.i('Using locale: ${spanishLocale.localeId}');
-      }
-
-      return _speechInitialized;
-    } catch (e) {
-      _logger.e('Error initializing speech: $e');
-      return false;
-    }
-  }
-
   /// Hablar texto con flutter_tts LOCAL (sin API)
   /// Sin latencia de servidor
   /// Voz natural y realista
@@ -240,96 +206,8 @@ class AudioService {
     }
   }
 
-  /// Iniciar escucha (Speech-to-Text)
-  Future<void> startListening({
-    required Function(String) onResult,
-    Function(String)? onPartialResult,
-    Duration? timeout,
-  }) async {
-    if (!_speechInitialized) {
-      final initialized = await initializeSpeech();
-      if (!initialized) {
-        _logger.e('Cannot start listening: Speech not initialized');
-        return;
-      }
-    }
-
-    if (_isListening) {
-      _logger.w('Already listening');
-      return;
-    }
-
-    try {
-      _isListening = true;
-
-      await _speech.listen(
-        onResult: (result) {
-          if (result.finalResult) {
-            onResult(result.recognizedWords);
-            _isListening = false;
-          } else if (onPartialResult != null) {
-            onPartialResult(result.recognizedWords);
-          }
-        },
-        localeId: AppConstants.speechLocale,
-        listenFor: timeout ?? AppConstants.speechTimeout,
-        pauseFor: AppConstants.speechPauseDuration,
-        listenOptions: stt.SpeechListenOptions(
-          cancelOnError: true,
-          partialResults: onPartialResult != null,
-        ),
-      );
-
-      _logger.i('Started listening...');
-    } catch (e) {
-      _logger.e('Error starting listening: $e');
-      _isListening = false;
-    }
-  }
-
-  /// Detener escucha
-  Future<void> stopListening() async {
-    if (!_isListening) return;
-
-    try {
-      await _speech.stop();
-      _isListening = false;
-      _logger.i('Stopped listening');
-    } catch (e) {
-      _logger.e('Error stopping listening: $e');
-    }
-  }
-
-  /// Reproducir sonido de efecto
-  Future<void> playSound(String soundPath) async {
-    try {
-      await _audioPlayer.stop();
-      await _audioPlayer.play(AssetSource(soundPath));
-      _logger.i('Playing sound: $soundPath');
-    } catch (e) {
-      _logger.e('Error playing sound: $e');
-    }
-  }
-
-  /// Reproducir sonido de éxito
-  Future<void> playSuccessSound() async {
-    // Por ahora solo TTS, luego se pueden agregar archivos de audio
-    await speak('¡Excelente!', rate: 0.6, pitch: 1.2);
-  }
-
-  /// Reproducir sonido de error
-  Future<void> playErrorSound() async {
-    await speak('Intenta de nuevo', rate: 0.5, pitch: 0.9);
-  }
-
-  /// Obtener nivel de audio actual
-  double get currentSoundLevel =>
-      _speech.lastRecognizedWords.isNotEmpty ? 1.0 : 0.0;
-
   /// Limpiar recursos
   void dispose() {
     _tts.stop();
-    _speech.stop();
-    _audioPlayer.dispose();
   }
 }

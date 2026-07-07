@@ -6,9 +6,11 @@ import '../theme/app_motion.dart';
 abstract final class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
+  static const String forgotPassword = '/forgot-password';
   static const String home = '/home';
   static const String parentProfile = '/parent-profile';
   static const String childProfile = '/child-profile';
+  static const String about = '/about';
 }
 
 /// Transición estándar de pantalla: fade + slide sutil hacia arriba.

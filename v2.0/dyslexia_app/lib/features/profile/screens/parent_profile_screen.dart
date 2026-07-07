@@ -4,6 +4,7 @@ import 'package:logger/logger.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/user_profile.dart';
+import '../../../data/services/db/database_service.dart';
 import '../../../data/services/db/storage_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../widgets/profile_header.dart';
@@ -132,6 +133,41 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
     await _storageService.clearSession();
     if (!mounted) return;
     AppSnackbar.info(context, 'Sesión cerrada');
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+  }
+
+  /// Derecho al olvido: elimina la cuenta del tutor con todos los perfiles
+  /// de niños, resultados y cribados pendientes. Irreversible.
+  Future<void> _confirmDeleteAccount() async {
+    final profile = _userProfile;
+    if (profile == null) return;
+
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Eliminar cuenta',
+      message: 'Se eliminarán PERMANENTEMENTE tu cuenta, los perfiles de '
+          'los niños y todos sus resultados de este dispositivo. Esta '
+          'acción no se puede deshacer.\n\n¿Deseas continuar?',
+      confirmLabel: 'Eliminar todo',
+      cancelLabel: 'Cancelar',
+      icon: Icons.delete_forever_rounded,
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+
+    final deleted =
+        await DatabaseService().deleteUserAccount(profile.id);
+    if (!mounted) return;
+
+    if (!deleted) {
+      AppSnackbar.error(context, 'No se pudo eliminar la cuenta');
+      return;
+    }
+
+    await _storageService.clearSession();
+    if (!mounted) return;
+    AppSnackbar.info(context, 'Cuenta y datos eliminados');
     Navigator.of(context)
         .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
@@ -298,12 +334,32 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
               const SizedBox(height: AppSpacing.xxxl),
               FadeSlideIn.staggered(
                 index: 3,
-                child: AppButton(
-                  label: 'Cerrar sesión',
-                  icon: Icons.logout_rounded,
-                  variant: AppButtonVariant.danger,
-                  expanded: true,
-                  onPressed: _confirmLogout,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppButton.outline(
+                      label: 'Acerca de esta app',
+                      icon: Icons.info_outline_rounded,
+                      expanded: true,
+                      onPressed: () => Navigator.of(context)
+                          .pushNamed(AppRoutes.about),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppButton(
+                      label: 'Cerrar sesión',
+                      icon: Icons.logout_rounded,
+                      variant: AppButtonVariant.danger,
+                      expanded: true,
+                      onPressed: _confirmLogout,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppButton.ghost(
+                      label: 'Eliminar mi cuenta y todos los datos',
+                      icon: Icons.delete_forever_rounded,
+                      expanded: true,
+                      onPressed: _confirmDeleteAccount,
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.xxl),

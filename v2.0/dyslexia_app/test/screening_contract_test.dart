@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dyslexia_app/data/models/activity_result.dart';
 import 'package:dyslexia_app/data/models/child_profile.dart';
 import 'package:dyslexia_app/data/models/round_data.dart';
+import 'package:dyslexia_app/data/models/screening_progress.dart';
 import 'package:dyslexia_app/features/screening/models/screening_phase.dart';
 import 'package:dyslexia_app/features/screening/models/screening_task_bank.dart';
 
@@ -110,6 +111,50 @@ void main() {
       expect(restored.nativeLang, true);
       expect(restored.otherLang, false);
       expect(restored.consent, false);
+    });
+  });
+
+  group('Reanudación del test interrumpido', () {
+    ScreeningProgress buildProgress({DateTime? savedAt}) => ScreeningProgress(
+          userId: 'u1',
+          childId: 'c1',
+          nextTask: 12,
+          rounds: [
+            RoundData.calculate(
+              roundNumber: 1,
+              clicks: 3,
+              hits: 2,
+              misses: 1,
+              avgReactionMs: 850,
+            ),
+          ],
+          elapsedSeconds: 240,
+          savedAt: savedAt ?? DateTime.now(),
+        );
+
+    test('el progreso sobrevive la serialización completa', () {
+      final restored =
+          ScreeningProgress.fromJson(buildProgress().toJson());
+
+      expect(restored.childId, 'c1');
+      expect(restored.nextTask, 12);
+      expect(restored.elapsedSeconds, 240);
+      expect(restored.rounds, hasLength(1));
+      expect(restored.rounds.first.hits, 2);
+      expect(restored.rounds.first.avgReactionMs, 850);
+    });
+
+    test('caduca pasadas 24 horas, no antes', () {
+      const maxAge = Duration(hours: 24);
+      final fresh = buildProgress(
+        savedAt: DateTime.now().subtract(const Duration(hours: 23)),
+      );
+      final stale = buildProgress(
+        savedAt: DateTime.now().subtract(const Duration(hours: 25)),
+      );
+
+      expect(fresh.isExpired(maxAge), false);
+      expect(stale.isExpired(maxAge), true);
     });
   });
 

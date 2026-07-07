@@ -79,9 +79,27 @@ cd dyslexia_app && flutter test               # 22 tests (contrato/hashing/UI)
 - Panel admin **con login obligatorio** (token firmado, expira en 8 h).
 - API protegida por `X-Api-Key`; rate limiting por IP en predicción.
 - Consentimiento del tutor obligatorio para registrar un niño en la app.
-- Contraseñas locales con PBKDF2-HMAC-SHA256 (RFC 2898).
+- **Derecho al olvido**: eliminar un niño (o la cuenta del tutor) elimina
+  también todos sus resultados y cribados pendientes.
+- La app **no captura audio del niño**: sin permiso de micrófono.
+- Contraseñas locales con PBKDF2-HMAC-SHA256 (RFC 2898) y recuperación
+  verificada con el email registrado.
 - HTTPS obligatorio en despliegue (Cloud Run lo provee).
 - Los errores del API no exponen detalles internos.
+
+## Funcionalidades de la app móvil
+
+- Test de cribado de 32 tareas (7 fases) con TTS, reintentos y
+  **reanudación automática si se interrumpe** (hasta 24 h).
+- Evaluación offline-first: si el backend no responde, el cribado queda
+  guardado y se evalúa solo cuando vuelve la conexión.
+- **Informe PDF compartible** del resultado (para el especialista), desde
+  la pantalla de resultados y el historial.
+- 5 juegos de práctica con historial propio (sin predicción del modelo).
+- Estadísticas por niño con evolución de resultados y disclaimer clínico.
+- Sesión persistente, recuperación de contraseña y pantalla "Acerca de"
+  con versión del modelo en producción.
+- APK firmable para distribución (`android/key.properties.example`).
 
 ## Despliegue
 
