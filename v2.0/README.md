@@ -1,7 +1,7 @@
 # Sistema de alerta temprana de riesgo de dislexia - v2.0
 
-Proyecto de tesis que integra machine learning, una API, una aplicación
-Flutter y un panel administrativo para generar una **alerta temprana y
+Sistema integral que combina machine learning, una API, una aplicación Flutter
+y un panel administrativo para generar una **alerta temprana y
 orientativa** ante patrones compatibles con riesgo de dislexia infantil.
 
 El resultado **no es un diagnóstico clínico**. Su propósito es apoyar la
@@ -21,9 +21,9 @@ El sistema:
 
 El sistema no confirma ni descarta dislexia, no sustituye al especialista y no
 debe utilizarse como única base para tomar decisiones clínicas o educativas.
-El modelo actual fue validado internamente con datos Dytective; las actividades
-de la app son análogas, pero su validación prospectiva con población propia es
-trabajo futuro.
+El modelo actual fue validado internamente con datos Dytective. Las actividades
+de la app son análogas, pero no cuentan todavía con validación prospectiva sobre
+una población propia.
 
 ## Versiones
 
@@ -49,7 +49,7 @@ flowchart LR
 
     CSV --> ML --> Bundle --> API
     App <--> Local
-    App -->|HTTP(S) + X-Api-Key<br/>evaluación| API
+    App -->|HTTPS + X-Api-Key| API
     API --> ServerDB
     Panel -->|X-Api-Key + Bearer token| API
 ```
@@ -227,11 +227,3 @@ lee una `DATABASE_URL` desde el entorno.
 - Algunas pantallas aún muestran “SIN RIESGO” o “Predicción de Dislexia”. Son
   etiquetas históricas del prototipo, no conclusiones clínicas, y su revisión
   terminológica está pendiente.
-
-## Trabajo futuro
-
-1. Validar prospectivamente la app con niños evaluados por especialistas.
-2. Reentrenar y recalibrar con datos obtenidos mediante las tareas móviles.
-3. Incorporar una base remota persistente, migraciones y políticas de retención.
-4. Añadir sincronización y eliminación remota verificable.
-5. Incorporar pruebas del panel y automatización CI/CD.

@@ -70,7 +70,7 @@ flowchart LR
     Services --> Prefs
     Services --> SQLite
     Services --> API
-    API -->|HTTP(S) + X-Api-Key| Flask
+    API -->|HTTPS + X-Api-Key| Flask
 ```
 
 `main.dart` inicializa Flutter, fuerza orientación landscape y modo inmersivo,
@@ -150,8 +150,8 @@ local y remota no están sincronizadas de forma bidireccional. Eliminar una
 cuenta o un niño localmente elimina sus datos del dispositivo, pero no ejecuta
 automáticamente un DELETE en el backend.
 
-Los tiempos de reacción se guardan localmente para análisis futuros, pero no se
-envían ni se persisten actualmente en el backend.
+Los tiempos de reacción se guardan localmente, pero no se envían ni se
+persisten actualmente en el backend.
 
 ## Juegos de práctica
 
@@ -218,7 +218,7 @@ incidencias.
   extrapolación fuera de 7–17; la app todavía permite crear perfiles fuera de
   esos intervalos y una edad fuera de 3–25 será rechazada al evaluar.
 - Deben completarse las 32 tareas para el flujo normal de la aplicación.
-- La eliminación remota y la sincronización completa son trabajo futuro.
+- La eliminación remota y la sincronización completa no están implementadas.
 - La recuperación de contraseña es local y no constituye verificación por
   correo.
 - Los perfiles y resultados enviados pueden persistir también en el backend;
