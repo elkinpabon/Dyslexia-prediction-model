@@ -1,108 +1,237 @@
-# Dyslexia Prediction Model — v2.0
+# Sistema de alerta temprana de riesgo de dislexia - v2.0
 
-Sistema integral de **cribado orientativo de dislexia infantil**: pipeline
-de machine learning reproducible, backend Flask con inferencia calibrada,
-aplicación móvil Flutter (test de 32 tareas + juegos de práctica) y panel
-de administración React. El resultado del sistema NO es un diagnóstico.
+Proyecto de tesis que integra machine learning, una API, una aplicación
+Flutter y un panel administrativo para generar una **alerta temprana y
+orientativa** ante patrones compatibles con riesgo de dislexia infantil.
 
-## Arquitectura
+El resultado **no es un diagnóstico clínico**. Su propósito es apoyar la
+decisión de remitir al niño a un especialista, quien debe realizar las pruebas
+psicopedagógicas, neuropsicológicas o clínicas correspondientes.
 
+## Alcance
+
+El sistema:
+
+- recopila el desempeño del niño en 32 tareas de la aplicación;
+- transforma las respuestas en variables agregadas;
+- estima una probabilidad de riesgo mediante un modelo calibrado;
+- presenta una alerta, un nivel de riesgo y una recomendación;
+- conserva resultados localmente y, cuando la persistencia remota tiene éxito,
+  permite su consulta administrativa.
+
+El sistema no confirma ni descarta dislexia, no sustituye al especialista y no
+debe utilizarse como única base para tomar decisiones clínicas o educativas.
+El modelo actual fue validado internamente con datos Dytective; las actividades
+de la app son análogas, pero su validación prospectiva con población propia es
+trabajo futuro.
+
+## Versiones
+
+| Elemento | Versión actual |
+|---|---|
+| Repositorio | `v2.0` |
+| Aplicación Flutter | `1.0.0+1` |
+| Bundle de ML | `4.2.0` |
+| Base SQLite local de Flutter | esquema `v6` |
+
+## Arquitectura general
+
+```mermaid
+flowchart LR
+    CSV[(Dytective CSV<br/>desktop + tablet)]
+    ML[Pipeline ML<br/>Python / scikit-learn]
+    Bundle[(Bundle v4.2.0<br/>pipeline.joblib<br/>model_card.json)]
+    App[App Flutter<br/>tablet / Android]
+    Local[(SQLite local +<br/>SharedPreferences)]
+    API[Backend Flask<br/>gunicorn :8080]
+    ServerDB[(SQLite backend<br/>dyslexia.db)]
+    Panel[Panel React<br/>Material UI / Recharts]
+
+    CSV --> ML --> Bundle --> API
+    App <--> Local
+    App -->|HTTP(S) + X-Api-Key<br/>evaluación| API
+    API --> ServerDB
+    Panel -->|X-Api-Key + Bearer token| API
 ```
-┌────────────────────┐         ┌───────────────────────────────┐
-│  App Flutter       │  HTTPS  │  Backend Flask (Docker)       │
-│  (tablet)          │────────▶│  gunicorn :8080               │
-│                    │ X-Api-  │                               │
-│ • Test de cribado  │  Key    │ • ml_core: features/schema/   │
-│   (32 tareas,      │         │   inference (compartido con   │
-│   7 fases)         │         │   el entrenamiento)           │
-│ • 5 juegos de      │         │ • Bundle versionado:          │
-│   práctica         │         │   pipeline.joblib +           │
-│ • BD SQLite local  │         │   model_card.json             │
-│   (offline-first)  │         │ • SQLite (resultados)         │
-└────────────────────┘         └──────────────┬────────────────┘
-                                              │ token admin
-                               ┌──────────────▼────────────────┐
-                               │  Panel React (login)          │
-                               │  Dashboard/Usuarios/Resultados│
-                               └───────────────────────────────┘
-```
 
-## Componentes
+### Componentes
 
-| Carpeta | Qué es | Documentación |
+| Ruta | Responsabilidad | Documentación |
 |---|---|---|
-| `ml/` | Pipeline de entrenamiento, validación científica (IC bootstrap, equidad, sensibilidad) y umbrales por subgrupo | [`ml/README.md`](ml/README.md) |
-| `web/backend/` | API Flask + servicio de inferencia; autenticación por API key + login admin | [`web/backend/README.md`](web/backend/README.md) |
-| `web/frontend/` | Panel de administración React (detrás de login) | [`web/frontend/README.md`](web/frontend/README.md) |
-| `dyslexia_app/` | App Flutter: test de cribado, juegos, estadísticas, guardado offline | — |
-| `dataset/` | Dataset Dytective (desktop + tablet) usado en el entrenamiento | — |
+| `dataset/` | CSV Dytective de escritorio y tablet usados para entrenar | [Pipeline ML](ml/README.md) |
+| `ml/` | Entrenamiento, evaluación, validación y mitigación de disparidad | [README](ml/README.md) |
+| `web/backend/` | API Flask, inferencia, autenticación y persistencia remota | [README](web/backend/README.md) |
+| `web/frontend/` | Panel administrativo React | [README](web/frontend/README.md) |
+| `dyslexia_app/` | App Flutter, tareas, perfiles y persistencia local | [README](dyslexia_app/README.md) |
+| `web/` | Integración y ejecución del backend y el panel | [README](web/README.md) |
 
-## Modelo (bundle v4.2.0)
+## Flujo de una alerta
 
-- HistGradientBoosting **calibrado (isotónico)**, seleccionado por PR-AUC
-  en CV 5-fold frente a LogReg / RandomForest / XGBoost.
-- Umbral de decisión por **F2 sobre out-of-fold** (recall pesa 4× — en
-  screening un falso negativo cuesta más que un falso positivo).
-- **Umbrales por subgrupo** (igualdad de oportunidad, lengua nativa) para
-  mitigar la disparidad de sensibilidad causada por la diferencia de
-  prevalencia entre grupos.
-- Métricas honestas en holdout con **IC 95% por bootstrap** y figuras en
-  `web/backend/ml_artifacts/v4.2.0/validation/`.
-- Model card completo por versión: métricas, umbrales, rangos OOD,
-  entorno y limitaciones.
+```mermaid
+sequenceDiagram
+    participant N as Niño / tutor
+    participant F as App Flutter
+    participant A as API Flask
+    participant M as Modelo ML
+    participant D as SQLite backend
+
+    N->>F: Completa 32 tareas
+    F->>F: Guarda progreso y evaluación pendiente
+    F->>A: POST /api/activities/rounds/evaluate
+    A->>A: Valida demografía y rondas
+    A->>M: Construye 31 features y estima probabilidad
+    M-->>A: Probabilidad, alerta y nivel de riesgo
+    A->>D: Persiste el resultado (best effort)
+    A-->>F: Resultado orientativo + recomendación
+    F-->>N: Repetir o consultar especialista<br/>según nivel y recomendación
+```
+
+## Persistencia real
+
+| Almacenamiento | Contenido | Alcance |
+|---|---|---|
+| `SharedPreferences` | Sesión, niño seleccionado y progreso reanudable | Dispositivo |
+| SQLite Flutter | Cuentas locales, niños, prácticas, cribados y pendientes | Dispositivo |
+| SQLite backend | Tutores, niños y resultados recibidos por la API | Servidor |
+| Bundle ML | Pipeline serializado, model card y validación | Backend |
+
+Las bases local y remota son independientes; no existe sincronización
+bidireccional completa. Eliminar información en la app no elimina
+automáticamente una copia que ya exista en el backend.
+
+## Modelo actual
+
+- HistGradientBoosting calibrado mediante regresión isotónica.
+- Comparación con regresión logística, Random Forest y XGBoost.
+- Selección por PR-AUC con validación cruzada estratificada de 5 folds.
+- 31 features finales compartidas entre entrenamiento e inferencia.
+- Umbral global seleccionado por F2 sobre predicciones out-of-fold.
+- Umbrales por lengua nativa para reducir la disparidad de sensibilidad.
+- Holdout: 1.008 registros, 108 positivos, ROC-AUC `0.7312`, PR-AUC
+  `0.2814` y sensibilidad global `0.6759` con el umbral global.
+
+Estas cifras describen la validación interna sobre Dytective, no el desempeño
+clínico de la aplicación móvil. Véase [ml/README.md](ml/README.md).
 
 ## Inicio rápido
 
-```bash
-# Backend (desarrollo)
-cd web/backend && pip install -r requirements.txt && python run.py
+### 1. Backend
 
-# Panel admin (Node >= 16)
-cd web/frontend && npm install && npm start
-# login de desarrollo: admin / admin-dev-password
-
-# App móvil
-cd dyslexia_app && flutter pub get
-flutter run --dart-define=API_URL=http://<ip-backend>:8080/api
+```powershell
+Set-Location web\backend
+python -m pip install -r requirements.txt
+python run.py
 ```
 
-## Tests
+La API queda en `http://localhost:8080`.
 
-```bash
-cd web/backend && python -m pytest tests -q   # 22 tests (API + panel)
-cd ml && python -m pytest tests -q            # 18 tests (features/schema/fairness)
-cd dyslexia_app && flutter test               # 22 tests (contrato/hashing/UI)
+### 2. Panel administrativo
+
+Requiere Node.js 16 o posterior.
+
+```powershell
+Set-Location web\frontend
+npm install
+$env:REACT_APP_API_URL = "http://localhost:8080"
+$env:REACT_APP_API_KEY = "dyslexia-dev-key"
+npm start
 ```
 
-## Seguridad y privacidad (datos de menores)
+El panel queda en `http://localhost:3000`. Credenciales locales por defecto:
+`admin` / `admin-dev-password`.
 
-- Panel admin **con login obligatorio** (token firmado, expira en 8 h).
-- API protegida por `X-Api-Key`; rate limiting por IP en predicción.
-- Consentimiento del tutor obligatorio para registrar un niño en la app.
-- **Derecho al olvido**: eliminar un niño (o la cuenta del tutor) elimina
-  también todos sus resultados y cribados pendientes.
-- La app **no captura audio del niño**: sin permiso de micrófono.
-- Contraseñas locales con PBKDF2-HMAC-SHA256 (RFC 2898) y recuperación
-  verificada con el email registrado.
-- HTTPS obligatorio en despliegue (Cloud Run lo provee).
-- Los errores del API no exponen detalles internos.
+### 3. Aplicación Flutter
 
-## Funcionalidades de la app móvil
+Use la IP LAN del equipo donde se ejecuta el backend; `localhost` dentro de un
+dispositivo apunta al propio dispositivo. El lockfile actual requiere Flutter
+3.35 o posterior y Dart 3.9.2 o posterior.
 
-- Test de cribado de 32 tareas (7 fases) con TTS, reintentos y
-  **reanudación automática si se interrumpe** (hasta 24 h).
-- Evaluación offline-first: si el backend no responde, el cribado queda
-  guardado y se evalúa solo cuando vuelve la conexión.
-- **Informe PDF compartible** del resultado (para el especialista), desde
-  la pantalla de resultados y el historial.
-- 5 juegos de práctica con historial propio (sin predicción del modelo).
-- Estadísticas por niño con evolución de resultados y disclaimer clínico.
-- Sesión persistente, recuperación de contraseña y pantalla "Acerca de"
-  con versión del modelo en producción.
-- APK firmable para distribución (`android/key.properties.example`).
+```powershell
+Set-Location dyslexia_app
+flutter pub get
+flutter run --dart-define=API_URL=http://<IP-LAN>:8080/api --dart-define=API_KEY=dyslexia-dev-key
+```
+
+## Configuración
+
+| Componente | Variable | Valor local |
+|---|---|---|
+| Backend | `PORT` | `8080` |
+| Backend | `API_KEY` | `dyslexia-dev-key` |
+| Backend | `SECRET_KEY` | valor de desarrollo; cambiar en producción |
+| Backend | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin-dev-password` |
+| Backend | `ML_MODEL_VERSION` | `4.2.0` |
+| Backend | `CORS_ORIGINS` | `http://localhost:3000` |
+| React | `REACT_APP_API_URL` | origen sin `/api` |
+| React | `REACT_APP_API_KEY` | misma API key del backend |
+| Flutter | `API_URL` | URL compilada, debe incluir `/api` |
+| Flutter | `API_KEY` | API key compilada |
+
+Las credenciales `REACT_APP_*` y los Dart defines quedan incorporados en los
+clientes y no son secretos fuertes. El acceso administrativo se protege
+adicionalmente con un token Bearer firmado.
+
+`PORT` solo modifica `python run.py`; el comando gunicorn del Dockerfile está
+fijado al puerto 8080.
+
+## Pruebas
+
+```powershell
+python -m pytest ml/tests web/backend/tests -q
+Set-Location dyslexia_app
+flutter test
+flutter analyze
+```
+
+Estado verificado:
+
+- Python: 40 pruebas aprobadas (18 ML y 22 backend).
+- Flutter: 27 pruebas aprobadas y análisis estático sin incidencias.
+- React: el script de pruebas existe, pero actualmente no hay pruebas propias.
 
 ## Despliegue
 
-El backend se containeriza con `web/backend/Dockerfile` (gunicorn, puerto
-8080, listo para Cloud Run). Ver [`web/README.md`](web/README.md) para
-variables de entorno y pasos completos.
+El repositorio incluye un `Dockerfile` para el backend, basado en Python 3.11 y
+gunicorn en el puerto 8080. No incluye todavía Docker Compose, CI/CD ni una
+receta de hosting para React.
+
+SQLite en el contenedor es apropiado para desarrollo y demostración, pero no
+ofrece persistencia durable ni estado compartido en plataformas efímeras o con
+múltiples instancias. Un despliegue productivo debe usar almacenamiento
+persistente y un motor de base de datos gestionado; el código actual todavía no
+lee una `DATABASE_URL` desde el entorno.
+
+## Privacidad y uso responsable
+
+- El consentimiento del tutor se registra antes de crear el perfil del niño.
+- La app no solicita micrófono ni captura audio.
+- El panel requiere API key y autenticación administrativa.
+- Los datos de menores deben transmitirse exclusivamente mediante HTTPS.
+- La alerta debe comunicarse como recomendación de evaluación especializada.
+- La gobernanza, retención y eliminación remota deben definirse antes de un uso
+  fuera del entorno académico.
+
+## Limitaciones conocidas
+
+- Falta validación prospectiva de las tareas móviles frente a un estándar
+  profesional independiente.
+- La población de entrenamiento tiene 7–17 años. La API admite 3–25 y advierte
+  cuando extrapola fuera de 7–17; la app todavía no impide perfiles fuera de
+  ese rango respaldado.
+- La mitigación por subgrupos reduce la disparidad, pero no demuestra paridad.
+- La app requiere que el backend esté disponible para iniciar un cribado; si la
+  evaluación final falla, conserva una cola local para reintentarla.
+- La eliminación local no ejecuta automáticamente el borrado remoto.
+- El panel consume listados paginados con un límite inicial de 200 registros.
+- No existen migraciones de base de datos, CI/CD ni pruebas React propias.
+- Algunas pantallas aún muestran “SIN RIESGO” o “Predicción de Dislexia”. Son
+  etiquetas históricas del prototipo, no conclusiones clínicas, y su revisión
+  terminológica está pendiente.
+
+## Trabajo futuro
+
+1. Validar prospectivamente la app con niños evaluados por especialistas.
+2. Reentrenar y recalibrar con datos obtenidos mediante las tareas móviles.
+3. Incorporar una base remota persistente, migraciones y políticas de retención.
+4. Añadir sincronización y eliminación remota verificable.
+5. Incorporar pruebas del panel y automatización CI/CD.

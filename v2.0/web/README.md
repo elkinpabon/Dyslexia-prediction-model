@@ -1,143 +1,190 @@
-# Sistema Web de Predicción de Dislexia
+# Sistema web - API y panel administrativo
 
-Backend Flask (API + inferencia ML) y panel de administración React.
+La carpeta `web/` contiene el backend Flask que sirve el modelo y el panel
+React que permite consultar perfiles y alertas. La aplicación Flutter es un
+cliente separado ubicado en `../dyslexia_app/`.
 
-## Estructura
+El sistema presenta resultados orientativos para recomendar una evaluación
+especializada; no emite diagnósticos clínicos.
 
+## Arquitectura
+
+```mermaid
+flowchart LR
+    Flutter[App Flutter]
+    React[Panel React :3000]
+    Flask[Flask / gunicorn :8080]
+    ML[(Bundle ML v4.2.0)]
+    DB[(SQLite backend)]
+
+    Flutter -->|X-Api-Key| Flask
+    React -->|X-Api-Key + Bearer| Flask
+    ML --> Flask
+    Flask --> DB
 ```
+
+```text
 web/
-├── backend/                # API Flask + servicio de inferencia ML
-│   ├── app/
-│   │   ├── models/        # Modelos SQLAlchemy (SQLite)
-│   │   ├── routes/        # Endpoints /api/*
-│   │   ├── services/      # CRUD de base de datos
-│   │   └── utils/         # Respuestas estándar + auth del panel
-│   ├── ml_core/           # Features/validación/inferencia (compartido con ml/)
-│   ├── ml_artifacts/      # Bundles versionados del modelo (pipeline + model card)
-│   ├── tests/             # Tests de integración del API
-│   ├── requirements.txt
-│   ├── Dockerfile         # Producción: gunicorn en :8080 (Cloud Run)
-│   └── run.py             # Desarrollo: python run.py
-│
-└── frontend/              # Panel admin React (Material-UI + Recharts)
-    ├── src/components/    # Login, Dashboard, Users, Results
-    └── src/services/      # Cliente axios (API key + token admin)
+├── backend/
+│   ├── app/                 # Factory, rutas, modelos, servicios y auth
+│   ├── ml_core/             # Features, esquema e inferencia compartidos
+│   ├── ml_artifacts/        # Bundles versionados
+│   ├── tests/               # Integración de la API
+│   ├── Dockerfile
+│   └── run.py
+└── frontend/
+    ├── src/components/      # Login, Dashboard, Users y Results
+    └── src/services/api.js  # Cliente Axios
 ```
 
-## Inicio rápido (desarrollo local)
+## Ejecución local
+
+Use dos terminales.
 
 ### Backend
 
-```bash
-cd backend
-pip install -r requirements.txt
-python run.py          # SQLite local (dyslexia.db) se crea sola
+```powershell
+Set-Location backend
+python -m pip install -r requirements.txt
+python run.py
 ```
 
-Backend en `http://localhost:8080` (o `PORT`). La base de datos es
-**SQLite local** (`backend/dyslexia.db`): no requiere ningún servidor de
-base de datos.
+Disponible en `http://localhost:8080`. SQLite crea `backend/dyslexia.db` al
+arrancar.
 
 ### Frontend
 
-```bash
-cd frontend
-npm install            # requiere Node >= 16
+Requiere Node.js 16 o posterior.
+
+```powershell
+Set-Location frontend
+npm install
+$env:REACT_APP_API_URL = "http://localhost:8080"
+$env:REACT_APP_API_KEY = "dyslexia-dev-key"
 npm start
 ```
 
-Panel en `http://localhost:3000`. Credenciales de desarrollo del panel:
-`admin` / `admin-dev-password` (cámbialas en producción con las variables
-`ADMIN_USERNAME` / `ADMIN_PASSWORD` del backend).
+Disponible en `http://localhost:3000`. Credenciales locales por defecto:
+`admin` / `admin-dev-password`.
 
-## Autenticación (dos niveles)
+## Autenticación
 
-1. **X-Api-Key** — todo `/api/*` (salvo `/api/health`) exige esta cabecera.
-   La usan la app móvil y el panel. Clave: env `API_KEY`.
-2. **Token de administrador** — los endpoints que exponen datos de menores
-   (`/users` GET, `/children` GET, `/results*`, `/statistics` y las
-   operaciones por id) exigen además `Authorization: Bearer <token>`,
-   emitido por `POST /api/admin/login`.
+```mermaid
+flowchart TD
+    R[Petición /api/*]
+    H{¿/api/health?}
+    K{¿X-Api-Key válida?}
+    A{¿Endpoint administrativo?}
+    T{¿Bearer token válido?}
+    E[Ejecutar endpoint]
+    U[401 Unauthorized]
 
-## Endpoints
-
-```
-POST /api/admin/login                 # Login del panel → token firmado
-GET  /api/health                      # Estado del servidor y modelo (sin auth)
-GET  /api/model/info                  # Model card del modelo en producción
-POST /api/predict                     # Inferencia sin persistencia (rate limited)
-POST /api/activities/rounds/evaluate  # Cribado completo: valida, predice, persiste
-POST /api/users                       # Alta de tutor (app móvil, payload validado)
-POST /api/children                    # Alta de niño (clientes autorizados)
-GET  /api/users            [admin]    # Paginado: ?limit=&offset=
-GET  /api/children         [admin]    # Paginado
-GET  /api/results          [admin]    # Paginado
-GET  /api/results/user/<id>  [admin]
-GET  /api/results/child/<id> [admin]
-GET  /api/statistics       [admin]
-GET|PUT|DELETE /api/users/<id>    [admin]
-GET|PUT|DELETE /api/children/<id> [admin]
+    R --> H
+    H -->|sí| E
+    H -->|no| K
+    K -->|no| U
+    K -->|sí| A
+    A -->|no| E
+    A -->|sí| T
+    T -->|no| U
+    T -->|sí| E
 ```
 
-## Variables de entorno del backend
+- `/api/health` es público.
+- Los demás endpoints exigen `X-Api-Key`.
+- Las consultas y operaciones administrativas exigen además un token Bearer
+  emitido por `POST /api/admin/login`.
+- La API key se distribuye dentro de React y Flutter; no reemplaza una
+  autenticación de usuario.
 
-| Variable | Default (solo desarrollo) | Descripción |
+## Endpoints principales
+
+| Método | Ruta | Autorización | Uso |
+|---|---|---|---|
+| `GET` | `/api/health` | Pública | Estado del API y modelo |
+| `GET` | `/api/model/info` | API key | Metadata del modelo |
+| `POST` | `/api/admin/login` | API key | Token administrativo |
+| `POST` | `/api/predict` | API key | Inferencia sin persistencia |
+| `POST` | `/api/activities/rounds/evaluate` | API key | Evalúa y persiste best effort |
+| `POST` | `/api/users` | API key | Alta de tutor |
+| `POST` | `/api/children` | API key | Alta de niño |
+| CRUD | `/api/users/<id>` | Admin | Administración de tutores |
+| CRUD | `/api/children/<id>` | Admin | Administración de niños |
+| `GET` | `/api/users`, `/api/children`, `/api/results` | Admin | Listados paginados |
+| `GET` | `/api/results/user/<id>` | Admin | Resultados por tutor |
+| `GET` | `/api/results/child/<id>` | Admin | Resultados por niño |
+| `GET` | `/api/statistics` | Admin | Indicadores globales |
+
+Los listados generales usan `limit=200` por defecto y admiten hasta 1.000. El
+panel actual no implementa navegación entre páginas, por lo que sus tablas y
+gráficas pueden representar únicamente el primer bloque.
+
+## Configuración
+
+### Backend
+
+| Variable | Default | Descripción |
 |---|---|---|
-| `SECRET_KEY` | `dev-secret-key-…` | Firma de tokens del panel. **Obligatoria en producción.** |
-| `API_KEY` | `dyslexia-dev-key` | Clave compartida con app y panel. **Cambiar en producción.** |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin-dev-password` | Credenciales del panel. **Cambiar en producción.** |
-| `ADMIN_TOKEN_MAX_AGE` | `28800` (8 h) | Vigencia del token del panel en segundos. |
-| `ML_MODEL_VERSION` | `4.2.0` | Bundle de `ml_artifacts/` que se carga. |
-| `RATE_LIMIT_MAX_REQUESTS` / `RATE_LIMIT_WINDOW_SECONDS` | `30` / `60` | Límite por IP en los endpoints de predicción. |
-| `CORS_ORIGINS` | `http://localhost:3000` | Orígenes permitidos (separados por coma). |
-| `FLASK_ENV` | `development` | `production` desactiva debug. |
+| `FLASK_ENV` | `development` | Selecciona configuración de desarrollo o producción |
+| `PORT` | `8080` | Puerto de `python run.py` |
+| `SECRET_KEY` | valor de desarrollo | Firma tokens; cambiar en producción |
+| `API_KEY` | `dyslexia-dev-key` | Credencial compartida de clientes |
+| `ADMIN_USERNAME` | `admin` | Usuario del panel |
+| `ADMIN_PASSWORD` | `admin-dev-password` | Contraseña del panel |
+| `ADMIN_TOKEN_MAX_AGE` | `28800` | Vigencia del token en segundos |
+| `ML_MODEL_VERSION` | `4.2.0` | Bundle cargado |
+| `RATE_LIMIT_MAX_REQUESTS` | `30` | Solicitudes por ventana e IP |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Duración de la ventana |
+| `CORS_ORIGINS` | `http://localhost:3000` | Orígenes separados por coma |
+
+`API_HOST` y `API_PORT` están definidos en configuración, pero `run.py` no los
+consume. La URI de SQLAlchemy tampoco se lee actualmente desde una variable de
+entorno.
 
 ### Frontend
 
 ```env
-REACT_APP_API_URL=https://tu-backend
-REACT_APP_API_KEY=la-misma-API_KEY-del-backend
+REACT_APP_API_URL=http://localhost:8080
+REACT_APP_API_KEY=dyslexia-dev-key
 ```
 
-## Despliegue (Docker / Cloud Run)
+La URL de React es el origen **sin** `/api`; el cliente agrega ese prefijo. En
+Flutter, por el contrario, `API_URL` debe incluir `/api`.
 
-El `backend/Dockerfile` construye la imagen de producción y arranca con
-**gunicorn** (nunca el servidor de desarrollo de Flask):
+## Despliegue actual
 
-```bash
-cd backend
+Solo el backend tiene Dockerfile:
+
+```powershell
+Set-Location backend
 docker build -t dyslexia-backend .
-docker run -p 8080:8080 \
-  -e SECRET_KEY=... -e API_KEY=... \
-  -e ADMIN_USERNAME=... -e ADMIN_PASSWORD=... \
-  -e FLASK_ENV=production \
-  dyslexia-backend
+docker run --rm -p 8080:8080 -e FLASK_ENV=production -e SECRET_KEY=<clave> -e API_KEY=<api-key> -e ADMIN_USERNAME=admin -e ADMIN_PASSWORD=<contraseña> -e CORS_ORIGINS=http://localhost:3000 dyslexia-backend
 ```
 
-**HTTPS es obligatorio en producción**: la API key y el token del panel
-viajan en cabeceras. Cloud Run lo proporciona automáticamente; en otros
-entornos, poner un proxy TLS delante.
+El contenedor ejecuta gunicorn con 2 workers y 4 threads. HTTPS es obligatorio
+en producción. SQLite dentro de un contenedor o de Cloud Run no proporciona
+persistencia durable ni estado compartido entre instancias; el proyecto aún no
+incluye una migración a base gestionada, migraciones de esquema, Docker Compose
+o CI/CD.
 
-Nota: SQLite vive en el contenedor. Para persistencia real en despliegues
-efímeros, montar un volumen o migrar `SQLALCHEMY_DATABASE_URI` a un motor
-gestionado (el código es agnóstico: solo cambia la URI).
+El frontend produce archivos estáticos con `npm run build`, pero no existe una
+configuración de hosting incluida. El servidor elegido debe ofrecer fallback a
+`index.html` para las rutas de React Router.
 
-## Privacidad (datos de menores)
+## Pruebas
 
-- El panel exige login: los listados de niños/resultados nunca son públicos.
-- Los perfiles de niños en la app requieren el consentimiento del tutor.
-- Los errores del API nunca exponen detalles internos.
-- Rate limiting por IP en los endpoints de predicción.
-
-## Testing
-
-```bash
-cd backend
-python -m pytest tests -q     # 22 tests: auth, validación, inferencia, panel
+```powershell
+Set-Location backend
+python -m pip install pytest
+python -m pytest tests -q
 ```
 
-## Documentación adicional
+Hay 22 pruebas de backend. React conserva el script de Create React App, pero
+no tiene pruebas propias en este momento.
 
-- [Backend README](./backend/README.md)
-- [Frontend README](./frontend/README.md)
-- Pipeline de ML y validación científica: `../ml/README.md`
+## Documentación
+
+- [Backend](backend/README.md)
+- [Frontend](frontend/README.md)
+- [Pipeline ML](../ml/README.md)
+- [Arquitectura global](../README.md)

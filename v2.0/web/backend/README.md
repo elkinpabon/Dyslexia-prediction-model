@@ -1,68 +1,298 @@
-# Backend — API Flask + Inferencia ML
+# Backend - API Flask e inferencia ML
 
-API REST que sirve al app móvil (evaluación de cribados) y al panel de
-administración (consulta de datos). La inferencia usa el bundle versionado
-de `ml_artifacts/v<versión>/` (pipeline sklearn calibrado + model card),
-generado por `../../ml/train.py`.
-
-## Arranque
-
-```bash
-pip install -r requirements.txt
-python run.py                      # desarrollo (SQLite local, debug)
-gunicorn -b 0.0.0.0:8080 run:app   # producción (lo que hace el Dockerfile)
-```
+API REST utilizada por Flutter para evaluar cribados y por React para consultar
+información administrativa. El resultado es una **alerta temprana orientativa**
+que recomienda evaluación profesional; no es un diagnóstico clínico.
 
 ## Arquitectura
 
+```mermaid
+flowchart LR
+    Flutter[App Flutter]
+    React[Panel React]
+    Factory[Factory Flask<br/>config + CORS + auth]
+    Routes[Blueprint /api]
+    Schema[schema.py<br/>validación]
+    Inference[InferenceService]
+    Bundle[(pipeline.joblib<br/>model_card.json)]
+    Service[DatabaseService]
+    DB[(SQLite)]
+
+    Flutter --> Routes
+    React --> Routes
+    Factory --> Routes
+    Routes --> Schema --> Inference
+    Bundle --> Inference
+    Routes --> Service --> DB
 ```
-app/
-├── __init__.py       # Factory: config, CORS, API key global, create_all
-├── config.py         # Config por entorno; TODO valor sensible via env
-├── routes/api.py     # Endpoints + rate limiting + login del panel
-├── services/database_service.py  # CRUD (SQLAlchemy)
-├── models/database.py             # users, children, test_results, activity_rounds
-└── utils/
-    ├── helpers.py    # Respuestas JSON estandarizadas
-    └── auth.py       # Token firmado del panel (@admin_required)
 
-ml_core/              # COMPARTIDO con ml/ (entrenamiento):
-├── features.py       # Vector de entrada canónico del modelo
-├── schema.py         # Validación del payload (5–32 rondas, edad, tipos)
-└── inference.py      # InferenceService: carga bundle, predice, OOD guard,
-                      # umbral por subgrupo (igualdad de oportunidad)
+```text
+backend/
+├── app/
+│   ├── __init__.py                 # Factory Flask y create_all
+│   ├── config.py                   # Configuración por entorno
+│   ├── routes/api.py               # Endpoints y rate limiting
+│   ├── models/database.py          # Modelos SQLAlchemy
+│   ├── services/database_service.py
+│   └── utils/                      # Respuestas y token administrativo
+├── ml_core/
+│   ├── features.py                 # 31 features canónicas
+│   ├── schema.py                   # Validación de payload
+│   └── inference.py                # Carga y ejecución del bundle
+├── ml_artifacts/v4.2.0/
+├── tests/
+├── Dockerfile
+└── run.py
 ```
 
-## Decisiones clave
+La instancia global de `InferenceService` se crea al importar las rutas. Cada
+proceso gunicorn carga su propia copia del modelo.
 
-- **Una sola definición de features** (`ml_core/features.py`) usada por
-  entrenamiento e inferencia: el skew train/serving es imposible.
-- **Rechazo explícito** de payloads con más de 32 rondas: nunca se
-  descarta esfuerzo del niño en silencio.
-- **Umbral por subgrupo** (`subgroup_thresholds` del model card): la
-  decisión SÍ/NO usa el umbral del grupo demográfico (lengua nativa),
-  seleccionado con criterio de igualdad de oportunidad. Ver
-  `../../ml/fairness.py`.
-- **Advertencias de confiabilidad**: edad fuera del rango de entrenamiento
-  (7–17) o perfil fuera de distribución degradan la confianza y lo
-  advierten en la recomendación.
-- Los resultados persisten con `details` completos por ronda para el
-  panel y para reentrenamientos futuros.
+## Flujo de evaluación
 
-## Esquema de datos (SQLite)
+```mermaid
+sequenceDiagram
+    participant F as Flutter
+    participant A as Flask API
+    participant S as schema.py
+    participant M as InferenceService
+    participant D as SQLite
 
-- `users` — tutor: id, name, age, gender, native_lang, other_lang.
-- `children` — niño: id, user_id (FK), name, age, gender, birth_date.
-- `test_results` — resultado del cribado: predicción, probabilidad,
-  confianza, risk_level, duración, agregados y `details` JSON.
-- `activity_rounds` — métricas por ronda de cada resultado.
+    F->>A: POST /api/activities/rounds/evaluate<br/>X-Api-Key
+    A->>S: validate_evaluation_payload()
+    alt payload inválido
+        S-->>A: PayloadValidationError
+        A-->>F: 400
+    else payload válido
+        S-->>A: usuario + rondas planas
+        A->>M: predict(usuario, rondas)
+        M->>M: 31 features + predict_proba<br/>umbral de subgrupo + OOD
+        M-->>A: alerta orientativa
+        A->>D: guardar resultado (best effort)
+        A-->>F: 200 + resultado
+    end
+```
 
-## Tests
+La inferencia:
+
+1. valida el contrato del bundle y las features;
+2. construye una fila de plataforma tablet;
+3. calcula las 31 variables agregadas;
+4. obtiene `predict_proba`;
+5. aplica el umbral configurado para `Nativelang` cuando existe;
+6. calcula la banda global Bajo/Medio/Alto;
+7. detecta entradas fuera de los rangos de entrenamiento;
+8. devuelve probabilidad, alerta, nivel, recomendación y trazabilidad.
+
+## Significado de la respuesta
+
+| Campo | Significado |
+|---|---|
+| `prediction` | Indica si se genera una alerta según el umbral aplicado |
+| `probability` | Probabilidad calibrada estimada por el modelo |
+| `risk_level` | Banda global Bajo, Medio o Alto |
+| `confidence` | Heurística de distancia al umbral; no es certeza clínica |
+| `recommendation` | Orientación y, cuando corresponde, consulta especializada |
+| `trace` | Trazabilidad completa, disponible en `/api/predict` |
+
+Una alerta positiva no confirma dislexia y una negativa no la descarta. La
+evaluación definitiva corresponde a profesionales cualificados.
+`/api/activities/rounds/evaluate` devuelve parte de la trazabilidad dentro de
+`details`, no el objeto `trace` completo.
+
+## Validación del payload
+
+`ml_core/schema.py` exige:
+
+- cuerpo JSON y objeto `user`;
+- edad entre 3 y 25 años;
+- género `Male`, `Female`, `M` o `F`;
+- lista no vacía de actividades;
+- entre 5 y 32 rondas concatenadas;
+- métricas numéricas no negativas y menores o iguales a 10.000;
+- `accuracy` y `missrate` opcionales, normalizados al rango `[0, 1]`.
+
+Aunque el contrato acepta 5 rondas, la app ejecuta 32. La validación científica
+actual no respalda describir una predicción de 5 rondas como confiable.
+El entrenamiento cubre edades de 7 a 17; entre 3–6 y 18–25 la respuesta se marca
+como fuera del rango entrenado. Edades fuera de 3–25 son rechazadas.
+
+## Endpoints
+
+| Método | Ruta | Auth | Descripción |
+|---|---|---|---|
+| `GET` | `/api/health` | Pública | Salud y disponibilidad del modelo |
+| `GET` | `/api/model/info` | API key | Model card resumido |
+| `POST` | `/api/admin/login` | API key | Token administrativo |
+| `POST` | `/api/predict` | API key | Inferencia sin persistencia |
+| `POST` | `/api/activities/rounds/evaluate` | API key | Inferencia y persistencia best effort |
+| `POST` | `/api/users` | API key | Alta de tutor |
+| `POST` | `/api/children` | API key | Alta de niño |
+| `GET` | `/api/users` | Admin | Tutores paginados |
+| `GET` | `/api/children` | Admin | Niños paginados |
+| `GET` | `/api/results` | Admin | Resultados paginados |
+| `GET` | `/api/results/user/<id>` | Admin | Resultados por tutor |
+| `GET` | `/api/results/child/<id>` | Admin | Resultados por niño |
+| `GET` | `/api/statistics` | Admin | Estadísticas globales |
+| CRUD | `/api/users/<id>` | Admin | Tutor por ID |
+| CRUD | `/api/children/<id>` | Admin | Niño por ID |
+
+`Admin` significa API key más `Authorization: Bearer <token>`. Los listados
+generales usan `limit=200` y `offset=0` por defecto, con máximo de 1.000.
+
+## Ejemplos
+
+### Health
 
 ```bash
+curl http://localhost:8080/api/health
+```
+
+### Login administrativo
+
+```bash
+curl -X POST http://localhost:8080/api/admin/login \
+  -H "Content-Type: application/json" \
+  -H "X-Api-Key: dyslexia-dev-key" \
+  -d '{"username":"admin","password":"admin-dev-password"}'
+```
+
+### Forma abreviada del payload
+
+La aplicación real envía 32 rondas. Este ejemplo omite rondas repetidas para
+mostrar la estructura y no es ejecutable tal como está: el endpoint exige al
+menos 5 rondas.
+
+```json
+{
+  "userId": "tutor-1",
+  "childId": "child-1",
+  "userName": "Tutor",
+  "childName": "Niño",
+  "user": {
+    "gender": "Male",
+    "age": 8,
+    "native_lang": true,
+    "other_lang": false
+  },
+  "activities": [
+    {
+      "name": "screening_test",
+      "rounds": [
+        {"clicks": 1, "hits": 1, "misses": 0, "score": 1}
+      ]
+    }
+  ]
+}
+```
+
+## Datos
+
+```mermaid
+erDiagram
+    USERS ||--o{ CHILDREN : tiene
+    USERS ||--o{ TEST_RESULTS : genera
+    CHILDREN o|--o{ TEST_RESULTS : pertenece
+    TEST_RESULTS ||--o{ ACTIVITY_ROUNDS : contiene
+
+    USERS {
+        string id PK
+        string name
+        int age
+        string gender
+        boolean native_lang
+        boolean other_lang
+    }
+    CHILDREN {
+        string id PK
+        string user_id FK
+        string name
+        int age
+        string gender
+        date birth_date
+    }
+    TEST_RESULTS {
+        int id PK
+        string user_id FK
+        string child_id FK
+        string result
+        float probability
+        float confidence
+        string risk_level
+        json details
+    }
+    ACTIVITY_ROUNDS {
+        int id PK
+        int test_result_id FK
+        int round_number
+        int clicks
+        int hits
+        int misses
+        float score
+        int attempts
+        float time_seconds
+    }
+```
+
+La persistencia del endpoint de evaluación es best effort: si falla SQLite, la
+inferencia puede responder correctamente y registrar el fallo. El backend no
+recibe actualmente todos los datos locales de Flutter, como el tiempo medio de
+reacción, y con múltiples actividades solo persiste las rondas de la primera.
+
+## Configuración
+
+| Variable | Default | Uso |
+|---|---|---|
+| `FLASK_ENV` | `development` | Configuración de ejecución |
+| `PORT` | `8080` | Puerto de `run.py` |
+| `SECRET_KEY` | valor de desarrollo | Firma de tokens |
+| `API_KEY` | `dyslexia-dev-key` | Acceso general al API |
+| `ADMIN_USERNAME` | `admin` | Login del panel |
+| `ADMIN_PASSWORD` | `admin-dev-password` | Login del panel |
+| `ADMIN_TOKEN_MAX_AGE` | `28800` | Expiración del token |
+| `ML_MODEL_VERSION` | `4.2.0` | Bundle activo |
+| `RATE_LIMIT_MAX_REQUESTS` | `30` | Límite por IP y proceso |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Ventana del límite |
+| `CORS_ORIGINS` | `http://localhost:3000` | Orígenes permitidos |
+
+`API_HOST` y `API_PORT` están definidos pero no son usados por `run.py`. No hay
+una variable activa para cambiar la URI de SQLAlchemy: la implementación actual
+usa SQLite local.
+
+## Ejecución y pruebas
+
+```powershell
+python -m pip install -r requirements.txt
+python run.py
+```
+
+```powershell
+python -m pip install pytest
 python -m pytest tests -q
 ```
 
-Cubren: autenticación por API key, login y autorización del panel,
-validación de payloads (rondas, edad, tipos), inferencia real con el
-bundle, umbral por subgrupo, paginación y persistencia.
+Las 22 pruebas cubren API key, login, autorización, esquema, inferencia real,
+umbrales por subgrupo, paginación y persistencia.
+
+## Docker
+
+```powershell
+docker build -t dyslexia-backend .
+docker run --rm -p 8080:8080 -e FLASK_ENV=production -e SECRET_KEY=<clave> -e API_KEY=<api-key> -e ADMIN_USERNAME=admin -e ADMIN_PASSWORD=<contraseña> -e CORS_ORIGINS=http://localhost:3000 dyslexia-backend
+```
+
+El contenedor usa Python 3.11 y gunicorn con 2 workers y 4 threads. SQLite
+dentro de un contenedor o plataforma efímera no es almacenamiento productivo:
+no comparte estado entre instancias y puede perder datos al reemplazar el
+contenedor. Tampoco existen migraciones de esquema; `db.create_all()` se ejecuta
+al arrancar.
+
+## Seguridad y limitaciones
+
+- Use HTTPS para proteger API key, token y datos personales en tránsito.
+- Cambie todas las credenciales de desarrollo antes de desplegar.
+- El rate limiter está en memoria y funciona por proceso, no globalmente.
+- La API key se incluye en clientes distribuidos y no es un secreto fuerte.
+- La eliminación local en Flutter no elimina automáticamente datos remotos.
+- Se requiere definir retención, auditoría y eliminación verificable antes de
+  operar fuera del entorno académico.

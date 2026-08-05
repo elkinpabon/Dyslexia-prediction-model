@@ -1,82 +1,177 @@
-# Pipeline de ML — Detección de riesgo de dislexia
+# Pipeline de ML - alerta temprana de riesgo de dislexia
 
-Pipeline reproducible de entrenamiento/evaluación. El feature engineering
-vive en `web/backend/ml_core/` (fuente única de verdad compartida con el
-backend de producción: el skew entrenamiento/inferencia es imposible por
-construcción).
+Pipeline reproducible para entrenar y validar el modelo que genera la alerta
+orientativa. El modelo no diagnostica dislexia: identifica patrones que pueden
+justificar una evaluación posterior por un especialista.
+
+## Arquitectura
+
+```mermaid
+flowchart TD
+    D1[Dyt-desktop.csv]
+    D2[Dyt-tablet.csv]
+    Load[data.py<br/>codificación + limpieza + Platform]
+    FE[ml_core/features.py<br/>31 features agregadas]
+    Split[Split estratificado 80/20]
+    Search[RandomizedSearchCV<br/>4 candidatos · 5 folds · PR-AUC]
+    Cal[Calibración isotónica]
+    OOF[Predicciones out-of-fold]
+    Threshold[Umbral F2 + bandas de riesgo]
+    Fit[Ajuste final sobre train]
+    Holdout[Evaluación en holdout]
+    Export[Bundle versionado]
+    Validate[validate.py<br/>bootstrap + subgrupos + rondas]
+    Fair[fairness.py<br/>umbrales por Nativelang]
+
+    D1 --> Load
+    D2 --> Load
+    Load --> FE --> Split
+    Split --> Search --> Cal
+    Cal --> OOF --> Threshold
+    Cal --> Fit --> Holdout --> Export
+    Threshold --> Export
+    Export --> Validate
+    Export --> Fair
+    Fair -->|actualiza model_card.json| Export
+```
 
 ## Estructura
 
+| Archivo | Responsabilidad |
+|---|---|
+| `config.py` | Versión, rutas, semillas y parámetros del experimento |
+| `data.py` | Carga y limpieza de los CSV Dytective |
+| `train.py` | Comparación, calibración, evaluación y exportación |
+| `evaluate.py` | Sanity check del bundle sobre el dataset completo |
+| `validate.py` | Bootstrap, subgrupos, sensibilidad por rondas y figuras |
+| `fairness.py` | Umbrales por lengua nativa y actualización del model card |
+| `tests/` | Contrato de features, esquema e inferencia |
+| `../web/backend/ml_core/` | Features, validación e inferencia compartidas con producción |
+
+## Datos y features
+
+`data.py` lee `Dyt-desktop.csv` y `Dyt-tablet.csv` con separador `;`, codifica
+las variables categóricas, añade `Platform`, elimina filas sin etiqueta y
+duplicados exactos.
+
+Las columnas crudas de las rondas no llegan directamente al clasificador.
+`web/backend/ml_core/features.py` genera 31 features finales:
+
+- demografía y plataforma: género, lengua nativa, otro idioma, edad y origen;
+- rondas completadas y desempeño global;
+- medias, desviaciones y percentiles de accuracy y missrate;
+- tendencia, mitades y tercios de la prueba;
+- consistencia y concentración de errores;
+- mejor, peor, perfectas y rondas de bajo desempeño.
+
+Las features posicionales específicas de Dytective se excluyen porque las
+tareas móviles son análogas, no idénticas. Compartir el mismo código de features
+reduce el skew entre entrenamiento e inferencia, pero no demuestra equivalencia
+psicométrica entre ambos instrumentos.
+
+## Entrenamiento
+
+1. Split estratificado 80/20 con semilla `42`.
+2. `RandomizedSearchCV`, 20 iteraciones y 5 folds estratificados.
+3. Comparación por PR-AUC de Logistic Regression, Random Forest,
+   HistGradientBoosting y XGBoost.
+4. Calibración isotónica del modelo ganador.
+5. Predicciones out-of-fold para seleccionar umbral F2 y bandas.
+6. Ajuste final sobre train y evaluación sobre el holdout.
+7. Exportación de `pipeline.joblib` y `model_card.json`.
+
+La imputación y el escalado, cuando corresponden, viven dentro de los pipelines
+y se ajustan únicamente con los folds de entrenamiento.
+
+## Bundle actual
+
+Ruta: `../web/backend/ml_artifacts/v4.2.0/`.
+
+| Propiedad | Valor |
+|---|---:|
+| Modelo | HistGradientBoosting calibrado isotónicamente |
+| Muestras | 5.039 |
+| Train / holdout | 4.031 / 1.008 |
+| Prevalencia positiva | 10,72 % |
+| Features finales | 31 |
+| Umbral global | 0,1044 |
+| ROC-AUC holdout | 0,7312 |
+| PR-AUC holdout | 0,2814 |
+| Sensibilidad con umbral global | 0,6759 |
+| Especificidad con umbral global | 0,7144 |
+| Precisión con umbral global | 0,2212 |
+
+`fairness.py` agrega umbrales de `0,1525` para lengua nativa y `0,0562` para
+lengua no nativa. Esta intervención reduce la brecha de sensibilidad; no debe
+describirse como paridad o igualdad conseguida.
+
+## Ejecución
+
+No existe todavía un `requirements.txt` exclusivo de ML. Desde `ml/`:
+
+```powershell
+python -m pip install -r ..\web\backend\requirements.txt
+python -m pip install pytest matplotlib
+python train.py
+python evaluate.py
+python validate.py
+python fairness.py
+python -m pytest tests -q
 ```
-ml/
-├── config.py      # versión del modelo, seeds, criterios de umbral
-├── data.py        # carga y limpieza del dataset Dytective
-├── train.py       # entrenamiento completo → exporta bundle versionado
-├── evaluate.py    # métricas de screening + CLI de re-evaluación
-├── validate.py    # validación científica: IC bootstrap, equidad,
-│                  # sensibilidad al nº de rondas y figuras 300 dpi
-├── fairness.py    # umbrales por subgrupo (igualdad de oportunidad)
-│                  # → escribe subgroup_thresholds en el model card
-└── tests/         # tests del contrato de features y validación
 
-web/backend/ml_core/   # compartido entrenamiento ↔ producción
-├── features.py    # vector de entrada canónico (FEATURE_COLUMNS)
-├── schema.py      # validación del payload de la app
-└── inference.py   # InferenceService (carga bundle, predice)
+El orden es relevante: `fairness.py` modifica el `model_card.json` exportado por
+`train.py`. `evaluate.py` evalúa el bundle sobre el dataset completo y sirve
+como comprobación técnica, no como una estimación independiente de
+generalización.
 
-web/backend/ml_artifacts/v<versión>/   # salida
-├── pipeline.joblib    # Pipeline sklearn calibrado (imputación → modelo)
-└── model_card.json    # métricas de test, umbrales, features, entorno
+## Artefactos
+
+```text
+web/backend/ml_artifacts/v4.2.0/
+├── pipeline.joblib
+├── model_card.json
+└── validation/
+    ├── validation_report.json
+    ├── calibracion.png
+    ├── precision_recall.png
+    ├── matriz_confusion.png
+    ├── equidad_subgrupos.png
+    ├── equidad_mitigada.png
+    └── sensibilidad_rondas.png
 ```
 
-## Uso
+El reporte principal usa el umbral global. La figura de equidad mitigada se
+genera después al ejecutar `fairness.py`.
 
-```bash
-cd ml
-python train.py            # entrena, evalúa y exporta artefactos
-python evaluate.py         # re-evalúa el bundle actual (sanity check)
-python validate.py         # IC 95%, equidad, sensibilidad + figuras
-                           #   → ml_artifacts/v<X>/validation/
-python fairness.py         # umbrales por subgrupo (Nativelang) en el card
-python -m pytest tests -q  # tests del contrato
-```
+## Interpretación y alcance
 
-## Decisiones técnicas
+La probabilidad es una estimación del modelo sobre el dominio de entrenamiento.
+Una alerta positiva significa “se recomienda evaluación especializada”, no
+“el niño tiene dislexia”. Una alerta negativa tampoco descarta la condición.
 
-- **Problema**: clasificación binaria (riesgo de dislexia) sobre métricas
-  de desempeño en 32 mini-juegos + demografía. Salida: probabilidad
-  calibrada + nivel de riesgo (Bajo/Medio/Alto).
-- **Sin fugas**: imputación y escalado DENTRO del pipeline (se ajustan solo
-  con folds de train); test holdout evaluado una única vez.
-- **Rondas faltantes = NaN**, nunca 0 (el sistema anterior hacía que un
-  niño con 10 rondas pareciera fallar 22). HGB/XGBoost tratan el NaN como
-  información; para LogReg/RF se imputa mediana en pipeline.
-- **Desbalanceo (10.7% positivos)**: class weights / scale_pos_weight +
-  selección por PR-AUC (no accuracy).
-- **Umbral para screening**: máximo F2 sobre predicciones out-of-fold
-  (recall pesa 4× precisión). Bandas de riesgo derivadas de recall≥0.90
-  (Bajo) y precisión≥0.60 (Alto).
-- **Calibración isotónica** para que la probabilidad mostrada a los padres
-  sea interpretable como frecuencia real.
-- **Equidad (igualdad de oportunidad)**: la prevalencia de dislexia difiere
-  ~4x entre niños con/sin lengua nativa, lo que con un umbral global
-  producía recall 0.78 vs 0.27. `fairness.py` selecciona un umbral por
-  subgrupo sobre OOF (recall objetivo igual para ambos grupos) y el
-  backend lo aplica en runtime; el efecto medido en holdout queda
-  registrado en el model card (`subgroup_thresholds.holdout_effect`).
-- **Validación para la tesis** (`validate.py`): intervalos de confianza al
-  95% por bootstrap, métricas por subgrupo (género, lengua, edad),
-  sensibilidad al número de rondas (holdout truncado a k) y figuras
-  listas para el documento (calibración, PR, matriz de confusión,
-  equidad, sensibilidad).
-- **Versionado**: cada entrenamiento escribe `ml_artifacts/v<X>/` con model
-  card completo (métricas, hiperparámetros, entorno, limitaciones). El
-  backend verifica al cargar que `feature_columns` coincida con el código.
+Las métricas publicadas corresponden al holdout Dytective. Antes de atribuirlas
+a la aplicación se necesita una validación prospectiva con las 32 tareas
+móviles y un estándar de referencia profesional independiente.
 
-## Reentrenamiento futuro
+La población de entrenamiento tiene entre 7 y 17 años. Una salida para edades
+fuera de ese intervalo es una extrapolación y no cuenta con el mismo respaldo,
+aunque el backend acepte técnicamente edades de 3 a 25 y emita una advertencia.
 
-1. Añade datos nuevos a `dataset/` (mismo esquema) o amplía `data.py`.
-2. Sube `model_version` en `config.py`.
-3. `python train.py` y revisa el model card.
-4. Apunta el backend a la nueva versión (`ML_MODEL_VERSION` en config/env).
-   La app móvil no cambia: el contrato de la API es estable.
+## Limitaciones metodológicas
+
+- El holdout procede de la misma fuente general que el entrenamiento.
+- No hay identificador para separar posibles observaciones repetidas por niño.
+- `Nativelang` es la feature con mayor importancia y puede actuar como proxy de
+  prevalencia, plataforma o selección muestral.
+- La selección de hiperparámetros y la generación OOF no son una CV anidada.
+- La validación de rondas parciales comienza en 8; no respalda afirmar que 5
+  rondas produzcan una alerta confiable.
+- Falta validación externa y prospectiva de la aplicación.
+
+## Reentrenamiento
+
+1. Documentar y versionar los nuevos datos.
+2. Actualizar `model_version` en `config.py`.
+3. Ejecutar entrenamiento, evaluación, validación y fairness en ese orden.
+4. Revisar métricas globales, subgrupos, calibración y limitaciones.
+5. Configurar `ML_MODEL_VERSION` del backend con la nueva versión.
