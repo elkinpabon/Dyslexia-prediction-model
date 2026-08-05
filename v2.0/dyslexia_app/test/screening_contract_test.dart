@@ -9,21 +9,28 @@ import 'package:dyslexia_app/features/screening/models/screening_task_bank.dart'
 
 void main() {
   group('Contrato de fases del cribado', () {
-    test('el total es exactamente 32 (máximo de rondas del modelo ML)', () {
+    test('el total es exactamente 32 (contrato del modelo ML)', () {
       expect(ScreeningPhases.totalTasks, 32);
     });
 
     test('las fases son contiguas, sin huecos ni solapamientos', () {
       var expectedStart = 0;
       for (final config in ScreeningPhases.all) {
-        expect(config.firstTask, expectedStart,
-            reason: 'La fase ${config.phase} debería empezar en '
-                '$expectedStart y empieza en ${config.firstTask}');
+        expect(
+          config.firstTask,
+          expectedStart,
+          reason:
+              'La fase ${config.phase} debería empezar en '
+              '$expectedStart y empieza en ${config.firstTask}',
+        );
         expect(config.taskCount, greaterThan(0));
         expectedStart += config.taskCount;
       }
-      expect(expectedStart, ScreeningPhases.totalTasks,
-          reason: 'La suma de tareas por fase debe ser el total del test');
+      expect(
+        expectedStart,
+        ScreeningPhases.totalTasks,
+        reason: 'La suma de tareas por fase debe ser el total del test',
+      );
     });
 
     test('las 7 fases del cribado están presentes', () {
@@ -34,18 +41,27 @@ void main() {
     test('forTask resuelve la fase correcta para cada tarea', () {
       for (final config in ScreeningPhases.all) {
         for (var i = 0; i < config.taskCount; i++) {
-          expect(ScreeningPhases.forTask(config.firstTask + i).phase,
-              config.phase);
+          expect(
+            ScreeningPhases.forTask(config.firstTask + i).phase,
+            config.phase,
+          );
         }
       }
     });
 
     test('la fase de memoria tiene una longitud de secuencia por tarea', () {
       final memory = ScreeningPhases.of(ScreeningPhase.memory);
-      expect(
-        ScreeningTaskBank.memorySequenceLengths.length,
-        memory.taskCount,
-      );
+      expect(ScreeningTaskBank.memorySequenceLengths.length, memory.taskCount);
+    });
+
+    test('cada fase tiene exactamente los estímulos que ejecuta', () {
+      expect(ScreeningTaskBank.visualTasks.length, 5);
+      expect(ScreeningTaskBank.auditoryTasks.length, 5);
+      expect(ScreeningTaskBank.memorySequenceLengths.length, 5);
+      expect(ScreeningTaskBank.dictationWords.length, 5);
+      expect(ScreeningTaskBank.speedSentences.length, 4);
+      expect(ScreeningTaskBank.wrongLetterTasks.length, 4);
+      expect(ScreeningTaskBank.completeWordTasks.length, 4);
     });
   });
 
@@ -97,8 +113,7 @@ void main() {
       expect(restored.consent, true);
     });
 
-    test('filas antiguas sin columnas de idioma usan valores por defecto',
-        () {
+    test('filas antiguas sin columnas de idioma usan valores por defecto', () {
       final restored = ChildProfile.fromMap({
         'id': 'c1',
         'tutorId': 't1',
@@ -116,25 +131,24 @@ void main() {
 
   group('Reanudación del test interrumpido', () {
     ScreeningProgress buildProgress({DateTime? savedAt}) => ScreeningProgress(
-          userId: 'u1',
-          childId: 'c1',
-          nextTask: 12,
-          rounds: [
-            RoundData.calculate(
-              roundNumber: 1,
-              clicks: 3,
-              hits: 2,
-              misses: 1,
-              avgReactionMs: 850,
-            ),
-          ],
-          elapsedSeconds: 240,
-          savedAt: savedAt ?? DateTime.now(),
-        );
+      userId: 'u1',
+      childId: 'c1',
+      nextTask: 12,
+      rounds: [
+        RoundData.calculate(
+          roundNumber: 1,
+          clicks: 3,
+          hits: 2,
+          misses: 1,
+          avgReactionMs: 850,
+        ),
+      ],
+      elapsedSeconds: 240,
+      savedAt: savedAt ?? DateTime.now(),
+    );
 
     test('el progreso sobrevive la serialización completa', () {
-      final restored =
-          ScreeningProgress.fromJson(buildProgress().toJson());
+      final restored = ScreeningProgress.fromJson(buildProgress().toJson());
 
       expect(restored.childId, 'c1');
       expect(restored.nextTask, 12);

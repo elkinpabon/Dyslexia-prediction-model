@@ -1,9 +1,10 @@
 /// Banco de estímulos del test de cribado.
 ///
-/// IMPORTANTE: estos datos alimentan el modelo ML del backend (205 features).
-/// NO cambiar contenidos, orden ni cantidades: son idénticos al test original.
+/// IMPORTANTE: estas 32 tareas alimentan el modelo ML del backend mediante sus
+/// métricas agregadas. No cambiar contenidos, orden ni cantidades sin revisar
+/// el contrato de features y la validación del modelo.
 abstract final class ScreeningTaskBank {
-  /// Tareas 0-7: discriminación visual (target/distractor + cuadrícula).
+  /// Tareas 1-5: discriminación visual (target/distractor + cuadrícula).
   static final List<Map<String, dynamic>> visualTasks = [
     // Nivel 1: 3x2 (6 letras) - Fácil
     {
@@ -45,33 +46,9 @@ abstract final class ScreeningTaskBank {
       'gridSize': {'rows': 4, 'cols': 5},
       'difficulty': 5,
     },
-    // Nivel 6: 5x5 (25 letras)
-    {
-      'target': 'n',
-      'distractor': 'm',
-      'instruction': 'Encuentra la letra que buscas',
-      'gridSize': {'rows': 5, 'cols': 5},
-      'difficulty': 6,
-    },
-    // Nivel 7: 6x5 (30 letras) - Difícil
-    {
-      'target': 'u',
-      'distractor': 'n',
-      'instruction': 'Encuentra la letra que buscas',
-      'gridSize': {'rows': 5, 'cols': 6},
-      'difficulty': 7,
-    },
-    // Nivel 8: 6x6 (36 letras) - Muy difícil
-    {
-      'target': 'b',
-      'distractor': 'p',
-      'instruction': 'Encuentra la letra que buscas',
-      'gridSize': {'rows': 6, 'cols': 6},
-      'difficulty': 8,
-    },
   ];
 
-  /// Tareas 8-15: correspondencia sonido-letra.
+  /// Tareas 6-10: correspondencia sonido-letra.
   static final List<Map<String, dynamic>> auditoryTasks = [
     {
       'sound': 'be',
@@ -103,24 +80,6 @@ abstract final class ScreeningTaskBank {
       'options': ['m', 'n', 'w', 'v'],
       'instruction': 'Escucha y selecciona una letra',
     },
-    {
-      'sound': 'ene',
-      'target': 'n',
-      'options': ['n', 'm', 'ñ', 'u'],
-      'instruction': 'Escucha y selecciona una letra',
-    },
-    {
-      'sound': 'u',
-      'target': 'u',
-      'options': ['u', 'n', 'v', 'ü'],
-      'instruction': 'Escucha y selecciona una letra',
-    },
-    {
-      'sound': 've',
-      'target': 'v',
-      'options': ['v', 'b', 'w', 'u'],
-      'instruction': 'Escucha y selecciona una letra',
-    },
   ];
 
   /// Fase de memoria: longitudes de secuencia con dificultad progresiva
@@ -129,11 +88,36 @@ abstract final class ScreeningTaskBank {
 
   /// Alfabeto español completo (secuencias de memoria y teclado).
   static const List<String> spanishAlphabet = [
-    'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
-    'n', 'ñ', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
+    'a',
+    'b',
+    'c',
+    'd',
+    'e',
+    'f',
+    'g',
+    'h',
+    'i',
+    'j',
+    'k',
+    'l',
+    'm',
+    'n',
+    'ñ',
+    'o',
+    'p',
+    'q',
+    'r',
+    's',
+    't',
+    'u',
+    'v',
+    'w',
+    'x',
+    'y',
+    'z',
   ];
 
-  /// Tareas 24-31: dictado (palabra correcta + distractores ortográficos).
+  /// Tareas 16-20: dictado (palabra correcta + distractores ortográficos).
   static final List<Map<String, dynamic>> dictationWords = [
     // Nivel 1-2: Palabras cortas (3-4 letras)
     {
@@ -173,31 +157,9 @@ abstract final class ScreeningTaskBank {
       'instruction': 'Escucha y selecciona una opción',
       'difficulty': 3,
     },
-    {
-      'word': 'perro',
-      'audio': 'perro',
-      'options': ['perro', 'pero', 'pérro', 'prero'],
-      'instruction': 'Escucha y selecciona una opción',
-      'difficulty': 3,
-    },
-    // Nivel 7-8: Palabras complejas (6-8 letras)
-    {
-      'word': 'mariposa',
-      'audio': 'mariposa',
-      'options': ['mariposa', 'maripoça', 'maribosa', 'maríposá'],
-      'instruction': 'Escucha y selecciona una opción',
-      'difficulty': 4,
-    },
-    {
-      'word': 'elefante',
-      'audio': 'elefante',
-      'options': ['elefante', 'elefánte', 'elefanté', 'eléfante'],
-      'instruction': 'Escucha y selecciona una opción',
-      'difficulty': 4,
-    },
   ];
 
-  /// Tareas 32-35: oraciones para juzgar correcta/incorrecta.
+  /// Tareas 21-24: oraciones para juzgar correcta/incorrecta.
   static final List<Map<String, dynamic>> speedSentences = [
     {
       'sentence': 'El perro come rápido en el jardín',
@@ -223,7 +185,7 @@ abstract final class ScreeningTaskBank {
     },
   ];
 
-  /// Tareas 36-41: identificar la letra intrusa.
+  /// Tareas 25-28: identificar la letra intrusa.
   static final List<Map<String, dynamic>> wrongLetterTasks = [
     // Nivel 1-2: Palabras cortas (4-5 letras)
     {
@@ -259,26 +221,9 @@ abstract final class ScreeningTaskBank {
       'instruction': 'Encuentra la letra que no pertenece',
       'difficulty': 2,
     },
-    // Nivel 5-6: Palabras largas (7-9 letras)
-    {
-      'word': 'mazbiposa',
-      'correct': 'mariposa',
-      'wrongLetter': 'z',
-      'wrongIndex': 2,
-      'instruction': 'Encuentra la letra que no pertenece',
-      'difficulty': 3,
-    },
-    {
-      'word': 'elefdante',
-      'correct': 'elefante',
-      'wrongLetter': 'd',
-      'wrongIndex': 4,
-      'instruction': 'Encuentra la letra que no pertenece',
-      'difficulty': 3,
-    },
   ];
 
-  /// Tareas 42-47: completar la palabra con la letra faltante.
+  /// Tareas 29-32: completar la palabra con la letra faltante.
   static final List<Map<String, dynamic>> completeWordTasks = [
     // Nivel 1-2: Palabras cortas
     {
@@ -317,25 +262,6 @@ abstract final class ScreeningTaskBank {
       'options': ['b', 'd', 'p', 'v'],
       'instruction': 'Completa la palabra',
       'difficulty': 2,
-    },
-    // Nivel 5-6: Palabras largas
-    {
-      'incomplete': 'marip_sa',
-      'correct': 'mariposa',
-      'missingLetter': 'o',
-      'missingIndex': 5,
-      'options': ['o', 'a', 'u', 'e'],
-      'instruction': 'Completa la palabra',
-      'difficulty': 3,
-    },
-    {
-      'incomplete': 'elef_nte',
-      'correct': 'elefante',
-      'missingLetter': 'a',
-      'missingIndex': 4,
-      'options': ['a', 'e', 'i', 'o'],
-      'instruction': 'Completa la palabra',
-      'difficulty': 3,
     },
   ];
 }

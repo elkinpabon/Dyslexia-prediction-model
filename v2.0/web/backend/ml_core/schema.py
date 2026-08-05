@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 
 MAX_ROUNDS = 32
-MIN_ROUNDS = 5
+MIN_ROUNDS = 32
 MAX_METRIC_VALUE = 10_000
 AGE_RANGE = (3, 25)
 
@@ -19,11 +19,11 @@ class PayloadValidationError(ValueError):
 
 
 def validate_evaluation_payload(data: Any) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
-    """Valida y normaliza el payload de /activities/rounds/evaluate.
+    """Valida y normaliza el payload de evaluación de 32 rondas.
 
     Returns:
-        (user, rounds): usuario normalizado y lista plana de rondas
-        (todas las actividades concatenadas en orden, maximo MAX_ROUNDS).
+        (user, rounds): usuario normalizado y lista plana de 32 rondas
+        (todas las actividades concatenadas en orden).
 
     Raises:
         PayloadValidationError: con el primer problema encontrado.
@@ -67,7 +67,7 @@ def validate_evaluation_payload(data: Any) -> Tuple[Dict[str, Any], List[Dict[st
 
     if len(rounds) < MIN_ROUNDS:
         raise PayloadValidationError(
-            f"Se requieren al menos {MIN_ROUNDS} rondas para una prediccion "
+            f"Se requieren exactamente {MIN_ROUNDS} rondas para una prediccion "
             f"confiable (recibidas: {len(rounds)})"
         )
 

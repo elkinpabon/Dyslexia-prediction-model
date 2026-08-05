@@ -66,9 +66,8 @@ class ScreeningPhaseConfig {
 
 /// Definición de las 32 mini-tareas agrupadas en 7 fases.
 ///
-/// El total es EXACTAMENTE 32 porque el modelo ML consume como máximo 32
-/// rondas (dataset Dytective): con más tareas, el backend descartaría el
-/// excedente y parte del esfuerzo del niño no contaría para la predicción.
+/// El total es EXACTAMENTE 32 porque ese es el contrato de entrada del modelo
+/// ML: la API rechaza pruebas incompletas o con rondas excedentes.
 /// Las 7 fases se mantienen para cubrir todos los constructos del cribado:
 /// 0-4 visual, 5-9 auditivo, 10-14 memoria, 15-19 dictado,
 /// 20-23 velocidad, 24-27 letra intrusa, 28-31 completar palabra.

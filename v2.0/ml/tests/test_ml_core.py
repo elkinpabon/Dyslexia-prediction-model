@@ -107,7 +107,7 @@ class TestSchema:
     def payload(self, **overrides):
         base = {
             "user": dict(USER),
-            "activities": [{"name": "screening", "rounds": make_rounds(12)}],
+            "activities": [{"name": "screening", "rounds": make_rounds(32)}],
         }
         base.update(overrides)
         return base
@@ -115,7 +115,7 @@ class TestSchema:
     def test_valid_payload_passes(self):
         user, rounds = validate_evaluation_payload(self.payload())
         assert user["gender"] == "Male"
-        assert len(rounds) == 12
+        assert len(rounds) == 32
 
     def test_rejects_missing_user(self):
         with pytest.raises(PayloadValidationError, match="user"):

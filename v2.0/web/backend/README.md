@@ -108,12 +108,12 @@ evaluación definitiva corresponde a profesionales cualificados.
 - edad entre 3 y 25 años;
 - género `Male`, `Female`, `M` o `F`;
 - lista no vacía de actividades;
-- entre 5 y 32 rondas concatenadas;
+- exactamente 32 rondas concatenadas;
 - métricas numéricas no negativas y menores o iguales a 10.000;
 - `accuracy` y `missrate` opcionales, normalizados al rango `[0, 1]`.
 
-Aunque el contrato acepta 5 rondas, la app ejecuta 32. La validación científica
-actual no respalda describir una predicción de 5 rondas como confiable.
+El contrato exige las 32 rondas del cribado. Una prueba incompleta no genera
+una predicción porque la validación disponible no respalda resultados parciales.
 El entrenamiento cubre edades de 7 a 17; entre 3–6 y 18–25 la respuesta se marca
 como fuera del rango entrenado. Edades fuera de 3–25 son rechazadas.
 
@@ -160,8 +160,8 @@ curl -X POST http://localhost:8080/api/admin/login \
 ### Forma abreviada del payload
 
 La aplicación real envía 32 rondas. Este ejemplo omite rondas repetidas para
-mostrar la estructura y no es ejecutable tal como está: el endpoint exige al
-menos 5 rondas.
+mostrar la estructura y no es ejecutable tal como está: el endpoint exige
+exactamente 32 rondas.
 
 ```json
 {

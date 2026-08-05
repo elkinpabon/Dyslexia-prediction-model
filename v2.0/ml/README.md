@@ -164,8 +164,8 @@ aunque el backend acepte técnicamente edades de 3 a 25 y emita una advertencia.
 - `Nativelang` es la feature con mayor importancia y puede actuar como proxy de
   prevalencia, plataforma o selección muestral.
 - La selección de hiperparámetros y la generación OOF no son una CV anidada.
-- La validación de rondas parciales comienza en 8; no respalda afirmar que 5
-  rondas produzcan una alerta confiable.
+- El análisis histórico de rondas parciales comienza en 8 y mostró sensibilidad
+  insuficiente; el contrato desplegado exige exactamente 32 rondas.
 - Falta validación externa y prospectiva de la aplicación.
 
 ## Reentrenamiento

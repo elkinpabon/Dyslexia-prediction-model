@@ -16,18 +16,18 @@ import '../models/screening_task_bank.dart';
 /// construcción del resultado final. La pantalla solo compone widgets y
 /// escucha con [ListenableBuilder].
 ///
-/// El total de 32 tareas es deliberado: es el máximo de rondas que consume
-/// el modelo ML (dataset Dytective), de modo que TODAS las tareas del niño
-/// cuentan para la predicción. La semántica clicks/hits/misses por ronda no
-/// debe cambiar: de ella derivan las features de distribución del backend.
+/// El total de 32 tareas es el contrato exacto que consume el modelo ML. Todas
+/// las tareas del niño cuentan para la predicción. La semántica
+/// clicks/hits/misses por ronda no debe cambiar: de ella derivan las features
+/// de distribución del backend.
 class ScreeningTestController extends ChangeNotifier {
   ScreeningTestController({
     required this.userId,
     required this.childId,
     AudioService? audioService,
     ScreeningProgress? resumeFrom,
-  })  : _audio = audioService ?? AudioService(),
-        _resumeFrom = resumeFrom;
+  }) : _audio = audioService ?? AudioService(),
+       _resumeFrom = resumeFrom;
 
   final String userId;
   final String childId;
@@ -45,7 +45,8 @@ class ScreeningTestController extends ChangeNotifier {
     int activityNumber,
     ScreeningPhaseConfig phase,
     bool isFirstOfType,
-  )? onShowPhaseIntro;
+  )?
+  onShowPhaseIntro;
 
   /// La UI navega a la pantalla de resultados con el payload final.
   void Function(ActivityRoundResult result)? onFinished;
@@ -75,7 +76,6 @@ class ScreeningTestController extends ChangeNotifier {
 
   // ---- Estado de la tarea actual ----
   Map<String, dynamic> _taskState = {};
-  final Random _random = Random();
 
   // Bloqueo de clicks múltiples (dictado y velocidad).
   bool _taskAnswered = false;
@@ -126,12 +126,14 @@ class ScreeningTestController extends ChangeNotifier {
 
     // El inicio de sesión se retrocede para que el cronómetro continúe
     // desde el tiempo acumulado del intento anterior.
-    _sessionStartTime = DateTime.now()
-        .subtract(Duration(seconds: resume?.elapsedSeconds ?? 0));
+    _sessionStartTime = DateTime.now().subtract(
+      Duration(seconds: resume?.elapsedSeconds ?? 0),
+    );
     _taskStartTime = DateTime.now();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      elapsedSeconds.value =
-          DateTime.now().difference(_sessionStartTime!).inSeconds;
+      elapsedSeconds.value = DateTime.now()
+          .difference(_sessionStartTime!)
+          .inSeconds;
     });
     _requestPhaseIntro();
   }
@@ -201,7 +203,7 @@ class ScreeningTestController extends ChangeNotifier {
 
   void _initVisualTask() {
     final bank = ScreeningTaskBank.visualTasks;
-    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex % bank.length]);
+    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex]);
     _generateVisualGrid();
   }
 
@@ -213,6 +215,7 @@ class ScreeningTestController extends ChangeNotifier {
     final gridSize = _taskState['gridSize'] as Map;
     final totalCells = (gridSize['rows'] as int) * (gridSize['cols'] as int);
 
+    final random = Random(202600 + _currentTask);
     final letters = <String>[target];
     final distractorCount = (totalCells * 0.7).toInt();
     for (int i = 0; i < distractorCount && letters.length < totalCells; i++) {
@@ -220,9 +223,9 @@ class ScreeningTestController extends ChangeNotifier {
     }
     final fillerLetters = [distractor, 'o', 'a', 'e'];
     while (letters.length < totalCells) {
-      letters.add(fillerLetters[_random.nextInt(fillerLetters.length)]);
+      letters.add(fillerLetters[random.nextInt(fillerLetters.length)]);
     }
-    letters.shuffle(_random);
+    letters.shuffle(random);
     _taskState['letters'] = letters;
   }
 
@@ -237,12 +240,12 @@ class ScreeningTestController extends ChangeNotifier {
   void _initAuditoryTask() {
     // Copia del task para que el shuffle no modifique el banco original.
     final bank = ScreeningTaskBank.auditoryTasks;
-    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex % bank.length]);
+    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex]);
     _taskState['played'] = false;
 
     // Shuffle determinista con seed basada en la tarea (como el original).
     final options = List<String>.from(_taskState['options'] as List);
-    options.shuffle(Random(_currentTask));
+    options.shuffle(Random(202600 + _currentTask));
     _taskState['options'] = options;
   }
 
@@ -267,7 +270,7 @@ class ScreeningTestController extends ChangeNotifier {
     final length = lengths[taskIndex % lengths.length];
 
     final allLetters = List<String>.from(ScreeningTaskBank.spanishAlphabet);
-    allLetters.shuffle(_random);
+    allLetters.shuffle(Random(202600 + _currentTask));
     final sequence = allLetters.take(length).toList();
 
     _taskState = {
@@ -344,7 +347,7 @@ class ScreeningTestController extends ChangeNotifier {
 
   void _initDictationTask() {
     final bank = ScreeningTaskBank.dictationWords;
-    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex % bank.length]);
+    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex]);
     _taskState['played'] = false;
   }
 
@@ -365,7 +368,7 @@ class ScreeningTestController extends ChangeNotifier {
 
   void _initSpeedTask() {
     final bank = ScreeningTaskBank.speedSentences;
-    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex % bank.length]);
+    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex]);
   }
 
   Future<void> handleSpeedAnswer(bool userSaysCorrect) async {
@@ -381,7 +384,7 @@ class ScreeningTestController extends ChangeNotifier {
 
   void _initWrongLetterTask() {
     final bank = ScreeningTaskBank.wrongLetterTasks;
-    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex % bank.length]);
+    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex]);
   }
 
   Future<void> handleWrongLetterTap(int index) async {
@@ -394,7 +397,7 @@ class ScreeningTestController extends ChangeNotifier {
 
   void _initCompleteWordTask() {
     final bank = ScreeningTaskBank.completeWordTasks;
-    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex % bank.length]);
+    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex]);
   }
 
   Future<void> handleCompleteWordTap(String letter) async {
@@ -489,7 +492,7 @@ class ScreeningTestController extends ChangeNotifier {
     final avgReactionMs = _reactionTimes.isEmpty
         ? null
         : (_reactionTimes.reduce((a, b) => a + b) / _reactionTimes.length)
-            .round();
+              .round();
 
     _completedRounds.add(
       RoundData.calculate(

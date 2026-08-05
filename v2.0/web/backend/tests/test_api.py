@@ -46,7 +46,7 @@ def admin_headers(client):
     return {**HEADERS, "Authorization": f"Bearer {token}"}
 
 
-def valid_payload(n_rounds=12):
+def valid_payload(n_rounds=32):
     return {
         "userId": "test_user",
         "childId": "test_child",
@@ -209,7 +209,7 @@ class TestEvaluate:
         data = response.get_json()["data"]
         assert "probability" in data
         assert "risk_level" in data
-        assert data["trace"]["rounds_used"] == 12
+        assert data["trace"]["rounds_used"] == 32
 
     def test_evaluacion_persiste_resultado(self, client):
         client.post(
