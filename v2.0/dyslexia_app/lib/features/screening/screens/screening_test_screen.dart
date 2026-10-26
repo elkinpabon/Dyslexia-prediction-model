@@ -66,14 +66,15 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
     }
     if (!mounted) return;
 
-    final controller = ScreeningTestController(
-      userId: widget.userId,
-      childId: widget.childId,
-      resumeFrom: resume,
-    )
-      ..onShowPhaseIntro = _showPhaseIntro
-      ..onFinished = _goToResults
-      ..onProgressChanged = _progressService.save;
+    final controller =
+        ScreeningTestController(
+            userId: widget.userId,
+            childId: widget.childId,
+            resumeFrom: resume,
+          )
+          ..onShowPhaseIntro = _showPhaseIntro
+          ..onFinished = _goToResults
+          ..onProgressChanged = _progressService.save;
 
     setState(() => _controller = controller);
     controller.start();
@@ -127,10 +128,12 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
       ScreeningPhase.memory => MemoryPhaseView(controller: controller),
       ScreeningPhase.dictation => DictationPhaseView(controller: controller),
       ScreeningPhase.speed => SpeedPhaseView(controller: controller),
-      ScreeningPhase.wrongLetter =>
-        WrongLetterPhaseView(controller: controller),
-      ScreeningPhase.completeWord =>
-        CompleteWordPhaseView(controller: controller),
+      ScreeningPhase.wrongLetter => WrongLetterPhaseView(
+        controller: controller,
+      ),
+      ScreeningPhase.completeWord => CompleteWordPhaseView(
+        controller: controller,
+      ),
     };
   }
 
@@ -183,15 +186,15 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
                           switchOutCurve: AppMotion.standard,
                           transitionBuilder: (child, animation) =>
                               FadeTransition(
-                            opacity: animation,
-                            child: SlideTransition(
-                              position: Tween<Offset>(
-                                begin: const Offset(0, 0.06),
-                                end: Offset.zero,
-                              ).animate(animation),
-                              child: child,
-                            ),
-                          ),
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: Tween<Offset>(
+                                    begin: const Offset(0, 0.06),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              ),
                           child: !showTask
                               ? const SizedBox.expand(
                                   key: ValueKey('modal-active'),
@@ -209,12 +212,12 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
                       ),
                     ],
                   ),
-                  // Flash de acierto/error (no bloquea la interacción).
+                  // Confirma el registro sin calificar la respuesta del niño.
                   if (showTask)
                     Positioned.fill(
                       child: AnswerFeedbackOverlay(
                         show: controller.showFeedback,
-                        correct: controller.lastAnswerCorrect,
+                        neutral: true,
                       ),
                     ),
                 ],

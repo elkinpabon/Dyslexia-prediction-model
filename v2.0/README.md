@@ -117,6 +117,10 @@ clínico de la aplicación móvil. Véase [ml/README.md](ml/README.md).
 
 ### 1. Backend
 
+En Windows también puedes usar `iniciar_servicios.bat` desde la raíz del
+repositorio. Instala las dependencias necesarias en un entorno virtual y levanta
+el backend y el panel, en ese orden. No inicia el emulador ni la app móvil.
+
 ```powershell
 Set-Location web\backend
 python -m pip install -r requirements.txt
@@ -125,9 +129,16 @@ python run.py
 
 La API queda en `http://localhost:8080`.
 
+El arranque local usa Waitress para entregar el audio completo a Android.
+Para la voz de instrucciones, copia `.env.example` a `.env.local` y configura
+tu propia `ELEVENLABS_API_KEY`. Se usa Katherine en español latinoamericano,
+con un modelo de lectura estable y salida WAV sin compresión. La voz requiere
+internet, saldo y un plan compatible de ElevenLabs; el panel y la inferencia ML
+no necesitan esa credencial. Ver [configuración de voz](web/backend/SPEECH.md).
+
 ### 2. Panel administrativo
 
-Requiere Node.js 16 o posterior.
+Se recomienda Node.js 22.
 
 ```powershell
 Set-Location web\frontend
@@ -151,6 +162,12 @@ Set-Location dyslexia_app
 flutter pub get
 flutter run --dart-define=API_URL=http://<IP-LAN>:8080/api --dart-define=API_KEY=dyslexia-dev-key
 ```
+
+En el emulador Android estándar basta `flutter run`: la URL predeterminada es
+`http://10.0.2.2:8080/api`. En un dispositivo físico usa la IP LAN indicada arriba.
+
+Los juegos muestran su explicación y esperan a que el niño pulse **A jugar**.
+El cribado confirma las respuestas con una señal neutra, sin acierto/error visual.
 
 ## Configuración
 

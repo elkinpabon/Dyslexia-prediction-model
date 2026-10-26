@@ -15,6 +15,15 @@ aplicación móvil Flutter y panel de administración web.
 
 ## Empezar
 
+En Windows, con Python 3.10–3.13 y Node.js 22 instalados, ejecuta
+[`iniciar_servicios.bat`](iniciar_servicios.bat). Prepara un entorno virtual,
+inicia el backend, comprueba que el modelo esté cargado e inicia el panel web.
+La app móvil se ejecuta por separado con Flutter.
+
+Para habilitar la voz, copia `v2.0/.env.example` como `v2.0/.env.local` y
+configura **tu propia** credencial de ElevenLabs. No se incluyen claves privadas.
+Consulta [la guía de voz](v2.0/web/backend/SPEECH.md) para requisitos y pruebas.
+
 Toda la documentación de la versión actual vive en
 [`v2.0/README.md`](v2.0/README.md), con guías específicas por componente:
 

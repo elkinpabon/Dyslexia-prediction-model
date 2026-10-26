@@ -9,6 +9,7 @@ import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/activity_shell.dart';
+import '../shared/game_instructions_dialog.dart';
 import 'logic/speed_rounds_logic.dart';
 import 'widgets/round_result_card.dart';
 import 'widgets/sentence_board.dart';
@@ -35,7 +36,6 @@ class SpeedRoundsActivityScreen extends StatefulWidget {
 
 class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
   // ---- Tiempos del flujo de juego ----
-  static const Duration _introDelay = Duration(milliseconds: 500);
   static const Duration _roundInstructionDelay = Duration(milliseconds: 300);
   static const Duration _advanceAfterSubmitDelay = Duration(milliseconds: 800);
   static const Duration _finalRoundDelay = Duration(milliseconds: 1500);
@@ -76,23 +76,25 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
   }
 
   Future<void> _initActivityAsync() async {
+    final start = await GameInstructionsDialog.show(
+      context,
+      title: 'Errores Ortográficos',
+      icon: Icons.spellcheck_rounded,
+      accent: _accent,
+      instructions:
+          'Lee cada frase y toca las palabras que creas que están mal escritas. '
+          'Cuando termines de elegir, envía tu respuesta. Jugarás 10 rondas. '
+          'Cuando estés listo, pulsa A jugar.',
+      audio: _audio,
+    );
+    if (!mounted) return;
+    if (!start) {
+      Navigator.pop(context);
+      return;
+    }
     _activityStartTime = DateTime.now();
-
-    // Esperar a que termine la explicación ANTES de iniciar.
-    await Future.delayed(_introDelay);
-    if (mounted) {
-      await _audio.speak(
-        'Actividad de detección de errores ortográficos. Lee cuidadosamente cada frase. '
-        'Algunas palabras están mal escritas. Debes tocar todas las palabras incorrectas que encuentres. '
-        'Completarás 10 rondas. ¿Estás listo? Comenzamos.',
-      );
-    }
-
-    // AHORA comienza la actividad.
-    if (mounted) {
-      _startGlobalTimer();
-      _startRound();
-    }
+    _startGlobalTimer();
+    _startRound();
   }
 
   void _startGlobalTimer() {
@@ -139,7 +141,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
     _evaluateRound();
   }
 
-  void _evaluateRound() {
+  Future<void> _evaluateRound() async {
     final sentence = _sentence!;
     final evaluation = SpeedRoundsLogic.evaluate(
       tappedIndices: _tappedIndices,
@@ -155,7 +157,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
     );
     _completedRounds.add(roundData);
 
-    _audio.speak(
+    await _audio.speak(
       evaluation.isSuccess
           ? 'Excelente. Ronda $_currentRound completada.'
           : 'Intenta revisar con más atención.',
@@ -163,6 +165,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
       pitch: evaluation.isSuccess ? 1.3 : 0.9,
     );
 
+    if (!mounted) return;
     if (_currentRound < _totalRounds) {
       Future.delayed(_advanceAfterSubmitDelay, () {
         if (mounted) {
@@ -178,6 +181,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
   }
 
   void _skipRound() {
+    if (_hasSubmitted) return;
     final roundData = RoundData.calculate(
       roundNumber: _currentRound,
       clicks: 0,

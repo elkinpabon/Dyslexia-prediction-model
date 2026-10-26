@@ -34,9 +34,9 @@ dependencies:
   # HTTP y networking
   http: ^1.1.0
 
-  # Síntesis de voz (el TTS es parte esencial del instrumento; la app NO
+  # Voz Eva desde el backend (el audio es parte esencial del instrumento; la app NO
   # captura audio del niño: sin micrófono ni reconocimiento de voz)
-  flutter_tts: ^4.2.0
+  audioplayers: ^6.5.1
 
   # Estado y gestión
   provider: ^6.1.1
@@ -64,6 +64,8 @@ dependencies:
   google_fonts: ^6.1.0
 
 dev_dependencies:
+  integration_test:
+    sdk: flutter
   flutter_test:
     sdk: flutter
 

@@ -4,9 +4,9 @@ Aplicación React para consultar tutores, niños, alertas y estadísticas del
 sistema. El panel muestra resultados orientativos; no presenta ni administra
 diagnósticos clínicos.
 
-La interfaz actual conserva textos como “Sin Riesgo”, “Con Riesgo” y
-“Predicción de Dislexia”. Deben leerse como etiquetas históricas del prototipo,
-no como conclusiones clínicas; su actualización terminológica está pendiente.
+La interfaz usa “Con alerta” y “Sin alerta” para distinguir resultados orientativos.
+Dispone de navegación adaptable, tema compartido, filtros, búsqueda, ordenación,
+paginación local y estados de carga, vacío y error con reintento.
 
 ## Stack
 
@@ -80,16 +80,15 @@ la pestaña porque se usa `sessionStorage`.
 
 ## Configuración
 
-Requiere Node.js 16 o posterior.
+Se recomienda Node.js 22.
 
 ```env
 REACT_APP_API_URL=http://localhost:8080
 REACT_APP_API_KEY=dyslexia-dev-key
 ```
 
-`REACT_APP_API_URL` debe ser el origen sin `/api`. Si no se define, el código
-actual usa `http://localhost:5000`, que no coincide con el puerto 8080 del
-backend; por eso debe configurarse explícitamente.
+`REACT_APP_API_URL` debe ser el origen sin `/api`. El valor predeterminado es
+`http://localhost:8080`. Puedes copiar `.env.example` a `.env.local`.
 
 Las variables `REACT_APP_*` se incorporan al bundle durante la compilación y
 son visibles en el navegador. La API key no debe tratarse como un secreto de
@@ -123,13 +122,11 @@ una configuración de hosting; el hosting debe soportar fallback SPA hacia
 - Los KPIs del dashboard son globales, pero las gráficas se calculan con el
   listado de resultados recibido.
 - Los endpoints generales devuelven 200 registros por defecto.
-- El frontend no implementa paginación, por lo que tablas y gráficas pueden ser
-  parciales cuando el backend contiene más registros.
+- La paginación es local sobre los registros recibidos. Las tablas y gráficas
+  pueden ser parciales cuando el backend contiene más registros que el límite.
 - La vista de usuarios cruza tutores y niños en memoria.
 - La vista de resultados filtra localmente y muestra el JSON de detalles.
-- El diálogo de usuarios colorea probabilidades con cortes locales de 30 % y
-  70 %, distintos de las bandas del bundle. Para interpretar el resultado debe
-  prevalecer el `risk_level` devuelto por el backend.
+- Los niveles y colores de riesgo se basan en el `risk_level` del backend.
 
 ## Pruebas
 
@@ -137,6 +134,6 @@ una configuración de hosting; el hosting debe soportar fallback SPA hacia
 npm test -- --watchAll=false
 ```
 
-El script existe, pero actualmente no hay archivos de prueba propios. Esta es
-una cobertura pendiente para autenticación, filtros, estados de error y
-paginación.
+Las pruebas de `src/components/Panel.test.js` cubren autenticación, filtros,
+ordenación, paginación, historial y recuperación de errores. El sistema visual
+se documenta en `DESIGN_SYSTEM.md` y se configura en `src/theme.js`.

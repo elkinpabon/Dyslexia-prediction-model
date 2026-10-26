@@ -36,6 +36,8 @@ def create_app(config_class=None):
     # Registrar blueprints
     from app.routes import api_bp
     app.register_blueprint(api_bp)
+    from app.routes.speech import init_speech
+    init_speech(app)
 
     # ---- Autenticación por API key ----
     # Todos los endpoints /api/* (salvo /api/health y preflights CORS)

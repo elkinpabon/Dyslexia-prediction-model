@@ -19,12 +19,18 @@ config = DevelopmentConfig if env == 'development' else ProductionConfig
 app = create_app(config)
 
 if __name__ == '__main__':
+    from waitress import serve
+
+    # Waitress mantiene la transferencia HTTP completa en Windows/Android.
+    # El servidor de desarrollo cerraba algunas respuestas MP3 antes de que
+    # Dart recibiera todos los bytes de Content-Length.
+    app.debug = False
     # Cloud Run requiere puerto 8080
     port = int(os.getenv('PORT', 8080))
 
     print(f"""
 ==============================================================
-  DYSLEXIA DETECTION - ML BACKEND (Flask API Server)
+  DYSLEXIA DETECTION - ML BACKEND (Flask + Waitress)
 ==============================================================
 Ambiente: {env}
 Debug: {app.debug}
@@ -39,9 +45,9 @@ Endpoints principales:
 Acceder a: http://localhost:{port}
 """)
 
-    app.run(
+    serve(
+        app,
         host='0.0.0.0',
         port=port,
-        debug=app.debug,
-        use_reloader=env == 'development',
+        threads=8,
     )

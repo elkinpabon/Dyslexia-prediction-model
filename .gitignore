@@ -49,3 +49,24 @@ v2.0/web/frontend/build/
 v2.0/dyslexia_app/android/key.properties
 *.jks
 *.keystore
+
+# ---- Credenciales y configuración privada ----
+.env
+.env.*
+!.env.example
+!.env.*.example
+auth.json
+
+# ---- Herramientas y habilidades locales de los asistentes ----
+.opencode/
+.claude/
+.codex/
+.agents/
+.superpowers/
+superpowers/
+
+# ---- Cachés y artefactos locales ----
+.runtime/
+.ruff_cache/
+.cache/
+*.tmp

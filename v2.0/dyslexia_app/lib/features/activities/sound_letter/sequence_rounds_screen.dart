@@ -9,6 +9,7 @@ import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/activity_shell.dart';
+import '../shared/game_instructions_dialog.dart';
 import 'logic/sequence_rounds_logic.dart';
 import 'widgets/listen_panel.dart';
 import 'widgets/selection_result_banner.dart';
@@ -36,9 +37,7 @@ class SequenceRoundsActivityScreen extends StatefulWidget {
 class _SequenceRoundsActivityScreenState
     extends State<SequenceRoundsActivityScreen> {
   // ---- Tiempos del flujo de juego ----
-  static const Duration _introDelay = Duration(milliseconds: 500);
   static const Duration _roundInstructionDelay = Duration(milliseconds: 500);
-  static const Duration _phonemeDelay = Duration(milliseconds: 2800);
   static const Duration _nextRoundDelay = Duration(milliseconds: 2500);
 
   static const Color _accent = AppColors.activitySoundLetter;
@@ -82,23 +81,25 @@ class _SequenceRoundsActivityScreenState
   }
 
   Future<void> _initActivityAsync() async {
+    final start = await GameInstructionsDialog.show(
+      context,
+      title: 'Sonido-Letra',
+      icon: Icons.hearing_rounded,
+      accent: _accent,
+      instructions:
+          'Escucha el sonido y toca la letra que le corresponde entre las opciones. '
+          'Puedes volver a escuchar el sonido cuando lo necesites. Jugarás 10 rondas. '
+          'Cuando estés listo, pulsa A jugar.',
+      audio: _audio,
+    );
+    if (!mounted) return;
+    if (!start) {
+      Navigator.pop(context);
+      return;
+    }
     _activityStartTime = DateTime.now();
-
-    // Esperar a que termine la explicación ANTES de iniciar.
-    await Future.delayed(_introDelay);
-    if (mounted) {
-      await _audio.speak(
-        'Actividad de correspondencia sonido-letra. Escucha con atención. '
-        'Oirás un sonido, y deberás seleccionar la letra correcta entre varias opciones muy parecidas. '
-        'Completarás 10 rondas. ¡Presta mucha atención! Comenzamos.',
-      );
-    }
-
-    // AHORA comienza la actividad.
-    if (mounted) {
-      _startGlobalTimer();
-      _startRound();
-    }
+    _startGlobalTimer();
+    _startRound();
   }
 
   void _startGlobalTimer() {
@@ -121,17 +122,16 @@ class _SequenceRoundsActivityScreenState
     });
 
     // Instrucción y luego el fonema.
-    Future.delayed(_roundInstructionDelay, () {
-      if (mounted) {
-        _audio.speak(
+    final round = _currentRound;
+    Future.delayed(_roundInstructionDelay, () async {
+      if (mounted && round == _currentRound && _selectedLetter == null) {
+        await _audio.speak(
           'Ronda $_currentRound de $_totalRounds. Escucha el sonido, y selecciona la letra correcta.',
         );
 
-        Future.delayed(_phonemeDelay, () {
-          if (mounted) {
-            _playPhonemeSound(config.audio);
-          }
-        });
+        if (mounted && round == _currentRound && _selectedLetter == null) {
+          _playPhonemeSound(config.audio);
+        }
       }
     });
   }
@@ -162,7 +162,7 @@ class _SequenceRoundsActivityScreenState
     _evaluateRound();
   }
 
-  void _evaluateRound() {
+  Future<void> _evaluateRound() async {
     final isCorrect = _selectedLetter == _targetLetter;
 
     final roundData = RoundData.calculate(
@@ -174,20 +174,21 @@ class _SequenceRoundsActivityScreenState
     _completedRounds.add(roundData);
 
     if (isCorrect) {
-      _audio.speak(
+      await _audio.speak(
         '¡Correcto! Es la letra $_targetLetter',
         rate: 0.5,
         pitch: 1.2,
       );
     } else {
-      _audio.speak(
+      await _audio.speak(
         'Incorrecto. Era la letra $_targetLetter',
         rate: 0.5,
         pitch: 0.8,
       );
     }
 
-    // Avanzar a la siguiente ronda.
+    if (!mounted) return;
+    // Avanzar solo cuando terminó la locución.
     Future.delayed(_nextRoundDelay, () {
       if (!mounted) return;
       if (_currentRound < _totalRounds) {

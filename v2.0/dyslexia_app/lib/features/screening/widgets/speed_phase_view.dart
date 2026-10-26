@@ -39,9 +39,9 @@ class SpeedPhaseView extends StatelessWidget {
             child: Text(
               sentence,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    height: 1.8,
-                  ),
+                fontWeight: FontWeight.w600,
+                height: 1.8,
+              ),
               textAlign: TextAlign.center,
             ),
           ),
@@ -51,16 +51,16 @@ class SpeedPhaseView extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             _JudgementButton(
-              label: 'CORRECTA',
-              icon: Icons.check_circle_rounded,
-              color: AppColors.success,
+              label: 'SIN ERROR',
+              icon: Icons.text_fields_rounded,
+              color: phase.accent,
               onTap: () => controller.handleSpeedAnswer(true),
             ),
             const SizedBox(width: AppSpacing.xxxl),
             _JudgementButton(
-              label: 'INCORRECTA',
-              icon: Icons.cancel_rounded,
-              color: AppColors.error,
+              label: 'CON ERROR',
+              icon: Icons.text_fields_rounded,
+              color: phase.accent,
               onTap: () => controller.handleSpeedAnswer(false),
             ),
           ],
@@ -112,10 +112,10 @@ class _JudgementButton extends StatelessWidget {
             Text(
               label,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
-                  ),
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1,
+              ),
             ),
           ],
         ),

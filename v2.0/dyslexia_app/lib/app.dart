@@ -14,6 +14,9 @@ import 'features/home/screens/home_screen.dart';
 import 'features/profile/screens/child_profile_screen.dart';
 import 'features/profile/screens/parent_profile_screen.dart';
 import 'features/settings/screens/about_screen.dart';
+import 'shared/widgets/speech_error_listener.dart';
+
+final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 /// Raíz de la aplicación: providers de servicios + MaterialApp.
 ///
@@ -33,6 +36,7 @@ class DyslexiaApp extends StatelessWidget {
         Provider<DatabaseService>(create: (_) => DatabaseService()),
       ],
       child: MaterialApp(
+        scaffoldMessengerKey: _messengerKey,
         title: 'DyslexiaApp',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
@@ -50,7 +54,7 @@ class DyslexiaApp extends StatelessWidget {
                 maxScaleFactor: 1.3,
               ),
             ),
-            child: child!,
+            child: SpeechErrorListener(messengerKey: _messengerKey, child: child!),
           );
         },
         home: _initialScreen(),

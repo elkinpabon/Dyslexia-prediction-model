@@ -1,0 +1,174 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../data/services/audio/audio_service.dart';
+import '../../../shared/widgets/widgets.dart';
+
+/// Explicación visible y hablada. La actividad espera la decisión del niño.
+class GameInstructionsDialog extends StatefulWidget {
+  final String title;
+  final String instructions;
+  final IconData icon;
+  final Color accent;
+  final AudioService audio;
+
+  const GameInstructionsDialog({
+    super.key,
+    required this.title,
+    required this.instructions,
+    required this.icon,
+    required this.accent,
+    required this.audio,
+  });
+
+  static Future<bool> show(
+    BuildContext context, {
+    required String title,
+    required String instructions,
+    required IconData icon,
+    required Color accent,
+    AudioService? audio,
+  }) async {
+    // Las actividades llaman desde initState: esperar el primer frame.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!context.mounted) return false;
+    return await showAppDialog<bool>(
+          context: context,
+          dismissible: false,
+          builder: (_) => GameInstructionsDialog(
+            title: title,
+            instructions: instructions,
+            icon: icon,
+            accent: accent,
+            audio: audio ?? AudioService(),
+          ),
+        ) ??
+        false;
+  }
+
+  @override
+  State<GameInstructionsDialog> createState() => _GameInstructionsDialogState();
+}
+
+class _GameInstructionsDialogState extends State<GameInstructionsDialog> {
+  bool _starting = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.audio.speak(widget.instructions);
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.audio.stopSpeaking();
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    if (_starting) return;
+    setState(() => _starting = true);
+    await widget.audio.stopSpeaking();
+    if (mounted) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Dialog(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.xxl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Antes de jugar',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: widget.accent,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Volver al menú',
+                    onPressed: () => Navigator.pop(context, false),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: widget.accent.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(widget.icon, color: widget.accent, size: 38),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                widget.title,
+                style: theme.textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  color: context.colors.surfaceAlt,
+                  borderRadius: AppRadius.mdAll,
+                ),
+                child: Text(
+                  widget.instructions,
+                  style: theme.textTheme.bodyLarge?.copyWith(height: 1.65),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final listen = AppButton.outline(
+                    label: 'Escuchar',
+                    icon: Icons.volume_up_rounded,
+                    color: widget.accent,
+                    expanded: true,
+                    onPressed: () => widget.audio.speak(widget.instructions),
+                  );
+                  final start = AppButton(
+                    label: 'A jugar',
+                    icon: Icons.play_arrow_rounded,
+                    color: widget.accent,
+                    expanded: true,
+                    onPressed: _starting ? null : _start,
+                  );
+                  if (constraints.maxWidth < 420) {
+                    return Column(
+                      children: [
+                        listen,
+                        const SizedBox(height: AppSpacing.md),
+                        start,
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: listen),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(child: start),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

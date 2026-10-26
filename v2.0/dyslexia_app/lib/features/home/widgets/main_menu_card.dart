@@ -50,7 +50,40 @@ class MainMenuCard extends StatelessWidget {
             ),
             child: Icon(icon, size: 36, color: Colors.white),
           ),
-          const Spacer(),
+          Expanded(
+            child: ExcludeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final size = constraints.biggest.shortestSide
+                        .clamp(0.0, 260.0)
+                        .toDouble();
+
+                    return Center(
+                      child: Container(
+                        width: size,
+                        height: size,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.08),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            width: 2,
+                          ),
+                        ),
+                        child: Icon(
+                          icon,
+                          size: size * 0.62,
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
           Text(
             title,
             style: theme.textTheme.headlineSmall?.copyWith(

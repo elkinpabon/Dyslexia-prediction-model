@@ -1,278 +1,74 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Box,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-  Chip,
-  CircularProgress,
-  TextField,
-  MenuItem,
-  Grid,
-  IconButton,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-} from '@mui/material';
-import { Visibility as VisibilityIcon } from '@mui/icons-material';
+import { Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, Chip, TextField, MenuItem, Grid, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, Button, Stack, InputAdornment, TablePagination, TableSortLabel, Tooltip, LinearProgress, Accordion, AccordionSummary, AccordionDetails } from '@mui/material';
+import VisibilityRounded from '@mui/icons-material/VisibilityRounded';
+import SearchRounded from '@mui/icons-material/SearchRounded';
+import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
+import FilterAltOutlined from '@mui/icons-material/FilterAltOutlined';
 import { apiService } from '../services/api';
+import { EmptyState, LoadError, LoadingState, PageHeader, RiskChip, formatPercent, formatDate, formatDuration } from './PanelUI';
 
-const Results = () => {
+export default function Results() {
   const [results, setResults] = useState([]);
-  const [filteredResults, setFilteredResults] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
   const [filterResult, setFilterResult] = useState('all');
   const [filterRisk, setFilterRisk] = useState('all');
-  const [selectedResult, setSelectedResult] = useState(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [sort, setSort] = useState({ field: 'timestamp', direction: 'desc' });
 
-  useEffect(() => {
-    loadResults();
-  }, []);
-
-  useEffect(() => {
-    applyFilters();
-  }, [results, filterResult, filterRisk]);
-
-  const loadResults = async () => {
-    try {
-      setLoading(true);
-      const response = await apiService.getAllResults();
-      setResults(response.data || []);
-    } catch (error) {
-      console.error('Error cargando resultados:', error);
-    } finally {
-      setLoading(false);
-    }
+  const loadData = async () => {
+    setLoading(true); setError('');
+    try { const response = await apiService.getAllResults(); setResults(response.data || []); setPage(0); }
+    catch (_) { setError('No se pudieron cargar las evaluaciones. Comprueba la conexión y vuelve a intentarlo.'); }
+    finally { setLoading(false); }
   };
+  useEffect(() => { loadData(); }, []);
 
-  const applyFilters = () => {
-    let filtered = [...results];
+  const filtered = results.filter(r => {
+    const query = search.trim().toLocaleLowerCase('es');
+    return [r.userName, r.user_id, r.activity_name, r.child_id].some(value => String(value || '').toLocaleLowerCase('es').includes(query)) && (filterResult === 'all' || r.result === filterResult) && (filterRisk === 'all' || r.risk_level === filterRisk);
+  }).sort((a, b) => {
+    const left = sort.field === 'timestamp' ? new Date(a.timestamp).getTime() || 0 : Number(a.probability) || 0;
+    const right = sort.field === 'timestamp' ? new Date(b.timestamp).getTime() || 0 : Number(b.probability) || 0;
+    return (left - right) * (sort.direction === 'asc' ? 1 : -1);
+  });
+  const changeSort = field => { setSort({ field, direction: sort.field === field && sort.direction === 'desc' ? 'asc' : 'desc' }); setPage(0); };
+  const reset = () => { setSearch(''); setFilterRisk('all'); setFilterResult('all'); setPage(0); };
+  const resultLabel = r => r === 'SÍ' ? 'Con alerta' : r === 'NO' ? 'Sin alerta' : r || 'No disponible';
 
-    if (filterResult !== 'all') {
-      filtered = filtered.filter(r => r.result === filterResult);
-    }
-
-    if (filterRisk !== 'all') {
-      // risk_level viene del backend (bandas calibradas del modelo).
-      filtered = filtered.filter(r => r.risk_level === filterRisk);
-    }
-
-    setFilteredResults(filtered);
-  };
-
-  // El nivel de riesgo lo calcula el backend con las bandas calibradas del
-  // modelo (model card); aquí solo se colorea.
-  const RISK_COLORS = { Bajo: 'success', Medio: 'warning', Alto: 'error' };
-  const getRiskColor = (riskLevel) => RISK_COLORS[riskLevel] || 'default';
-
-  const handleViewDetails = (result) => {
-    setSelectedResult(result);
-    setDialogOpen(true);
-  };
-
-  const handleCloseDialog = () => {
-    setDialogOpen(false);
-    setSelectedResult(null);
-  };
-
-  if (loading) {
-    return (
-      <Box display="flex" justifyContent="center" alignItems="center" minHeight="400px">
-        <CircularProgress />
-      </Box>
-    );
-  }
-
-  return (
-    <Box>
-      <Typography variant="h4" gutterBottom sx={{ mb: 3 }}>
-        Resultados de Pruebas de Cribado
-      </Typography>
-
-      {/* Filtros */}
-      <Paper sx={{ p: 2, mb: 3 }}>
-        <Grid container spacing={2}>
-          <Grid item xs={12} sm={6} md={3}>
-            <TextField
-              select
-              fullWidth
-              label="Filtrar por Resultado"
-              value={filterResult}
-              onChange={(e) => setFilterResult(e.target.value)}
-            >
-              <MenuItem value="all">Todos</MenuItem>
-              <MenuItem value="SÍ">Con Riesgo (SÍ)</MenuItem>
-              <MenuItem value="NO">Sin Riesgo (NO)</MenuItem>
-            </TextField>
-          </Grid>
-          <Grid item xs={12} sm={6} md={3}>
-            <TextField
-              select
-              fullWidth
-              label="Filtrar por Nivel de Riesgo"
-              value={filterRisk}
-              onChange={(e) => setFilterRisk(e.target.value)}
-            >
-              <MenuItem value="all">Todos</MenuItem>
-              <MenuItem value="Bajo">Bajo</MenuItem>
-              <MenuItem value="Medio">Medio</MenuItem>
-              <MenuItem value="Alto">Alto</MenuItem>
-            </TextField>
-          </Grid>
-          <Grid item xs={12} sm={6} md={3}>
-            <Box display="flex" alignItems="center" height="100%">
-              <Typography variant="body2" color="textSecondary">
-                Total: {filteredResults.length} pruebas
-              </Typography>
-            </Box>
-          </Grid>
-        </Grid>
-      </Paper>
-
-      {/* Tabla de resultados */}
-      <TableContainer component={Paper}>
-        <Table>
-          <TableHead>
-            <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
-              <TableCell><strong>Usuario</strong></TableCell>
-              <TableCell><strong>Actividad</strong></TableCell>
-              <TableCell><strong>Fecha</strong></TableCell>
-              <TableCell><strong>Resultado</strong></TableCell>
-              <TableCell><strong>Probabilidad</strong></TableCell>
-              <TableCell><strong>Nivel Riesgo</strong></TableCell>
-              <TableCell><strong>Duración</strong></TableCell>
-              <TableCell align="center"><strong>Acciones</strong></TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filteredResults.map((result, index) => (
-              <TableRow key={index} hover>
-                <TableCell>{result.userName || result.user_id}</TableCell>
-                <TableCell>{result.activity_name}</TableCell>
-                <TableCell>
-                  {new Date(result.timestamp).toLocaleDateString('es-ES', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  })}
-                </TableCell>
-                <TableCell>
-                  <Chip
-                    label={result.result}
-                    size="small"
-                    color={result.result === 'SÍ' ? 'error' : 'success'}
-                  />
-                </TableCell>
-                <TableCell>
-                  <strong>{result.probability.toFixed(1)}%</strong>
-                </TableCell>
-                <TableCell>
-                  <Chip
-                    label={result.risk_level || 'N/A'}
-                    size="small"
-                    color={getRiskColor(result.risk_level)}
-                  />
-                </TableCell>
-                <TableCell>
-                  {result.duration_seconds ? `${Math.floor(result.duration_seconds / 60)}m` : 'N/A'}
-                </TableCell>
-                <TableCell align="center">
-                  <IconButton
-                    color="primary"
-                    onClick={() => handleViewDetails(result)}
-                    title="Ver detalles"
-                  >
-                    <VisibilityIcon />
-                  </IconButton>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-
-      {/* Dialog de detalles */}
-      <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="md" fullWidth>
-        <DialogTitle>
-          Detalles de la Prueba
-        </DialogTitle>
-        <DialogContent>
-          {selectedResult && (
-            <Box>
-              <Grid container spacing={2}>
-                <Grid item xs={6}>
-                  <Typography variant="body2" color="textSecondary">Usuario:</Typography>
-                  <Typography variant="body1">{selectedResult.userName || selectedResult.user_id}</Typography>
-                </Grid>
-                <Grid item xs={6}>
-                  <Typography variant="body2" color="textSecondary">Actividad:</Typography>
-                  <Typography variant="body1">{selectedResult.activity_name}</Typography>
-                </Grid>
-                <Grid item xs={6}>
-                  <Typography variant="body2" color="textSecondary">Fecha:</Typography>
-                  <Typography variant="body1">
-                    {new Date(selectedResult.timestamp).toLocaleString('es-ES')}
-                  </Typography>
-                </Grid>
-                <Grid item xs={6}>
-                  <Typography variant="body2" color="textSecondary">Resultado:</Typography>
-                  <Chip
-                    label={selectedResult.result}
-                    color={selectedResult.result === 'SÍ' ? 'error' : 'success'}
-                  />
-                </Grid>
-                <Grid item xs={6}>
-                  <Typography variant="body2" color="textSecondary">Probabilidad:</Typography>
-                  <Typography variant="h6">{selectedResult.probability.toFixed(1)}%</Typography>
-                </Grid>
-                <Grid item xs={6}>
-                  <Typography variant="body2" color="textSecondary">Nivel de Riesgo:</Typography>
-                  <Chip
-                    label={selectedResult.risk_level || 'N/A'}
-                    color={getRiskColor(selectedResult.risk_level)}
-                  />
-                </Grid>
-                <Grid item xs={6}>
-                  <Typography variant="body2" color="textSecondary">Confianza:</Typography>
-                  <Typography variant="body1">{selectedResult.confidence?.toFixed(1)}%</Typography>
-                </Grid>
-                <Grid item xs={6}>
-                  <Typography variant="body2" color="textSecondary">Duración:</Typography>
-                  <Typography variant="body1">
-                    {selectedResult.duration_seconds ? `${Math.floor(selectedResult.duration_seconds / 60)} minutos` : 'N/A'}
-                  </Typography>
-                </Grid>
-              </Grid>
-
-              {selectedResult.details && (
-                <Box sx={{ mt: 3 }}>
-                  <Typography variant="h6" gutterBottom>Detalles Adicionales:</Typography>
-                  <Paper sx={{ p: 2, backgroundColor: '#f5f5f5' }}>
-                    <pre style={{ margin: 0, whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
-                      {JSON.stringify(selectedResult.details, null, 2)}
-                    </pre>
-                  </Paper>
-                </Box>
-              )}
-            </Box>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseDialog}>Cerrar</Button>
-        </DialogActions>
-      </Dialog>
-    </Box>
-  );
-};
-
-export default Results;
+  return <Box>
+    <PageHeader title="Resultados de cribado" description="Explora las evaluaciones, filtra por nivel de riesgo y consulta sus detalles." onRefresh={loadData} loading={loading} />
+    <LoadError error={error} onRetry={loadData} />
+    <Paper sx={{ p: 2.5, mb: 3 }}>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}><FilterAltOutlined fontSize="small" color="primary" /><Typography variant="subtitle2" fontWeight={700}>Filtrar evaluaciones</Typography></Stack>
+      <Grid container spacing={2}>
+        <Grid item xs={12} md={5}><TextField fullWidth label="Buscar usuario, actividad o ID" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded fontSize="small" /></InputAdornment> }} /></Grid>
+        <Grid item xs={12} sm={6} md={3}><TextField select fullWidth label="Resultado" value={filterResult} onChange={e => { setFilterResult(e.target.value); setPage(0); }}><MenuItem value="all">Todos los resultados</MenuItem><MenuItem value="SÍ">Con alerta (SÍ)</MenuItem><MenuItem value="NO">Sin alerta (NO)</MenuItem></TextField></Grid>
+        <Grid item xs={12} sm={6} md={3}><TextField select fullWidth label="Nivel de riesgo" value={filterRisk} onChange={e => { setFilterRisk(e.target.value); setPage(0); }}><MenuItem value="all">Todos los niveles</MenuItem>{['Bajo', 'Medio', 'Alto'].map(level => <MenuItem key={level} value={level}>{level}</MenuItem>)}</TextField></Grid>
+        <Grid item xs={12} md={1}><Button onClick={reset} disabled={!search && filterResult === 'all' && filterRisk === 'all'}>Limpiar</Button></Grid>
+      </Grid>
+    </Paper>
+    <Paper sx={{ overflow: 'hidden' }}>
+      <Stack direction="row" alignItems="center" spacing={1.5} sx={{ p: 2.5 }}><Typography variant="h6">Evaluaciones</Typography><Chip label={filtered.length} size="small" variant="outlined" /><Typography variant="caption" color="text.secondary" sx={{ ml: 'auto !important' }}>Registros cargados: {results.length}</Typography></Stack>
+      {loading ? <Box sx={{ p: 3 }}><LoadingState /></Box> : <>
+        <TableContainer><Table sx={{ minWidth: 1000 }} aria-label="Resultados de evaluaciones"><TableHead><TableRow>
+          <TableCell>Usuario</TableCell><TableCell>Actividad</TableCell><TableCell sortDirection={sort.field === 'timestamp' ? sort.direction : false}><TableSortLabel active={sort.field === 'timestamp'} direction={sort.field === 'timestamp' ? sort.direction : 'desc'} onClick={() => changeSort('timestamp')}>Fecha</TableSortLabel></TableCell><TableCell>Resultado</TableCell><TableCell sortDirection={sort.field === 'probability' ? sort.direction : false}><TableSortLabel active={sort.field === 'probability'} direction={sort.field === 'probability' ? sort.direction : 'desc'} onClick={() => changeSort('probability')}>Probabilidad</TableSortLabel></TableCell><TableCell>Riesgo</TableCell><TableCell>Duración</TableCell><TableCell align="right">Detalle</TableCell>
+        </TableRow></TableHead><TableBody>{filtered.slice(page * pageSize, (page + 1) * pageSize).map((r, i) => <TableRow key={r.id ?? i} hover>
+          <TableCell sx={{ maxWidth: 220, overflowWrap: 'anywhere', fontWeight: 600 }}>{r.userName || r.user_id || '—'}</TableCell><TableCell>{r.activity_name || '—'}</TableCell><TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(r.timestamp)}</TableCell><TableCell><Chip size="small" label={resultLabel(r.result)} variant="outlined" color={r.result === 'SÍ' ? 'error' : r.result === 'NO' ? 'success' : 'default'} /></TableCell><TableCell><Typography variant="body2" fontWeight={700}>{formatPercent(r.probability)}</Typography><LinearProgress aria-label={`Probabilidad: ${formatPercent(r.probability)}`} variant="determinate" value={Math.min(100, Math.max(0, Number(r.probability) || 0))} sx={{ height: 4, borderRadius: 2, mt: 0.75, bgcolor: 'primary.light', minWidth: 80 }} /></TableCell><TableCell><RiskChip level={r.risk_level} /></TableCell><TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDuration(r.duration_seconds)}</TableCell><TableCell align="right"><Tooltip title="Ver evaluación"><IconButton color="primary" aria-label={`Ver evaluación de ${r.userName || r.user_id}`} onClick={() => setSelected(r)}><VisibilityRounded fontSize="small" /></IconButton></Tooltip></TableCell>
+        </TableRow>)}</TableBody></Table></TableContainer>
+        {!filtered.length && <EmptyState title={results.length ? 'No hay resultados con estos filtros' : 'Aún no hay evaluaciones'} description={results.length ? 'Ajusta la búsqueda o limpia los filtros para ver más registros.' : 'Las evaluaciones de la app aparecerán aquí cuando se reciban en el servidor.'} />}
+        <TablePagination component="div" count={filtered.length} page={page} rowsPerPage={pageSize} onPageChange={(_, next) => setPage(next)} onRowsPerPageChange={e => { setPageSize(Number(e.target.value)); setPage(0); }} rowsPerPageOptions={[10, 25, 50]} labelRowsPerPage="Filas:" labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`} getItemAriaLabel={type => type === 'next' ? 'Página siguiente' : 'Página anterior'} />
+      </>}
+    </Paper>
+    <Dialog open={Boolean(selected)} onClose={() => setSelected(null)} maxWidth="md" fullWidth><DialogTitle>Detalle de la evaluación</DialogTitle><DialogContent>{selected && <>
+      <Stack direction="row" alignItems="center" spacing={1.5} sx={{ bgcolor: 'background.default', borderRadius: 2, p: 2.5, my: 1, mb: 3 }}><Box sx={{ flex: 1 }}><Typography variant="caption" color="text.secondary">Probabilidad estimada</Typography><Typography variant="h4">{formatPercent(selected.probability)}</Typography></Box><RiskChip level={selected.risk_level} /></Stack>
+      <Grid container spacing={3}>{[
+        ['Usuario', selected.userName || selected.user_id], ['Actividad', selected.activity_name], ['Fecha', formatDate(selected.timestamp)], ['Resultado', resultLabel(selected.result)], ['Nivel de riesgo', selected.risk_level || '—'], ['Confianza', formatPercent(selected.confidence)], ['Duración', formatDuration(selected.duration_seconds)],
+      ].map(([label, value]) => <Grid item xs={12} sm={6} key={label}><Typography variant="caption" color="text.secondary">{label}</Typography><Typography variant="body2" fontWeight={600} sx={{ overflowWrap: 'anywhere' }}>{value || '—'}</Typography></Grid>)}</Grid>
+      {selected.details && <Accordion disableGutters sx={{ mt: 3, '&:before': { display: 'none' } }}><AccordionSummary expandIcon={<ExpandMoreRounded />}><Typography variant="subtitle2">Detalles adicionales de la evaluación</Typography></AccordionSummary><AccordionDetails><Box component="pre" sx={{ m: 0, p: 2, bgcolor: 'background.default', borderRadius: 2, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{JSON.stringify(selected.details, null, 2)}</Box></AccordionDetails></Accordion>}
+    </>}</DialogContent><DialogActions><Button variant="outlined" onClick={() => setSelected(null)}>Cerrar</Button></DialogActions></Dialog>
+  </Box>;
+}

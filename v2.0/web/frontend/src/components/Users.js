@@ -1,167 +1,87 @@
-﻿import React, { useState, useEffect } from "react";
-import { Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, Chip, CircularProgress, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, Button, Grid, Drawer, List, ListItem, ListItemText, Divider, useMediaQuery } from "@mui/material";
-import { Visibility as VisibilityIcon, Menu as MenuIcon, Close as CloseIcon } from "@mui/icons-material";
-import { apiService } from "../services/api";
-import { useTheme } from "@mui/material/styles";
+import React, { useEffect, useState } from 'react';
+import { Avatar, Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, Chip, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, Button, Grid, Stack, TextField, InputAdornment, MenuItem, TablePagination, Tooltip, Alert } from '@mui/material';
+import VisibilityRounded from '@mui/icons-material/VisibilityRounded';
+import SearchRounded from '@mui/icons-material/SearchRounded';
+import PeopleAltRounded from '@mui/icons-material/PeopleAltRounded';
+import FaceRounded from '@mui/icons-material/FaceRounded';
+import { apiService } from '../services/api';
+import { EmptyState, LoadError, LoadingState, PageHeader, RiskChip, formatDate, formatPercent } from './PanelUI';
 
-const Users = () => {
+export default function Users() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedRow, setSelectedRow] = useState(null);
-  const [resultsData, setResultsData] = useState([]);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-
-  useEffect(() => { loadData(); }, []);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [profile, setProfile] = useState('all');
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [selected, setSelected] = useState(null);
+  const [evaluations, setEvaluations] = useState([]);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState('');
 
   const loadData = async () => {
+    setLoading(true); setError('');
     try {
-      setLoading(true);
-      // Una sola petición de usuarios y otra de niños (nunca dentro de un
-      // bucle): el cruce tutor-niño se hace en memoria.
-      const [usersResponse, childrenResponse] = await Promise.all([
-        apiService.getUsers(),
-        apiService.getChildren(),
-      ]);
-      const users = usersResponse.data || [];
-      const allChildren = childrenResponse.data || [];
-
-      const allRows = [];
-      for (const user of users) {
-        const userChildren = allChildren.filter(
-          (child) => child.user_id === user.id
-        );
-        if (userChildren.length > 0) {
-          for (const child of userChildren) {
-            allRows.push({ id: child.id, tutorId: user.id, tutorName: user.name, childId: child.id, childName: child.name, childAge: child.age, isChild: true });
-          }
-        } else {
-          allRows.push({ id: user.id, tutorId: user.id, tutorName: user.name, childId: null, childName: "N/A", childAge: "N/A", isChild: false });
-        }
-      }
-      setRows(allRows);
-    } catch (error) {
-      console.error("Error:", error);
-    } finally {
-      setLoading(false);
-    }
+      const [usersResponse, childrenResponse] = await Promise.all([apiService.getUsers(), apiService.getChildren()]);
+      const children = childrenResponse.data || [];
+      setRows((usersResponse.data || []).flatMap(user => {
+        const profiles = children.filter(child => child.user_id === user.id);
+        return profiles.length ? profiles.map(child => ({ tutorId: user.id, tutorName: user.name, childId: child.id, childName: child.name, childAge: child.age })) : [{ tutorId: user.id, tutorName: user.name, childId: null }];
+      }));
+      setPage(0);
+    } catch (_) { setError('No se pudieron cargar los usuarios y perfiles. Inténtalo de nuevo.'); }
+    finally { setLoading(false); }
   };
+  useEffect(() => { loadData(); }, []);
 
-  const handleViewUser = async (row) => {
+  const viewDetails = async row => {
+    setSelected(row); setEvaluations([]); setDetailsError(''); setDetailsLoading(true);
     try {
-      setSelectedRow(row);
-      let response;
-      if (row.isChild && row.childId) {
-        response = await apiService.getAllResults();
-        const allResults = response.data || [];
-        const filteredResults = allResults.filter(result => result.child_id === row.childId);
-        setResultsData(filteredResults);
-      } else {
-        response = await apiService.getResultsByUser(row.tutorId);
-        setResultsData(response.data || []);
-      }
-      setDialogOpen(true);
-    } catch (error) {
-      console.error("Error:", error);
-      setResultsData([]);
-      setDialogOpen(true);
-    }
+      const response = row.childId ? await apiService.getAllResults() : await apiService.getResultsByUser(row.tutorId);
+      setEvaluations(row.childId ? (response.data || []).filter(r => r.child_id === row.childId) : response.data || []);
+    } catch (_) { setDetailsError('No se pudo consultar el historial de evaluaciones.'); }
+    finally { setDetailsLoading(false); }
   };
+  const filtered = rows.filter(row => {
+    const query = search.trim().toLocaleLowerCase('es');
+    return [row.tutorName, row.childName, row.tutorId, row.childId].some(value => String(value || '').toLocaleLowerCase('es').includes(query)) && (profile === 'all' || (profile === 'with' ? Boolean(row.childId) : !row.childId));
+  });
+  const tutorCount = new Set(rows.map(row => row.tutorId)).size;
 
-  const handleCloseDialog = () => {
-    setDialogOpen(false);
-    setSelectedRow(null);
-    setResultsData([]);
-  };
-
-  const getRiskColor = (probability) => {
-    if (probability < 30) return "success";
-    if (probability < 70) return "warning";
-    return "error";
-  };
-
-  if (loading) {
-    return <Box display="flex" justifyContent="center" alignItems="center" minHeight="400px"><CircularProgress /></Box>;
-  }
-
-  return (
-    <Box sx={{ p: { xs: 1, sm: 2, md: 3 }, minHeight: "100vh", backgroundColor: "#fafafa" }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
-        <Typography variant="h4" sx={{ mb: 0, fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: "bold", color: "#1976d2" }}>
-          Gestión de Usuarios
-        </Typography>
-        {isMobile && <IconButton color="primary" onClick={() => setDrawerOpen(true)} size="large"><MenuIcon /></IconButton>}
-      </Box>
-
-      <Drawer anchor="right" open={drawerOpen} onClose={() => setDrawerOpen(false)} PaperProps={{ sx: { width: "100%", maxWidth: 280 } }}>
-        <Box sx={{ p: 2 }}>
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-            <Typography variant="h6" sx={{ fontWeight: "bold" }}>Menú</Typography>
-            <IconButton onClick={() => setDrawerOpen(false)} size="small"><CloseIcon /></IconButton>
-          </Box>
-          <Divider sx={{ mb: 2 }} />
-          <List sx={{ py: 0 }}>
-            <ListItem><ListItemText primary="Total de Tutores" secondary={rows.filter(r => !r.isChild).length} /></ListItem>
-            <ListItem><ListItemText primary="Total de Niños" secondary={rows.filter(r => r.isChild).length} /></ListItem>
-            <ListItem><ListItemText primary="Total de Pruebas" secondary={resultsData.length} /></ListItem>
-          </List>
-        </Box>
-      </Drawer>
-
-      <TableContainer component={Paper} sx={{ overflowX: "auto", mb: 3 }}>
-        <Table size="small" stickyHeader>
-          <TableHead>
-            <TableRow sx={{ backgroundColor: "#f5f5f5" }}>
-              <TableCell sx={{ display: { xs: "none", sm: "table-cell" }, fontWeight: "bold", color: "#1976d2" }}>ID</TableCell>
-              <TableCell sx={{ fontWeight: "bold", color: "#1976d2" }}>Tutor</TableCell>
-              <TableCell sx={{ fontWeight: "bold", color: "#1976d2" }}>Niño</TableCell>
-              <TableCell sx={{ display: { xs: "none", sm: "table-cell" }, fontWeight: "bold", color: "#1976d2" }}>Edad</TableCell>
-              <TableCell align="center" sx={{ fontWeight: "bold", color: "#1976d2" }}>Ver</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.length === 0 ? (
-              <TableRow><TableCell colSpan={5} align="center" sx={{ py: 4 }}><Typography color="textSecondary">No hay usuarios</Typography></TableCell></TableRow>
-            ) : (
-              rows.map((row) => (
-                <TableRow key={`${row.tutorId}-${row.childId}`} hover sx={{ backgroundColor: row.isChild ? "#f9f9f9" : "white" }}>
-                  <TableCell sx={{ display: { xs: "none", sm: "table-cell" }, fontSize: "0.875rem" }}>{row.childId || row.tutorId}</TableCell>
-                  <TableCell sx={{ fontSize: "0.875rem" }}>{row.tutorName}</TableCell>
-                  <TableCell sx={{ fontSize: "0.875rem", fontWeight: "bold", color: "#1976d2" }}>{row.childName}</TableCell>
-                  <TableCell sx={{ display: { xs: "none", sm: "table-cell" }, fontSize: "0.875rem" }}>{row.childAge !== "N/A" ? `${row.childAge} años` : "N/A"}</TableCell>
-                  <TableCell align="center"><IconButton color="primary" onClick={() => handleViewUser(row)} size="small"><VisibilityIcon /></IconButton></TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
-
-      <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: "bold", color: "#1976d2" }}>{selectedRow?.tutorName} {selectedRow?.isChild ? `/ ${selectedRow?.childName}` : ""}</DialogTitle>
-        <DialogContent sx={{ p: 2 }}>
-          <Grid container spacing={2} sx={{ mb: 3 }}>
-            <Grid item xs={12} sm={6}><Typography variant="caption" sx={{ fontWeight: "bold" }}>ID TUTOR</Typography><Typography variant="body2">{selectedRow?.tutorId}</Typography></Grid>
-            <Grid item xs={12} sm={6}><Typography variant="caption" sx={{ fontWeight: "bold" }}>TUTOR</Typography><Typography variant="body2">{selectedRow?.tutorName}</Typography></Grid>
-            {selectedRow?.isChild && (<><Grid item xs={12} sm={6}><Typography variant="caption" sx={{ fontWeight: "bold" }}>ID NIÑO</Typography><Typography variant="body2">{selectedRow?.childId}</Typography></Grid><Grid item xs={12} sm={6}><Typography variant="caption" sx={{ fontWeight: "bold" }}>NIÑO</Typography><Typography variant="body2">{selectedRow?.childName}</Typography></Grid><Grid item xs={12} sm={6}><Typography variant="caption" sx={{ fontWeight: "bold" }}>EDAD</Typography><Typography variant="body2">{selectedRow?.childAge} años</Typography></Grid></>)}
-          </Grid>
-          <Divider sx={{ my: 2 }} />
-          <Typography variant="h6" sx={{ fontWeight: "bold", color: "#1976d2", mb: 2 }}>Resultados ({resultsData.length})</Typography>
-          {resultsData.length === 0 ? (<Typography color="textSecondary" sx={{ textAlign: "center", py: 3 }}>Sin resultados</Typography>) : (
-            <TableContainer sx={{ overflowX: "auto" }}>
-              <Table size="small">
-                <TableHead><TableRow sx={{ backgroundColor: "#f5f5f5" }}><TableCell sx={{ fontWeight: "bold" }}>Actividad</TableCell><TableCell sx={{ fontWeight: "bold" }}>Fecha</TableCell><TableCell sx={{ fontWeight: "bold" }}>Res.</TableCell><TableCell sx={{ fontWeight: "bold" }}>%</TableCell><TableCell sx={{ fontWeight: "bold" }}>Riesgo</TableCell></TableRow></TableHead>
-                <TableBody>{resultsData.map((r, i) => (<TableRow key={i} hover><TableCell sx={{ fontSize: "0.8rem" }}>{r.activity_name?.substring(0, 12)}</TableCell><TableCell sx={{ fontSize: "0.8rem" }}>{new Date(r.timestamp).toLocaleDateString("es-ES", { month: "short", day: "numeric" })}</TableCell><TableCell><Chip label={r.result} size="small" color={r.result === "SÍ" ? "error" : "success"} variant="outlined" /></TableCell><TableCell sx={{ fontSize: "0.8rem" }}>{r.probability?.toFixed(0)}%</TableCell><TableCell><Chip label={r.risk_level?.substring(0, 3)} size="small" color={getRiskColor(r.probability)} variant="outlined" /></TableCell></TableRow>))}</TableBody>
-              </Table>
-            </TableContainer>
-          )}
-        </DialogContent>
-        <DialogActions><Button onClick={handleCloseDialog} size="small" variant="outlined">Cerrar</Button></DialogActions>
-      </Dialog>
-    </Box>
-  );
-};
-
-export default Users;
+  return <Box>
+    <PageHeader title="Usuarios y perfiles" description="Consulta los tutores, sus niños y el historial de evaluaciones." onRefresh={loadData} loading={loading} />
+    <LoadError error={error} onRetry={loadData} />
+    <Grid container spacing={2} sx={{ mb: 3 }}>{[
+      { label: 'Tutores en esta consulta', count: tutorCount, icon: <PeopleAltRounded /> },
+      { label: 'Perfiles de niños cargados', count: rows.filter(row => row.childId).length, icon: <FaceRounded /> },
+    ].map(item => <Grid item xs={12} sm={6} key={item.label}><Paper sx={{ p: 2.5 }}><Stack direction="row" alignItems="center" spacing={2}><Avatar variant="rounded" sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>{item.icon}</Avatar><Box><Typography variant="h5">{loading ? '—' : item.count}</Typography><Typography variant="body2" color="text.secondary">{item.label}</Typography></Box></Stack></Paper></Grid>)}</Grid>
+    <Paper sx={{ overflow: 'hidden' }}>
+      <Stack spacing={2} direction={{ xs: 'column', sm: 'row' }} sx={{ p: 2.5 }}>
+        <TextField fullWidth label="Buscar tutor, niño o ID" value={search} onChange={event => { setSearch(event.target.value); setPage(0); }} InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded fontSize="small" /></InputAdornment> }} />
+        <TextField select label="Perfiles" value={profile} onChange={event => { setProfile(event.target.value); setPage(0); }} sx={{ minWidth: 200 }}><MenuItem value="all">Todos los tutores</MenuItem><MenuItem value="with">Con perfil de niño</MenuItem><MenuItem value="without">Sin perfil de niño</MenuItem></TextField>
+        {(search || profile !== 'all') && <Button onClick={() => { setSearch(''); setProfile('all'); setPage(0); }}>Limpiar</Button>}
+      </Stack>
+      {loading ? <Box sx={{ p: 3 }}><LoadingState /></Box> : <>
+        <TableContainer><Table sx={{ minWidth: 650 }} aria-label="Tutores y perfiles de niños"><TableHead><TableRow><TableCell>Tutor</TableCell><TableCell>Perfil del niño</TableCell><TableCell>Edad</TableCell><TableCell>Identificador</TableCell><TableCell align="right">Historial</TableCell></TableRow></TableHead>
+          <TableBody>{filtered.slice(page * pageSize, (page + 1) * pageSize).map(row => <TableRow hover key={`${row.tutorId}-${row.childId}`}>
+            <TableCell><Stack direction="row" spacing={1.5} alignItems="center"><Avatar sx={{ width: 34, height: 34, bgcolor: '#edf0fa', color: 'secondary.main', fontSize: 13 }}>{(row.tutorName || 'T').slice(0, 2).toUpperCase()}</Avatar><Typography variant="body2" fontWeight={600}>{row.tutorName || '—'}</Typography></Stack></TableCell>
+            <TableCell>{row.childName || <Chip size="small" label="Sin perfil" variant="outlined" />}</TableCell><TableCell>{row.childAge != null ? `${row.childAge} años` : '—'}</TableCell><TableCell sx={{ color: 'text.secondary', overflowWrap: 'anywhere', maxWidth: 220 }}>{row.childId || row.tutorId}</TableCell>
+            <TableCell align="right"><Tooltip title="Ver historial"><IconButton aria-label={`Ver historial de ${row.childName || row.tutorName}`} color="primary" onClick={() => viewDetails(row)}><VisibilityRounded fontSize="small" /></IconButton></Tooltip></TableCell>
+          </TableRow>)}</TableBody></Table></TableContainer>
+        {!filtered.length && <EmptyState title={rows.length ? 'No encontramos coincidencias' : 'Aún no hay usuarios'} description={rows.length ? 'Prueba otro nombre o limpia los filtros.' : 'Los tutores aparecerán cuando sus datos se registren en el servidor.'} />}
+        <TablePagination component="div" count={filtered.length} page={page} rowsPerPage={pageSize} onPageChange={(_, next) => setPage(next)} onRowsPerPageChange={event => { setPageSize(Number(event.target.value)); setPage(0); }} rowsPerPageOptions={[10, 25, 50]} labelRowsPerPage="Filas:" labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`} getItemAriaLabel={type => type === 'next' ? 'Página siguiente' : 'Página anterior'} />
+      </>}
+    </Paper>
+    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>Los listados corresponden a los registros recibidos en esta consulta del servidor.</Typography>
+    <Dialog open={Boolean(selected)} onClose={() => setSelected(null)} maxWidth="md" fullWidth>
+      <DialogTitle>Historial de {selected?.childName || selected?.tutorName}</DialogTitle>
+      <DialogContent><Grid container spacing={2} sx={{ my: 1, mb: 3 }}>{[
+        ['Tutor', selected?.tutorName], ['ID del tutor', selected?.tutorId], ...(selected?.childId ? [['Niño', selected.childName], ['Edad', `${selected.childAge} años`], ['ID del niño', selected.childId]] : []),
+      ].map(([label, value]) => <Grid item xs={12} sm={6} key={label}><Typography variant="caption" color="text.secondary">{label}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{value || '—'}</Typography></Grid>)}</Grid>
+        <Typography variant="h6" sx={{ mb: 2 }}>Evaluaciones ({evaluations.length})</Typography>
+        {detailsLoading ? <LoadingState /> : detailsError ? <Alert severity="error" action={<Button color="inherit" onClick={() => viewDetails(selected)}>Reintentar</Button>}>{detailsError}</Alert> : evaluations.length ? <TableContainer><Table sx={{ minWidth: 520 }} size="small"><TableHead><TableRow><TableCell>Actividad</TableCell><TableCell>Fecha</TableCell><TableCell>Resultado</TableCell><TableCell>Probabilidad</TableCell><TableCell>Riesgo</TableCell></TableRow></TableHead><TableBody>{evaluations.map((r, i) => <TableRow key={r.id ?? i}><TableCell>{r.activity_name || '—'}</TableCell><TableCell>{formatDate(r.timestamp)}</TableCell><TableCell>{r.result === 'SÍ' ? 'Con alerta' : r.result === 'NO' ? 'Sin alerta' : r.result || '—'}</TableCell><TableCell>{formatPercent(r.probability)}</TableCell><TableCell><RiskChip level={r.risk_level} /></TableCell></TableRow>)}</TableBody></Table></TableContainer> : <EmptyState title="Sin evaluaciones registradas" />}
+      </DialogContent><DialogActions><Button variant="outlined" onClick={() => setSelected(null)}>Cerrar</Button></DialogActions>
+    </Dialog>
+  </Box>;
+}

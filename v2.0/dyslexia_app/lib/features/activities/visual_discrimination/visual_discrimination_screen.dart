@@ -9,6 +9,7 @@ import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/activity_shell.dart';
+import '../shared/game_instructions_dialog.dart';
 import 'logic/visual_discrimination_logic.dart';
 import 'widgets/letter_grid.dart';
 import 'widgets/target_letter_panel.dart';
@@ -36,7 +37,6 @@ class VisualDiscriminationActivityScreen extends StatefulWidget {
 class _VisualDiscriminationActivityScreenState
     extends State<VisualDiscriminationActivityScreen> {
   // ---- Tiempos del flujo de juego (sin números mágicos en el código) ----
-  static const Duration _introDelay = Duration(milliseconds: 500);
   static const Duration _roundInstructionDelay = Duration(milliseconds: 300);
   static const Duration _roundFeedbackDelay = Duration(milliseconds: 500);
   static const Duration _nextRoundDelay = Duration(seconds: 2);
@@ -58,6 +58,7 @@ class _VisualDiscriminationActivityScreenState
   int _misses = 0;
   VisualRoundSpec? _spec;
   final Set<int> _selectedIndices = {};
+  bool _roundCompleted = false;
 
   // Cronómetro global
   DateTime? _activityStartTime;
@@ -84,22 +85,25 @@ class _VisualDiscriminationActivityScreenState
   }
 
   Future<void> _initActivityAsync() async {
+    final start = await GameInstructionsDialog.show(
+      context,
+      title: 'Discriminación Visual',
+      icon: Icons.visibility_rounded,
+      accent: _accent,
+      instructions:
+          'Busca y toca todas las letras iguales a la letra que aparece como modelo. '
+          'Mira con atención: algunas letras se parecen mucho. Jugarás 10 rondas. '
+          'Cuando estés listo, pulsa A jugar.',
+      audio: _audio,
+    );
+    if (!mounted) return;
+    if (!start) {
+      Navigator.pop(context);
+      return;
+    }
     _activityStartTime = DateTime.now();
-
-    // Esperar a que termine la explicación ANTES de iniciar.
-    await Future.delayed(_introDelay);
-    if (mounted) {
-      await _audio.speak(
-        'Actividad de discriminación visual. Busca todas las letras iguales a la letra objetivo. '
-        'Ten mucho cuidado, porque hay letras muy parecidas. Completarás 10 rondas. ¡Adelante!',
-      );
-    }
-
-    // AHORA comienza la actividad.
-    if (mounted) {
-      _startGlobalTimer();
-      _startRound();
-    }
+    _startGlobalTimer();
+    _startRound();
   }
 
   void _startGlobalTimer() {
@@ -116,12 +120,14 @@ class _VisualDiscriminationActivityScreenState
       _hits = 0;
       _misses = 0;
       _selectedIndices.clear();
+      _roundCompleted = false;
       _spec = _logic.generateRound(_currentRound);
     });
 
     // Instrucción por voz.
+    final round = _currentRound;
     Future.delayed(_roundInstructionDelay, () {
-      if (mounted) {
+      if (mounted && round == _currentRound && !_roundCompleted) {
         _audio.speak(
           'Ronda $_currentRound de $_totalRounds. Busca todas las letras ${_spec!.targetLetter}. '
           'Toca cada una que encuentres.',
@@ -132,7 +138,9 @@ class _VisualDiscriminationActivityScreenState
 
   void _onLetterTap(int index) {
     final spec = _spec;
-    if (spec == null || _selectedIndices.contains(index)) return;
+    if (spec == null || _roundCompleted || _selectedIndices.contains(index)) {
+      return;
+    }
 
     final isCorrect = spec.correctIndices.contains(index);
 
@@ -142,10 +150,8 @@ class _VisualDiscriminationActivityScreenState
 
       if (isCorrect) {
         _hits++;
-        _audio.speak('Bien', rate: 0.5, pitch: 1.2);
       } else {
         _misses++;
-        _audio.speak('Esa no', rate: 0.5, pitch: 0.9);
       }
 
       _lastTapCorrect = isCorrect;
@@ -167,7 +173,8 @@ class _VisualDiscriminationActivityScreenState
     }
   }
 
-  void _completeRound() {
+  Future<void> _completeRound() async {
+    _roundCompleted = true;
     final spec = _spec!;
 
     // Calcular métricas finales (mismo cálculo que la versión original).
@@ -188,16 +195,14 @@ class _VisualDiscriminationActivityScreenState
 
     // Feedback de voz.
     final accuracy = (roundData.accuracy * 100).toInt();
-    Future.delayed(_roundFeedbackDelay, () {
-      if (mounted) {
-        _audio.speak(
-          'Ronda completada. Precisión: $accuracy por ciento',
-          rate: 0.45,
-          pitch: 1.1,
-        );
-      }
-    });
-
+    await Future<void>.delayed(_roundFeedbackDelay);
+    if (!mounted) return;
+    await _audio.speak(
+      'Ronda completada. Precisión: $accuracy por ciento',
+      rate: 0.45,
+      pitch: 1.1,
+    );
+    if (!mounted) return;
     if (_currentRound < _totalRounds) {
       Future.delayed(_nextRoundDelay, () {
         if (mounted) {
@@ -212,7 +217,8 @@ class _VisualDiscriminationActivityScreenState
     }
   }
 
-  void _finishActivity() {
+  Future<void> _finishActivity() async {
+    _globalTimer?.cancel();
     final endTime = DateTime.now();
     final duration = endTime.difference(_activityStartTime!);
 
@@ -225,12 +231,13 @@ class _VisualDiscriminationActivityScreenState
       totalDuration: duration,
     );
 
-    _audio.speak(
+    await _audio.speak(
       '¡Actividad completada! Has completado las $_totalRounds rondas.',
       rate: 0.45,
       pitch: 1.2,
     );
 
+    if (!mounted) return;
     context.replaceScreen(
       RoundResultsScreen(
         result: result,

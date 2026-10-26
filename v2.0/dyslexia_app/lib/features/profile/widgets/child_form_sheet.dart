@@ -109,8 +109,21 @@ class _ChildFormSheetState extends State<ChildFormSheet> {
       initialDate: _selectedDate ?? DateTime.now(),
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        // El calendario vuelve a limitar la escala del encabezado. En Flutter,
+        // anidar ese límite con el escalador no lineal de Android puede fallar
+        // cuando ambos límites coinciden. Conservamos la escala efectiva del
+        // usuario con un escalador lineal solo dentro del diálogo.
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: TextScaler.linear(media.textScaler.scale(14) / 14),
+          ),
+          child: child!,
+        );
+      },
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() => _selectedDate = picked);
     }
   }

@@ -18,10 +18,15 @@ como descarte o confirmación clínica; su revisión terminológica está pendie
 - Cola local si la evaluación final no puede enviarse al backend.
 - Resultado con probabilidad, nivel de riesgo y recomendación.
 - Informe PDF compartible para apoyar la consulta profesional.
-- Cinco juegos de práctica independientes del modelo.
+- Cinco juegos de práctica con instrucciones escritas y habladas, que esperan
+  a que se pulse **A jugar** antes de comenzar.
 - Historial y estadísticas locales por niño.
 - Cuentas, perfiles y consentimiento almacenados en el dispositivo.
-- TTS en español; la app no solicita micrófono ni graba al niño.
+- Voz Katherine en español desde el backend (ElevenLabs), con audio WAV y
+  reproducción completa. Requiere conexión y una credencial propia en el servidor;
+  consulta [la guía de voz](../web/backend/SPEECH.md).
+- Feedback neutro en el cribado, sin símbolos de acierto o fallo.
+- La app no solicita micrófono ni graba al niño.
 
 ## Arquitectura
 

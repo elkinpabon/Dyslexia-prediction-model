@@ -8,6 +8,7 @@ import '../../../data/models/round_data.dart';
 import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
+import '../shared/game_instructions_dialog.dart';
 import 'logic/dictation_evaluator.dart';
 import 'widgets/dictation_answer_field.dart';
 import 'widgets/dictation_result_card.dart';
@@ -37,9 +38,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
   static const Color _accent = AppColors.activityDictation;
 
   // ---- Tiempos del juego (idénticos al comportamiento original) ----
-  static const Duration _introDelay = Duration(milliseconds: 500);
   static const Duration _roundIntroDelay = Duration(milliseconds: 500);
-  static const Duration _preWordDelay = Duration(milliseconds: 2000);
   static const Duration _feedbackDuration = Duration(milliseconds: 800);
   static const Duration _finishDelay = Duration(milliseconds: 1500);
 
@@ -90,23 +89,25 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
   }
 
   Future<void> _initActivityAsync() async {
+    final start = await GameInstructionsDialog.show(
+      context,
+      title: 'Dictado Auditivo',
+      icon: Icons.keyboard_rounded,
+      accent: _accent,
+      instructions:
+          'Escucha la palabra, escríbela en el espacio de respuesta y pulsa Enviar. '
+          'Puedes escucharla de nuevo antes de responder. Jugarás 10 rondas. '
+          'Cuando estés listo, pulsa A jugar.',
+    );
+    if (!mounted) return;
+    if (!start) {
+      Navigator.pop(context);
+      return;
+    }
     _activityStartTime = DateTime.now();
-
-    // Esperar a que termine la explicación ANTES de iniciar.
-    await Future.delayed(_introDelay);
-    if (mounted) {
-      await AudioService().speak(
-        'Actividad de dictado auditivo. Escucha la palabra y escríbela '
-        'correctamente. Completarás 10 rondas. ¿Listo? Comenzamos.',
-      );
-    }
-
-    // AHORA comienza la actividad.
-    if (mounted) {
-      setState(() => _started = true);
-      _startGlobalTimer();
-      _startRound();
-    }
+    setState(() => _started = true);
+    _startGlobalTimer();
+    _startRound();
   }
 
   void _startGlobalTimer() {
@@ -127,18 +128,17 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
 
     setState(() {});
 
-    Future.delayed(_roundIntroDelay, () {
-      if (!mounted) return;
-      AudioService().speak(
+    final round = _currentRound;
+    Future.delayed(_roundIntroDelay, () async {
+      if (!mounted || round != _currentRound || _hasSubmitted) return;
+      await AudioService().speak(
         'Ronda $_currentRound de ${DictationEvaluator.totalRounds}. '
         'Escucha la palabra y escríbela',
         rate: 0.45,
         pitch: 1.1,
       );
 
-      Future.delayed(_preWordDelay, () {
-        if (mounted) _playWord();
-      });
+      if (mounted && round == _currentRound && !_hasSubmitted) _playWord();
     });
   }
 
@@ -158,7 +158,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     _evaluateRound();
   }
 
-  void _evaluateRound() {
+  Future<void> _evaluateRound() async {
     final evaluation = DictationEvaluator.evaluate(
       userInput: _userInput,
       targetWord: _currentWord,
@@ -181,7 +181,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     );
     final isSuccess = accuracy >= DictationEvaluator.successThreshold;
 
-    AudioService().speak(
+    final spokenFeedback = AudioService().speak(
       isSuccess
           ? 'Muy bien. Ronda $_currentRound completada.'
           : 'Intenta escribir con más cuidado.',
@@ -193,6 +193,9 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
       _showFeedback = true;
       _feedbackCorrect = isSuccess;
     });
+
+    await spokenFeedback;
+    if (!mounted) return;
 
     if (_currentRound < DictationEvaluator.totalRounds) {
       Future.delayed(_feedbackDuration, () {
@@ -209,6 +212,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
   }
 
   void _skipRound() {
+    if (_hasSubmitted) return;
     // Contar como miss si salta.
     final roundData = RoundData.calculate(
       roundNumber: _currentRound,
@@ -430,9 +434,9 @@ class _DictationBanner extends StatelessWidget {
           Text(
             '¡Escucha la palabra y escríbela!',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: accent,
-                  fontWeight: FontWeight.w800,
-                ),
+              color: accent,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ],
       ),
@@ -459,8 +463,9 @@ class _IntroView extends StatelessWidget {
               width: _iconCircleSize,
               height: _iconCircleSize,
               decoration: BoxDecoration(
-                color: AppColors.activityDictation
-                    .withValues(alpha: _circleAlpha),
+                color: AppColors.activityDictation.withValues(
+                  alpha: _circleAlpha,
+                ),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -473,9 +478,9 @@ class _IntroView extends StatelessWidget {
             Text(
               'Escucha las instrucciones...',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppColors.activityDictation,
-                    fontWeight: FontWeight.w800,
-                  ),
+                color: AppColors.activityDictation,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ],
         ),

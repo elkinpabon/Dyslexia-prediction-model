@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 
-/// Flash de feedback al responder: círculo verde (✓) o rojo (✗) que
-/// aparece con pop y se desvanece. Controlado por [show] + [correct].
+/// Feedback al responder. En práctica puede indicar acierto/error; con
+/// [neutral] solo confirma que se registró el toque, como requiere el cribado.
 ///
 /// Colócalo encima del área de juego dentro de un Stack:
 /// ```dart
@@ -12,16 +12,20 @@ import '../../../core/theme/app_theme.dart';
 class AnswerFeedbackOverlay extends StatelessWidget {
   final bool show;
   final bool correct;
+  final bool neutral;
 
   const AnswerFeedbackOverlay({
     super.key,
     required this.show,
-    required this.correct,
+    this.correct = false,
+    this.neutral = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = correct ? AppColors.success : AppColors.error;
+    final color = neutral
+        ? AppColors.info
+        : (correct ? AppColors.success : AppColors.error);
     return IgnorePointer(
       child: AnimatedOpacity(
         duration: AppMotion.base,
@@ -39,10 +43,18 @@ class AnswerFeedbackOverlay extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: AppShadows.high(color),
               ),
-              child: Icon(
-                correct ? Icons.check_rounded : Icons.close_rounded,
-                color: Colors.white,
-                size: 64,
+              child: Semantics(
+                label: neutral
+                    ? 'Respuesta registrada'
+                    : (correct ? 'Correcto' : 'Inténtalo de nuevo'),
+                excludeSemantics: true,
+                child: Icon(
+                  neutral
+                      ? Icons.touch_app_rounded
+                      : (correct ? Icons.check_rounded : Icons.close_rounded),
+                  color: Colors.white,
+                  size: 64,
+                ),
               ),
             ),
           ),

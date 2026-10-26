@@ -4,7 +4,9 @@ flask-cors==4.0.0
 flask-sqlalchemy==3.1.1
 python-dotenv==1.0.0
 itsdangerous>=2.1        # tokens firmados del panel admin
+elevenlabs==2.74.1       # voz Eva para las instrucciones de Flutter
 gunicorn==21.2.0         # servidor WSGI de produccion (Docker/Cloud Run)
+waitress==3.0.2          # servidor local Windows; entrega MP3 completos a Android
 
 # --- ML (versiones FIJADAS al entorno de entrenamiento de ml/train.py;
 #     cambiarlas puede romper la deserializacion del pipeline.joblib) ---

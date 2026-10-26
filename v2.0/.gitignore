@@ -52,3 +52,4 @@ coverage/
 # ---- Logs y BD locales ----
 *.log
 web/backend/dyslexia.db
+.runtime/

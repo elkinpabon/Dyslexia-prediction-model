@@ -1,12 +1,19 @@
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[3] / '.env.local')
 
 class Config:
     """Configuración base"""
     DEBUG = False
     TESTING = False
+
+    # La credencial se carga del entorno; el SDK la lee directamente.
+    ELEVENLABS_VOICE_ID = os.getenv('ELEVENLABS_VOICE_ID', 'tSnfesUMPgbLTdwP0t2V')
+    ELEVENLABS_VOICE_NAME = os.getenv('ELEVENLABS_VOICE_NAME', 'Katherine')
+    ELEVENLABS_MODEL_ID = os.getenv('ELEVENLABS_MODEL_ID', 'eleven_multilingual_v2')
     
     # Flask
     SECRET_KEY = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')

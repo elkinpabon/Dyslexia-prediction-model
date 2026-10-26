@@ -8,6 +8,7 @@ import '../../../data/models/round_data.dart';
 import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
+import '../shared/game_instructions_dialog.dart';
 import 'logic/memory_round_generator.dart';
 import 'widgets/memory_element_grid.dart';
 import 'widgets/memory_phase_banner.dart';
@@ -43,7 +44,6 @@ class _MemoryRoundsActivityScreenState
 
   // ---- Tiempos del juego (idénticos al comportamiento original) ----
   static const Duration _roundStartDelay = Duration(milliseconds: 300);
-  static const Duration _preSequenceDelay = Duration(milliseconds: 1800);
   static const Duration _elementDisplayTime = Duration(milliseconds: 1000);
   static const Duration _preEvaluationDelay = Duration(milliseconds: 500);
   static const Duration _feedbackDuration = Duration(milliseconds: 800);
@@ -86,11 +86,25 @@ class _MemoryRoundsActivityScreenState
     super.dispose();
   }
 
-  void _initActivity() {
+  Future<void> _initActivity() async {
+    final start = await GameInstructionsDialog.show(
+      context,
+      title: 'Memoria Secuencial',
+      icon: Icons.memory_rounded,
+      accent: _accent,
+      instructions:
+          'Observa las letras y los números que aparecen, y recuerda su orden. '
+          'Cuando desaparezcan, toca los mismos elementos en el mismo orden. Jugarás 10 rondas. '
+          'Cuando estés listo, pulsa A jugar.',
+    );
+    if (!mounted) return;
+    if (!start) {
+      Navigator.pop(context);
+      return;
+    }
     _activityStartTime = DateTime.now();
     _startGlobalTimer();
     _startRound();
-    // Instrucciones simples en pantalla, sin hablar durante el juego.
   }
 
   void _startGlobalTimer() {
@@ -107,13 +121,14 @@ class _MemoryRoundsActivityScreenState
 
     setState(() => _phase = _MemoryPhase.preparing);
 
-    Future.delayed(_roundStartDelay, () {
+    final round = _currentRound;
+    Future.delayed(_roundStartDelay, () async {
       if (!mounted) return;
-      AudioService().speak(
+      await AudioService().speak(
         'Ronda $_currentRound de ${MemoryRoundGenerator.totalRounds}. '
         'Debes memorizar ${_targetSequence.length} elementos. ¡Atención!',
       );
-      Future.delayed(_preSequenceDelay, _showSequence);
+      if (mounted && round == _currentRound) _showSequence();
     });
   }
 
@@ -151,12 +166,14 @@ class _MemoryRoundsActivityScreenState
     }
   }
 
-  void _evaluateRound() {
+  Future<void> _evaluateRound() async {
     if (!mounted) return;
 
     // Evaluar precisión de la secuencia (posición a posición).
-    final evaluation =
-        MemoryRoundGenerator.evaluate(_targetSequence, _userSequence);
+    final evaluation = MemoryRoundGenerator.evaluate(
+      _targetSequence,
+      _userSequence,
+    );
 
     final roundData = RoundData.calculate(
       roundNumber: _currentRound,
@@ -170,7 +187,7 @@ class _MemoryRoundsActivityScreenState
     final accuracy = evaluation.hits / _targetSequence.length;
     final isSuccess = accuracy >= MemoryRoundGenerator.successThreshold;
 
-    AudioService().speak(
+    final spokenFeedback = AudioService().speak(
       isSuccess
           ? 'Excelente memoria. Ronda $_currentRound completada.'
           : 'Intenta memorizar mejor la secuencia.',
@@ -182,6 +199,9 @@ class _MemoryRoundsActivityScreenState
       _showFeedback = true;
       _feedbackCorrect = isSuccess;
     });
+
+    await spokenFeedback;
+    if (!mounted) return;
 
     if (_currentRound < MemoryRoundGenerator.totalRounds) {
       Future.delayed(_feedbackDuration, () {
@@ -331,10 +351,7 @@ class _MemoryRoundsActivityScreenState
           key: const ValueKey('input'),
           child: Column(
             children: [
-              MemorySlotRow(
-                target: _targetSequence,
-                user: _userSequence,
-              ),
+              MemorySlotRow(target: _targetSequence, user: _userSequence),
               const SizedBox(height: AppSpacing.xxl),
               MemoryElementGrid(
                 elements: MemoryRoundGenerator.elements,
