@@ -108,7 +108,7 @@ class TestEvaluate:
         response = client.post(
             "/api/activities/rounds/evaluate",
             json=valid_payload(),
-            headers=HEADERS,
+            headers=admin_headers(client),
         )
         assert response.status_code == 200
         data = response.get_json()["data"]
@@ -124,7 +124,7 @@ class TestEvaluate:
         payload = valid_payload()
         del payload["user"]
         response = client.post(
-            "/api/activities/rounds/evaluate", json=payload, headers=HEADERS
+            "/api/activities/rounds/evaluate", json=payload, headers=admin_headers(client)
         )
         assert response.status_code == 400
         assert "user" in response.get_json()["message"]
@@ -133,7 +133,7 @@ class TestEvaluate:
         response = client.post(
             "/api/activities/rounds/evaluate",
             json=valid_payload(n_rounds=2),
-            headers=HEADERS,
+            headers=admin_headers(client),
         )
         assert response.status_code == 400
         assert "rondas" in response.get_json()["message"]
@@ -144,7 +144,7 @@ class TestEvaluate:
         response = client.post(
             "/api/activities/rounds/evaluate",
             json=valid_payload(n_rounds=33),
-            headers=HEADERS,
+            headers=admin_headers(client),
         )
         assert response.status_code == 400
         assert "32" in response.get_json()["message"]
@@ -154,7 +154,7 @@ class TestEvaluate:
         response = client.post(
             "/api/activities/rounds/evaluate",
             json=valid_payload(n_rounds=32),
-            headers=HEADERS,
+            headers=admin_headers(client),
         )
         assert response.status_code == 200
         data = response.get_json()["data"]
@@ -164,7 +164,7 @@ class TestEvaluate:
         payload = valid_payload()
         payload["user"]["age"] = 99
         response = client.post(
-            "/api/activities/rounds/evaluate", json=payload, headers=HEADERS
+            "/api/activities/rounds/evaluate", json=payload, headers=admin_headers(client)
         )
         assert response.status_code == 400
 
@@ -176,7 +176,7 @@ class TestEvaluate:
         payload["user"]["age"] = 20
         payload["childAge"] = 20
         response = client.post(
-            "/api/predict", json=payload, headers=HEADERS
+            "/api/predict", json=payload, headers=admin_headers(client)
         )
         assert response.status_code == 200
         data = response.get_json()["data"]
@@ -190,7 +190,7 @@ class TestEvaluate:
             payload = valid_payload()
             payload["user"]["native_lang"] = native
             response = client.post(
-                "/api/predict", json=payload, headers=HEADERS
+                "/api/predict", json=payload, headers=admin_headers(client)
             )
             assert response.status_code == 200
             return response.get_json()["data"]["trace"]["applied_threshold"]
@@ -203,7 +203,7 @@ class TestEvaluate:
 
     def test_predict_sin_persistencia(self, client):
         response = client.post(
-            "/api/predict", json=valid_payload(), headers=HEADERS
+            "/api/predict", json=valid_payload(), headers=admin_headers(client)
         )
         assert response.status_code == 200
         data = response.get_json()["data"]
@@ -215,7 +215,7 @@ class TestEvaluate:
         client.post(
             "/api/activities/rounds/evaluate",
             json=valid_payload(),
-            headers=HEADERS,
+            headers=admin_headers(client),
         )
         results = client.get(
             "/api/results", headers=admin_headers(client)
@@ -276,7 +276,7 @@ class TestAdminPanel:
             client.post(
                 "/api/activities/rounds/evaluate",
                 json=valid_payload(),
-                headers=HEADERS,
+                headers=admin_headers(client),
             )
         results = client.get(
             "/api/results?limit=1", headers=admin_headers(client)
@@ -284,15 +284,14 @@ class TestAdminPanel:
         assert len(results) == 1
 
     def test_crear_usuario_valida_payload(self, client):
-        # La app móvil puede crear usuarios con la API key, pero el
-        # payload se valida (antes un JSON incompleto daba 500).
-        response = client.post("/api/users", json={}, headers=HEADERS)
+        # El alta administrativa conserva la validación; la app usa /auth/register.
+        response = client.post("/api/users", json={}, headers=admin_headers(client))
         assert response.status_code == 400
 
         response = client.post(
             "/api/users",
             json={"id": "u1", "name": "Tutor", "age": 30,
                   "gender": "Male"},
-            headers=HEADERS,
+            headers=admin_headers(client),
         )
         assert response.status_code == 200

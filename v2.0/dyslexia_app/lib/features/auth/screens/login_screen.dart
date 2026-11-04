@@ -3,8 +3,9 @@ import 'package:logger/logger.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../data/services/db/database_service.dart';
-import '../../../data/services/db/storage_service.dart';
+import '../../../data/services/auth/mobile_auth_service.dart';
+import '../../../data/services/db/local_auth_exception.dart';
+import '../../../data/services/api_exception.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../widgets/auth_card.dart';
 import '../widgets/auth_form_message.dart';
@@ -36,6 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _login() async {
+    if (_isLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -44,28 +46,19 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      final db = DatabaseService();
-      final userProfile = await db.loginUser(
-        username: _usernameController.text.trim(),
-        password: _passwordController.text,
+      final profile = await MobileAuthService().login(
+        _usernameController.text.trim(),
+        _passwordController.text,
       );
-
       if (mounted) {
-        if (userProfile != null) {
-          _logger.i('Login exitoso: ${userProfile.name}');
-
-          // Guardar perfil en StorageService
-          final storage = StorageService();
-          await storage.saveUserProfile(userProfile);
-
-          if (mounted) {
-            Navigator.of(context)
-                .pushReplacementNamed(AppRoutes.home, arguments: userProfile.id);
-          }
-        } else {
-          setState(() => _errorMessage = 'Usuario o contraseña incorrectos');
-        }
+        Navigator.of(
+          context,
+        ).pushReplacementNamed(AppRoutes.home, arguments: profile.id);
       }
+    } on LocalAuthException catch (e) {
+      if (mounted) setState(() => _errorMessage = e.message);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _errorMessage = e.message);
     } catch (e) {
       _logger.e('Error en login: $e');
       if (mounted) {
@@ -80,8 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _goToRegister() =>
-      Navigator.of(context).pushNamed(AppRoutes.register);
+  void _goToRegister() => Navigator.of(context).pushNamed(AppRoutes.register);
 
   void _goToForgotPassword() =>
       Navigator.of(context).pushNamed(AppRoutes.forgotPassword);
@@ -161,6 +153,8 @@ class _LoginForm extends StatelessWidget {
             controller: usernameController,
             enabled: !isLoading,
             label: 'Usuario',
+            autocorrect: false,
+            autofillHints: const [AutofillHints.username],
             hint: 'Ingresa tu usuario',
             prefixIcon: Icons.person_outline,
             textInputAction: TextInputAction.next,
@@ -176,6 +170,7 @@ class _LoginForm extends StatelessWidget {
             controller: passwordController,
             enabled: !isLoading,
             label: 'Contraseña',
+            autofillHints: const [AutofillHints.password],
             hint: 'Ingresa tu contraseña',
             prefixIcon: Icons.lock_outline,
             obscure: true,

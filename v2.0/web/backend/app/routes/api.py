@@ -17,9 +17,13 @@ import time
 from collections import defaultdict, deque
 from functools import wraps
 
-from flask import Blueprint, current_app, request
+from flask import Blueprint, current_app, request, g
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from app.models.database import db
 
 from app.utils.auth import admin_required, generate_admin_token
+from app.utils.mobile_auth import client_or_admin_required
 
 from app.config import Config
 from app.services.database_service import DatabaseService
@@ -130,14 +134,25 @@ def health():
     """Estado del servidor y del modelo de inferencia."""
     ready = inference_service.is_ready
     info = inference_service.model_info() if ready else {}
+    database_connected = True
+    try:
+        with db.engine.connect() as connection:
+            connection.execute(text('SELECT 1'))
+    except SQLAlchemyError as error:
+        database_connected = False
+        logger.warning('Base de datos no disponible (%s)', type(error).__name__)
     return Response.success(
         data={
-            "status": "healthy" if ready else "degraded",
+            "status": "healthy" if ready and database_connected else "degraded",
+            "database_connected": database_connected,
+            "database_driver": db.engine.dialect.name,
             "model_loaded": ready,
             "model_version": info.get("version"),
             "model_error": inference_service.load_error,
         },
-        message="Servidor operativo" if ready else "Servidor sin modelo",
+        message=("Base de datos no disponible" if not database_connected
+                 else "Servidor operativo" if ready else "Servidor sin modelo"),
+        status_code=200 if database_connected else 503,
     )
 
 
@@ -153,6 +168,7 @@ def model_info():
 # ==== INFERENCIA ====
 
 @api_bp.route('/predict', methods=['POST'])
+@client_or_admin_required
 @rate_limited
 def predict():
     """Inferencia pura sin persistencia. Mismo payload que rounds/evaluate.
@@ -176,6 +192,7 @@ def predict():
 
 
 @api_bp.route('/activities/rounds/evaluate', methods=['POST'])
+@client_or_admin_required
 @rate_limited
 def evaluate_rounds():
     """Evaluacion completa del cribado: valida, predice y persiste.
@@ -194,6 +211,24 @@ def evaluate_rounds():
     }
     """
     data = request.get_json(silent=True)
+
+    if getattr(g, 'mobile_user', None) is not None:
+        from app.models.database import Child
+        if not isinstance(data, dict):
+            return Response.error('Se requiere un objeto JSON', 400)
+        if data.get('userId') not in (None, g.mobile_user.id):
+            return Response.error('La evaluación no pertenece a esta sesión.', 403)
+        child = db.session.scalar(db.select(Child).where(Child.id == data.get('childId'), Child.user_id == g.mobile_user.id))
+        if child is None:
+            return Response.error('Perfil no encontrado.', 404)
+        if child.mobile_profile is None or not child.mobile_profile.consent:
+            return Response.error('Confirma el consentimiento del tutor antes de evaluar.', 403)
+        data = {**data, 'userId': g.mobile_user.id, 'userName': g.mobile_user.name,
+                'childName': child.name, 'childAge': child.age}
+        if isinstance(data.get('user'), dict):
+            data['user'] = {**data['user'], 'age': child.age, 'gender': child.gender,
+                            'native_lang': child.mobile_profile.native_lang,
+                            'other_lang': child.mobile_profile.other_lang}
 
     try:
         user, rounds = validate_evaluation_payload(data)
@@ -215,15 +250,20 @@ def evaluate_rounds():
 
     # ---- Persistencia (best effort: no rompe la respuesta al cliente) ----
     test_result_data = _build_test_result(data, user, prediction)
+    saved_id = None
     try:
         saved = db_service.create_test_result(test_result_data)
+        saved_id = saved.id
         logger.info("Resultado guardado en BD con ID: %s", saved.id)
     except Exception as exc:  # noqa: BLE001
         logger.warning("No se pudo guardar el resultado en BD: %s", exc)
+        if getattr(g, 'mobile_user', None) is not None:
+            return Response.error('No se pudo guardar la evaluación. Se conservará pendiente en la app.', 503)
 
     # ---- Respuesta (contrato estable con la app) ----
     return Response.success(
         data={
+            "id": saved_id,
             "result": "SÍ" if prediction["prediction"] else "NO",
             "probability": round(prediction["probability"] * 100, 2),
             "confidence": round(prediction["confidence"] * 100, 2),
@@ -328,6 +368,7 @@ def list_users():
 
 
 @api_bp.route('/users', methods=['POST'])
+@admin_required
 def create_user():
     """Alta de usuario (sincronización desde la app móvil)."""
     data = request.get_json(silent=True)
@@ -398,6 +439,7 @@ def list_children():
 
 
 @api_bp.route('/children', methods=['POST'])
+@admin_required
 def create_child():
     """Alta de niño (sincronización desde clientes autorizados)."""
     data = request.get_json(silent=True)

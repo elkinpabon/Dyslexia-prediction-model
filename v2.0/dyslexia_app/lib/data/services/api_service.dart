@@ -5,18 +5,12 @@ import 'package:logger/logger.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../models/round_data.dart';
+import 'auth/mobile_api_client.dart';
+import 'auth/account_repository.dart';
+import 'api_exception.dart';
+export 'api_exception.dart';
 
 /// Error de la API con mensaje apto para mostrar al usuario.
-class ApiException implements Exception {
-  final String message;
-  final int? statusCode;
-
-  const ApiException(this.message, {this.statusCode});
-
-  @override
-  String toString() => message;
-}
-
 /// Servicio de comunicación con el backend Flask.
 ///
 /// Superficie mínima y alineada con la API real:
@@ -43,8 +37,10 @@ class ApiService {
   Future<bool> checkHealth() async {
     try {
       final response = await http
-          .get(Uri.parse('${AppConstants.apiBaseUrl}/health'),
-              headers: _headers)
+          .get(
+            Uri.parse('${AppConstants.apiBaseUrl}/health'),
+            headers: _headers,
+          )
           .timeout(const Duration(seconds: 3));
 
       _isConnected = response.statusCode == 200;
@@ -61,8 +57,10 @@ class ApiService {
   Future<Map<String, dynamic>?> getModelInfo() async {
     try {
       final response = await http
-          .get(Uri.parse('${AppConstants.apiBaseUrl}/model/info'),
-              headers: _headers)
+          .get(
+            Uri.parse('${AppConstants.apiBaseUrl}/model/info'),
+            headers: _headers,
+          )
           .timeout(AppConstants.apiTimeout);
 
       if (response.statusCode == 200) {
@@ -91,9 +89,17 @@ class ApiService {
     String? userName,
     String? childName,
   }) async {
+    final remoteChildId = childId == null
+        ? null
+        : await AccountRepository().ensureChildSynced(childId);
+    if (childId != null && remoteChildId == null) {
+      throw const ApiException(
+        'Sincroniza el perfil del niño antes de enviar la evaluación.',
+      );
+    }
     final requestData = {
       'userId': userId ?? 'user_${DateTime.now().millisecondsSinceEpoch}',
-      'childId': childId,
+      'childId': remoteChildId,
       'userName': userName ?? 'Usuario Tablet',
       'childName': childName ?? 'Niño',
       'childAge': userData['age'] ?? 8,
@@ -126,13 +132,11 @@ class ApiService {
 
     late final http.Response response;
     try {
-      response = await http
-          .post(
-            Uri.parse('${AppConstants.apiBaseUrl}/activities/rounds/evaluate'),
-            headers: _headers,
-            body: jsonEncode(requestData),
-          )
-          .timeout(AppConstants.apiTimeout);
+      response = await MobileApiClient().request(
+        'POST',
+        '/activities/rounds/evaluate',
+        data: requestData,
+      );
     } catch (e) {
       _logger.e('Error de red evaluando actividades: $e');
       throw const ApiException(

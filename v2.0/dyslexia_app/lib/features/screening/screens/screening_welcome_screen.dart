@@ -34,6 +34,15 @@ class ScreeningWelcomeScreen extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 720),
             child: Column(
               children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: AppButton.ghost(
+                    label: 'Volver',
+                    icon: Icons.arrow_back_rounded,
+                    color: AppColors.screening,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.xl),
                 // Héroe con la identidad del test de cribado.
                 FadeSlideIn(

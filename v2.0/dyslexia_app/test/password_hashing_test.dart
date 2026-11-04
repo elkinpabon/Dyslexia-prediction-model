@@ -51,8 +51,11 @@ void main() {
   group('Verificación de contraseñas', () {
     String buildStoredHash(String password, {int iterations = 10000}) {
       final salt = utf8.encode('un-salt-de-16-b!');
-      final derived =
-          DatabaseService.pbkdf2Sha256(utf8.encode(password), salt, iterations);
+      final derived = DatabaseService.pbkdf2Sha256(
+        utf8.encode(password),
+        salt,
+        iterations,
+      );
       return 'pbkdf2:$iterations:${base64Encode(salt)}:${base64Encode(derived)}';
     }
 
@@ -79,6 +82,28 @@ void main() {
         DatabaseService.checkPassword('x', 'pbkdf2:no-numerico:AA==:AA==').ok,
         isFalse,
       );
+    });
+
+    test('hashes históricos respetan sus iteraciones guardadas', () {
+      // Vector calculado independientemente con HMAC-SHA256 de Python.
+      const stored =
+          'pbkdf2:2000:c2FsdC10ZXN0LWN1ZW50YQ==:rLGKjzVySZwPcyT3Chjz/hoZXKbHyMQ8r1nDRP8AAmc=';
+      final check = DatabaseService.checkPassword('ClaveDePrueba123!', stored);
+      expect(check.ok, isTrue);
+      expect(check.needsRehash, isTrue);
+    });
+
+    test('rechaza salt y hash ilegibles o incompletos sin excepciones', () {
+      for (final stored in [
+        'pbkdf2:10000:@@@:@@@',
+        'pbkdf2:10000::',
+        'pbkdf2:10000:AA==:AA==',
+        'pbkdf2:0:AA==:AA==',
+        'pbkdf2:999999999:AA==:AA==',
+        'pbkdf2:10000',
+      ]) {
+        expect(DatabaseService.checkPassword('clave', stored).ok, isFalse);
+      }
     });
   });
 }

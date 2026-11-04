@@ -12,9 +12,16 @@ import 'package:dyslexia_app/features/screening/models/screening_phase.dart';
 class _SilentAudio implements AudioService {
   @override
   Future<void> initializeTts() async {}
+  @override
+  Future<void> prepare(String text, {double? rate}) async {}
 
   @override
-  Future<void> speak(String text, {double? rate, double? pitch}) async {}
+  Future<void> speak(
+    String text, {
+    double? rate,
+    double? pitch,
+    Object? owner,
+  }) async {}
 
   @override
   Future<void> speakWithPause(
@@ -22,10 +29,11 @@ class _SilentAudio implements AudioService {
     double? rate,
     double? pitch,
     Duration pause = const Duration(milliseconds: 800),
+    Object? owner,
   }) async {}
 
   @override
-  Future<void> stopSpeaking() async {}
+  Future<void> stopSpeaking({Object? owner}) async {}
 
   @override
   void dispose() {}
@@ -57,8 +65,11 @@ void main() {
           async.elapse(const Duration(milliseconds: 200));
           guard++;
         }
-        expect(state['phase'], 'reproducing',
-            reason: 'La secuencia de memoria nunca llegó a reproducirse');
+        expect(
+          state['phase'],
+          'reproducing',
+          reason: 'La secuencia de memoria nunca llegó a reproducirse',
+        );
         final sequence = List<String>.from(state['sequence'] as List);
         for (final letter in sequence) {
           controller.handleMemoryInput(letter);
@@ -102,15 +113,22 @@ void main() {
         }
 
         // --- Contrato que consume el backend/modelo ---
-        expect(result, isNotNull,
-            reason: 'El test no terminó tras responder todas las tareas');
+        expect(
+          result,
+          isNotNull,
+          reason: 'El test no terminó tras responder todas las tareas',
+        );
         expect(result!.rounds.length, ScreeningTestController.totalTasks);
         expect(result!.activityId, 'screening_test');
 
         for (final round in result!.rounds) {
-          expect(round.clicks, round.hits + round.misses,
-              reason: 'Invariante de métricas roto en la ronda '
-                  '${round.roundNumber}');
+          expect(
+            round.clicks,
+            round.hits + round.misses,
+            reason:
+                'Invariante de métricas roto en la ronda '
+                '${round.roundNumber}',
+          );
           // Todas las respuestas fueron correctas.
           expect(round.misses, 0);
           expect(round.accuracy, closeTo(1.0, 1e-9));
@@ -122,8 +140,11 @@ void main() {
         );
 
         // --- Maquinaria de reanudación ---
-        expect(progressLog.length, ScreeningTestController.totalTasks,
-            reason: 'Debe emitirse progreso tras CADA tarea');
+        expect(
+          progressLog.length,
+          ScreeningTestController.totalTasks,
+          reason: 'Debe emitirse progreso tras CADA tarea',
+        );
         expect(progressLog.last.nextTask, ScreeningTestController.totalTasks);
         expect(progressLog.first.nextTask, 1);
         expect(progressLog[10].rounds.length, 11);
@@ -132,8 +153,7 @@ void main() {
       });
     });
 
-    test('un fallo con reintento acumula misses sin romper el invariante',
-        () {
+    test('un fallo con reintento acumula misses sin romper el invariante', () {
       fakeAsync((async) {
         final controller = ScreeningTestController(
           userId: 'tutor-1',

@@ -53,3 +53,4 @@ coverage/
 *.log
 web/backend/dyslexia.db
 .runtime/
+/CA Cert/

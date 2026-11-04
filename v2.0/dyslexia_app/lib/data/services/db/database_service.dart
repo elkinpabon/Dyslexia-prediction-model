@@ -11,14 +11,26 @@ import '../../models/activity_result.dart';
 import '../../models/child_profile.dart';
 import '../../models/pending_screening.dart';
 import '../../models/round_data.dart';
+import 'local_auth_exception.dart';
 
-/// Servicio de base de datos SQLite para autenticación y gestión de usuarios
+/// Caché SQLite y compatibilidad con cuentas antiguas. Las cuentas nuevas
+/// se autentican en MobileAuthService, no con las contraseñas de esta base.
 class DatabaseService {
   static final DatabaseService _instance = DatabaseService._internal();
   factory DatabaseService() => _instance;
-  DatabaseService._internal();
+  DatabaseService._internal() : _pathOverride = null, _factoryOverride = null;
 
-  static Database? _database;
+  @visibleForTesting
+  DatabaseService.forTesting({
+    required String path,
+    required DatabaseFactory factory,
+  }) : _pathOverride = path,
+       _factoryOverride = factory;
+
+  Database? _database;
+  Future<Database>? _opening;
+  final String? _pathOverride;
+  final DatabaseFactory? _factoryOverride;
   final _logger = Logger();
 
   static const String _usersTable = 'users';
@@ -28,44 +40,34 @@ class DatabaseService {
 
   /// Inicializar la base de datos
   Future<Database> get database async {
-    _database ??= await _initializeDatabase();
-    return _database!;
+    if (_database != null && _database!.isOpen) return _database!;
+    final opening = _opening ??= _initializeDatabase();
+    try {
+      return _database = await opening;
+    } finally {
+      if (identical(_opening, opening)) _opening = null;
+    }
   }
 
   /// Inicializar y crear tablas
   Future<Database> _initializeDatabase() async {
-    final dbPath = await getDatabasesPath();
-    final path = join(dbPath, 'dyslexia_app.db');
+    final path =
+        _pathOverride ?? join(await getDatabasesPath(), 'dyslexia_app.db');
 
     _logger.i('Database path: $path');
 
     try {
-      return await openDatabase(
+      return await (_factoryOverride ?? databaseFactory).openDatabase(
         path,
-        version: 6,
-        onCreate: _createTables,
-        onUpgrade: _onUpgrade,
-      );
-    } catch (e) {
-      _logger.e('Error opening database: $e');
-      _logger.i('Attempting to delete and recreate database...');
-
-      try {
-        // Borrar la BD corrupta
-        await deleteDatabase(path);
-        _logger.i('Database deleted, recreating...');
-
-        // Recrear
-        return await openDatabase(
-          path,
-          version: 6,
+        options: OpenDatabaseOptions(
+          version: 7,
           onCreate: _createTables,
           onUpgrade: _onUpgrade,
-        );
-      } catch (e2) {
-        _logger.e('Failed to recreate database: $e2');
-        rethrow;
-      }
+        ),
+      );
+    } catch (e) {
+      _logger.e('No se pudo abrir la base local; se conserva sin cambios: $e');
+      rethrow;
     }
   }
 
@@ -177,6 +179,20 @@ class DatabaseService {
         _logger.w('consent column may already exist: $e');
       }
     }
+    if (oldVersion < 7) {
+      final users = await db.rawQuery('PRAGMA table_info($_usersTable)');
+      if (!users.any((column) => column['name'] == 'authMode')) {
+        await db.execute(
+          "ALTER TABLE $_usersTable ADD COLUMN authMode TEXT NOT NULL DEFAULT 'local'",
+        );
+      }
+      final children = await db.rawQuery('PRAGMA table_info($_childrenTable)');
+      if (!children.any((column) => column['name'] == 'remoteId')) {
+        await db.execute(
+          'ALTER TABLE $_childrenTable ADD COLUMN remoteId TEXT',
+        );
+      }
+    }
   }
 
   /// Crear tablas
@@ -193,7 +209,8 @@ class DatabaseService {
         fullName TEXT NOT NULL,
         age INTEGER NOT NULL,
         createdAt TEXT NOT NULL,
-        updatedAt TEXT NOT NULL
+        updatedAt TEXT NOT NULL,
+        authMode TEXT NOT NULL DEFAULT 'local'
       )
     ''');
 
@@ -212,6 +229,7 @@ class DatabaseService {
         notes TEXT,
         createdAt TEXT NOT NULL,
         updatedAt TEXT,
+        remoteId TEXT,
         FOREIGN KEY (tutorId) REFERENCES $_usersTable (id)
       )
     ''');
@@ -285,10 +303,14 @@ class DatabaseService {
   /// Derivación del esquema ANTERIOR (no era PBKDF2 estándar). Se conserva
   /// solo para verificar hashes ya almacenados; al hacer login con éxito
   /// se re-almacenan con [pbkdf2Sha256].
-  static List<int> _legacyDerive(String password, List<int> salt) {
+  static List<int> _legacyDerive(
+    String password,
+    List<int> salt,
+    int iterations,
+  ) {
     var block = Hmac(sha256, salt).convert(utf8.encode(password)).bytes;
     final result = List<int>.from(block);
-    for (var i = 1; i < _pbkdf2Iterations; i++) {
+    for (var i = 1; i < iterations; i++) {
       block = Hmac(sha256, utf8.encode(password)).convert(block).bytes;
       for (var j = 0; j < result.length; j++) {
         result[j] ^= block[j];
@@ -310,9 +332,32 @@ class DatabaseService {
   /// Deriva un hash con formato `pbkdf2:<iteraciones>:<saltB64>:<hashB64>`.
   static String _hashPassword(String password) {
     final salt = List<int>.generate(16, (_) => Random.secure().nextInt(256));
-    final derived = pbkdf2Sha256(utf8.encode(password), salt, _pbkdf2Iterations);
+    final derived = pbkdf2Sha256(
+      utf8.encode(password),
+      salt,
+      _pbkdf2Iterations,
+    );
     return 'pbkdf2:$_pbkdf2Iterations:${base64Encode(salt)}:'
         '${base64Encode(derived)}';
+  }
+
+  static ({int iterations, List<int> salt, List<int> digest})? _decodeHash(
+    String stored,
+  ) {
+    final parts = stored.split(':');
+    if (parts.length != 4) return null;
+    final iterations = int.tryParse(parts[1]);
+    if (iterations == null || iterations <= 0 || iterations > 1000000) {
+      return null;
+    }
+    try {
+      final salt = base64Decode(parts[2]);
+      final digest = base64Decode(parts[3]);
+      if (salt.isEmpty || salt.length > 128 || digest.length != 32) return null;
+      return (iterations: iterations, salt: salt, digest: digest);
+    } on FormatException {
+      return null;
+    }
   }
 
   /// Verifica una contraseña contra el hash almacenado.
@@ -325,13 +370,13 @@ class DatabaseService {
     String stored,
   ) {
     if (stored.startsWith('pbkdf2:')) {
-      final parts = stored.split(':');
-      final iterations = parts.length == 4 ? int.tryParse(parts[1]) : null;
-      if (iterations == null || iterations <= 0) {
+      final hash = _decodeHash(stored);
+      if (hash == null) {
         return (ok: false, needsRehash: false);
       }
-      final salt = base64Decode(parts[2]);
-      final expected = base64Decode(parts[3]);
+      final iterations = hash.iterations;
+      final salt = hash.salt;
+      final expected = hash.digest;
 
       final derived = pbkdf2Sha256(utf8.encode(password), salt, iterations);
       if (_constantTimeEquals(derived, expected)) {
@@ -340,11 +385,8 @@ class DatabaseService {
 
       // Hash creado por el esquema anterior (pre-RFC 2898): verificar con
       // esa derivación y migrar en el login.
-      final legacy = _legacyDerive(password, salt);
-      return (
-        ok: _constantTimeEquals(legacy, expected),
-        needsRehash: true,
-      );
+      final legacy = _legacyDerive(password, salt, iterations);
+      return (ok: _constantTimeEquals(legacy, expected), needsRehash: true);
     }
 
     // Formato más antiguo: texto plano.
@@ -352,6 +394,38 @@ class DatabaseService {
   }
 
   // ==================== USUARIOS ====================
+
+  /// Conserva cuentas antiguas con mayúsculas o espacios sin fusionarlas.
+  Future<Map<String, Object?>?> _findUser(
+    DatabaseExecutor db,
+    String username,
+  ) async {
+    final input = username.trim();
+    final exact = await db.query(
+      _usersTable,
+      where: 'username = ?',
+      whereArgs: [input],
+    );
+    if (exact.isNotEmpty) return exact.first;
+    final identities = await db.query(_usersTable, columns: ['id', 'username']);
+    final matches = identities
+        .where(
+          (row) =>
+              (row['username'] as String).trim().toLowerCase() ==
+              input.toLowerCase(),
+        )
+        .toList();
+    if (matches.length > 1) {
+      throw const LocalAuthException(LocalAuthFailure.ambiguousUsername);
+    }
+    if (matches.isEmpty) return null;
+    final rows = await db.query(
+      _usersTable,
+      where: 'id = ?',
+      whereArgs: [matches.single['id']],
+    );
+    return rows.single;
+  }
 
   /// Registrar nuevo usuario
   Future<UserProfile?> registerUser({
@@ -365,13 +439,14 @@ class DatabaseService {
       final db = await database;
 
       // Verificar si usuario ya existe
+      final existingUser = await _findUser(db, username);
       final existing = await db.query(
         _usersTable,
-        where: 'username = ? OR email = ?',
-        whereArgs: [username, email],
+        where: 'LOWER(TRIM(email)) = ?',
+        whereArgs: [email.trim().toLowerCase()],
       );
 
-      if (existing.isNotEmpty) {
+      if (existingUser != null || existing.isNotEmpty) {
         _logger.w('Usuario o email ya existe');
         return null;
       }
@@ -381,9 +456,9 @@ class DatabaseService {
 
       await db.insert(_usersTable, {
         'id': id,
-        'username': username,
+        'username': username.trim(),
         'password': _hashPassword(password),
-        'email': email,
+        'email': email.trim().toLowerCase(),
         'fullName': fullName,
         'age': age,
         'createdAt': now,
@@ -412,19 +487,16 @@ class DatabaseService {
     try {
       final db = await database;
 
-      final result = await db.query(
-        _usersTable,
-        where: 'username = ?',
-        whereArgs: [username],
-      );
-
-      if (result.isEmpty) {
-        _logger.w('Credenciales inválidas');
-        return null;
+      final user = await _findUser(db, username);
+      if (user == null) {
+        throw const LocalAuthException(LocalAuthFailure.accountNotFound);
       }
-
-      final user = result.first;
       final stored = user['password'] as String;
+      if (stored.startsWith('pbkdf2:') && _decodeHash(stored) == null) {
+        throw const LocalAuthException(
+          LocalAuthFailure.invalidStoredCredentials,
+        );
+      }
 
       final check = checkPassword(password, stored);
       if (!check.ok) {
@@ -437,7 +509,10 @@ class DatabaseService {
       if (check.needsRehash) {
         await db.update(
           _usersTable,
-          {'password': _hashPassword(password)},
+          {
+            'password': _hashPassword(password),
+            'updatedAt': DateTime.now().toIso8601String(),
+          },
           where: 'id = ?',
           whereArgs: [user['id']],
         );
@@ -450,9 +525,11 @@ class DatabaseService {
         age: user['age'] as int,
         createdAt: DateTime.parse(user['createdAt'] as String),
       );
+    } on LocalAuthException {
+      rethrow;
     } catch (e) {
       _logger.e('Error en login: $e');
-      return null;
+      throw const LocalAuthException(LocalAuthFailure.storageUnavailable);
     }
   }
 
@@ -470,21 +547,15 @@ class DatabaseService {
     try {
       final db = await database;
 
-      final rows = await db.query(
-        _usersTable,
-        where: 'username = ?',
-        whereArgs: [username],
-      );
-      if (rows.isEmpty) {
+      final user = await _findUser(db, username);
+      if (user == null) {
         _logger.w('Reset de contraseña: usuario no encontrado');
         return false;
       }
 
-      final user = rows.first;
       final storedEmail =
           (user['email'] as String?)?.trim().toLowerCase() ?? '';
-      if (storedEmail.isEmpty ||
-          storedEmail != email.trim().toLowerCase()) {
+      if (storedEmail.isEmpty || storedEmail != email.trim().toLowerCase()) {
         _logger.w('Reset de contraseña: el email no coincide');
         return false;
       }
@@ -501,9 +572,11 @@ class DatabaseService {
 
       _logger.i('Contraseña restablecida para $username');
       return true;
+    } on LocalAuthException {
+      rethrow;
     } catch (e) {
       _logger.e('Error restableciendo contraseña: $e');
-      return false;
+      throw const LocalAuthException(LocalAuthFailure.storageUnavailable);
     }
   }
 
@@ -529,11 +602,7 @@ class DatabaseService {
           where: 'tutorId = ?',
           whereArgs: [userId],
         );
-        await txn.delete(
-          _usersTable,
-          where: 'id = ?',
-          whereArgs: [userId],
-        );
+        await txn.delete(_usersTable, where: 'id = ?', whereArgs: [userId]);
       });
 
       _logger.i('Cuenta eliminada con todos sus datos: $userId');
@@ -549,15 +618,8 @@ class DatabaseService {
     try {
       final db = await database;
 
-      final result = await db.query(
-        _usersTable,
-        where: 'username = ?',
-        whereArgs: [username],
-      );
-
-      if (result.isEmpty) return null;
-
-      final user = result.first;
+      final user = await _findUser(db, username);
+      if (user == null) return null;
 
       return UserProfile(
         id: user['id'] as String,
@@ -627,6 +689,194 @@ class DatabaseService {
   }
 
   // ==================== PERFILES DE NIÑOS ====================
+
+  /// Una copia remota no vuelve a ser autoridad para validar contraseñas.
+  Future<Map<String, dynamic>?> legacyAccount(
+    String username,
+    String password,
+  ) async {
+    final db = await database;
+    final row = await _findUser(db, username);
+    if (row == null || row['authMode'] == 'remote') return null;
+    final profile = await loginUser(username: username, password: password);
+    if (profile == null) return null;
+    return {
+      'id': row['id'],
+      'username': (row['username'] as String).trim(),
+      'email': row['email'],
+      'name': row['fullName'],
+      'age': row['age'],
+    };
+  }
+
+  Future<void> cacheServerAccount(
+    UserProfile profile, {
+    String? legacyId,
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final cached = {
+        'id': profile.id,
+        'username': '@remote:${profile.id}',
+        'password': '!remote-account!',
+        'email': '${profile.id}@remote.invalid',
+        'fullName': profile.name,
+        'age': profile.age,
+        'authMode': 'remote',
+        'createdAt': profile.createdAt.toIso8601String(),
+        'updatedAt': DateTime.now().toIso8601String(),
+      };
+      final existing = await txn.query(
+        _usersTable,
+        columns: ['id'],
+        where: 'id = ?',
+        whereArgs: [profile.id],
+      );
+      if (existing.isEmpty) {
+        await txn.insert(_usersTable, cached);
+      } else {
+        await txn.update(
+          _usersTable,
+          cached,
+          where: 'id = ?',
+          whereArgs: [profile.id],
+        );
+      }
+      if (legacyId != null && legacyId != profile.id) {
+        await txn.update(
+          _childrenTable,
+          {'tutorId': profile.id},
+          where: 'tutorId = ?',
+          whereArgs: [legacyId],
+        );
+        await txn.update(
+          _activityResultsTable,
+          {'userId': profile.id},
+          where: 'userId = ?',
+          whereArgs: [legacyId],
+        );
+        await txn.update(
+          _pendingScreeningsTable,
+          {'userId': profile.id},
+          where: 'userId = ?',
+          whereArgs: [legacyId],
+        );
+        await txn.delete(_usersTable, where: 'id = ?', whereArgs: [legacyId]);
+      }
+    });
+  }
+
+  Future<String?> getRemoteChildId(String childId) async {
+    final db = await database;
+    final rows = await db.query(
+      _childrenTable,
+      columns: ['remoteId'],
+      where: 'id = ?',
+      whereArgs: [childId],
+    );
+    return rows.isEmpty ? null : rows.single['remoteId'] as String?;
+  }
+
+  Future<void> cacheRemoteChild(
+    String userId,
+    Map<String, dynamic> remote,
+  ) async {
+    final db = await database;
+    final id = remote['id'] as String;
+    var existing = await db.query(
+      _childrenTable,
+      where: 'tutorId = ? AND remoteId = ?',
+      whereArgs: [userId, id],
+    );
+    if (existing.isEmpty && remote['client_id'] != null) {
+      existing = await db.query(
+        _childrenTable,
+        where: 'tutorId = ? AND id = ?',
+        whereArgs: [userId, remote['client_id']],
+      );
+    }
+    final localId = existing.isEmpty ? id : existing.single['id'] as String;
+    final data = {
+      'id': localId,
+      'remoteId': id,
+      'tutorId': userId,
+      'name': remote['name'],
+      'age': remote['age'],
+      'gender': remote['gender'],
+      'nativeLang': remote['native_lang'] == true ? 1 : 0,
+      'otherLang': remote['other_lang'] == true ? 1 : 0,
+      'consent': remote['consent'] == true ? 1 : 0,
+      'dateOfBirth': remote['birth_date'],
+      'notes': remote['notes'],
+      'createdAt': remote['created_at'],
+      'updatedAt': remote['updated_at'],
+    };
+    if (existing.isEmpty) {
+      await db.insert(_childrenTable, data);
+    } else {
+      await db.update(
+        _childrenTable,
+        data,
+        where: 'id = ?',
+        whereArgs: [localId],
+      );
+    }
+  }
+
+  Future<void> removeDeletedRemoteChildren(
+    String userId,
+    Set<String> remoteIds,
+  ) async {
+    final db = await database;
+    final rows = await db.query(
+      _childrenTable,
+      columns: ['id', 'remoteId'],
+      where: 'tutorId = ? AND remoteId IS NOT NULL',
+      whereArgs: [userId],
+    );
+    for (final row in rows) {
+      if (!remoteIds.contains(row['remoteId'])) {
+        await deleteChild(row['id'] as String);
+      }
+    }
+  }
+
+  Future<void> cacheRemoteResults(String userId, List<dynamic> results) async {
+    final db = await database;
+    for (final raw in results) {
+      final remote = Map<String, dynamic>.from(raw as Map);
+      final cached = await db.query(
+        _activityResultsTable,
+        columns: ['id'],
+        where: 'id = ?',
+        whereArgs: ['remote_${remote['id']}'],
+      );
+      if (cached.isNotEmpty) {
+        continue; // El resultado local puede contener métricas más detalladas.
+      }
+      final children = await db.query(
+        _childrenTable,
+        columns: ['id'],
+        where: 'tutorId = ? AND remoteId = ?',
+        whereArgs: [userId, remote['child_id']],
+      );
+      if (children.isEmpty) continue;
+      await db.insert(_activityResultsTable, {
+        'id': 'remote_${remote['id']}',
+        'userId': userId,
+        'childId': children.single['id'],
+        'activityId': remote['activity_id'],
+        'activityName': remote['activity_name'],
+        'timestamp': remote['timestamp'],
+        'result': remote['result'],
+        'probability': remote['probability'],
+        'confidence': remote['confidence'],
+        'kind': 'screening',
+        'durationSeconds': remote['duration_seconds'] ?? 0,
+        'details': jsonEncode(remote['details'] ?? {}),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+  }
 
   /// Crear perfil de niño
   Future<ChildProfile?> createChild({
@@ -787,11 +1037,7 @@ class DatabaseService {
           where: 'childId = ?',
           whereArgs: [childId],
         );
-        await txn.delete(
-          _childrenTable,
-          where: 'id = ?',
-          whereArgs: [childId],
-        );
+        await txn.delete(_childrenTable, where: 'id = ?', whereArgs: [childId]);
       });
 
       _logger.i('Perfil de niño y sus datos eliminados: $childId');
@@ -825,7 +1071,10 @@ class DatabaseService {
 
       final db = await database;
 
-      final id = 'result_${DateTime.now().millisecondsSinceEpoch}';
+      final remoteId = result.details['server_result_id'];
+      final id = remoteId == null
+          ? 'result_${DateTime.now().millisecondsSinceEpoch}'
+          : 'remote_$remoteId';
 
       final dataToInsert = {
         'id': id,
@@ -844,7 +1093,11 @@ class DatabaseService {
 
       _logger.i('   Datos a insertar: ${dataToInsert.keys.join(", ")}');
 
-      final insertedId = await db.insert(_activityResultsTable, dataToInsert);
+      final insertedId = await db.insert(
+        _activityResultsTable,
+        dataToInsert,
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
 
       _logger.i('Resultado guardado exitosamente!');
       _logger.i('   ID insertado: $insertedId');
@@ -1091,9 +1344,10 @@ class DatabaseService {
 
   /// Cerrar base de datos
   Future<void> close() async {
-    if (_database != null) {
-      await _database!.close();
-      _database = null;
-    }
+    final pending = _opening;
+    if (pending != null) await pending;
+    final db = _database;
+    _database = null;
+    await db?.close();
   }
 }

@@ -2,12 +2,29 @@
 
 import hashlib
 import os
+import logging
+import struct
+import tempfile
+import time
+import re
 from collections import OrderedDict
-from threading import Lock
+from concurrent.futures import Future
+from dataclasses import dataclass
+from pathlib import Path
+from threading import BoundedSemaphore, Lock
 
 from elevenlabs import ElevenLabs, VoiceSettings
 from elevenlabs.core.api_error import ApiError
 from app.services.speech_audio import prepare_wav
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class SpeechAudioResult:
+    audio: bytes
+    cache_status: str
+    elapsed_ms: float
 
 
 class SpeechProviderError(Exception):
@@ -39,7 +56,7 @@ def provider_error(error):
 class SpeechService:
     """Caché acotada de WAV por voz, modelo, velocidad y texto, por proceso."""
 
-    def __init__(self, voice_id, model_id, client_factory=ElevenLabs):
+    def __init__(self, voice_id, model_id, client_factory=ElevenLabs, cache_dir=None):
         self.voice_id = voice_id
         self.model_id = model_id
         self._client_factory = client_factory
@@ -47,24 +64,114 @@ class SpeechService:
         self._cache = OrderedDict()
         self._cache_bytes = 0
         self._lock = Lock()
+        self._pending = {}
+        self._slots = BoundedSemaphore(2)
+        self._cache_dir = Path(cache_dir) if cache_dir else None
 
     def synthesize(self, text, speed):
+        return self.render(text, speed).audio
+
+    def render(self, text, speed):
+        started = time.perf_counter()
+        audio, status = self._obtain(text, speed)
+        return SpeechAudioResult(audio, status, (time.perf_counter() - started) * 1000)
+
+    def _disk_read(self, key):
+        if self._cache_dir is None:
+            return None
+        path = self._cache_dir / f'{key}.wav'
+        try:
+            if time.time() - path.stat().st_mtime > 7 * 24 * 3600:
+                path.unlink(missing_ok=True)
+                return None
+            audio = path.read_bytes()
+            if (len(audio) < 44 or audio[:4] != b'RIFF' or audio[8:12] != b'WAVE'
+                    or struct.unpack('<I', audio[4:8])[0] + 8 != len(audio)):
+                path.unlink(missing_ok=True)
+                return None
+            return audio
+        except (OSError, ValueError):
+            return None
+
+    def _disk_write(self, key, audio):
+        if self._cache_dir is None:
+            return
+        temporary = None
+        try:
+            self._cache_dir.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=self._cache_dir, suffix='.tmp', delete=False) as output:
+                temporary = Path(output.name)
+                output.write(audio)
+            os.replace(temporary, self._cache_dir / f'{key}.wav')
+            files = sorted((path for path in self._cache_dir.glob('*.wav')
+                            if re.fullmatch(r'[a-f0-9]{64}\.wav', path.name)),
+                           key=lambda path: path.stat().st_mtime)
+            total = sum(path.stat().st_size for path in files)
+            while len(files) > 256 or total > 128 * 1024 * 1024:
+                oldest = files.pop(0)
+                total -= oldest.stat().st_size
+                oldest.unlink(missing_ok=True)
+        except OSError:
+            logger.warning('Caché de voz en disco no disponible; se conserva la caché en memoria.')
+        finally:
+            if temporary is not None:
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+    def _obtain(self, text, speed):
         if not os.getenv('ELEVENLABS_API_KEY'):
             raise SpeechProviderError('Falta configurar ElevenLabs en el servidor.', 'VOICE_NOT_CONFIGURED', 503)
 
         key = hashlib.sha256(
-            f'{self.voice_id}|{self.model_id}|wav24-v1|{speed:.2f}|{text}'.encode('utf-8')
+            f'{self.voice_id}|{self.model_id}|wav24-profile-0.6-0.8-0.0-v3|{speed:.2f}|{text}'.encode('utf-8')
         ).hexdigest()
-        # Evita que dos peticiones simultáneas generen dos veces la misma frase.
         with self._lock:
             if key in self._cache:
                 self._cache.move_to_end(key)
-                return self._cache[key]
+                return self._cache[key], 'memory'
+            pending = self._pending.get(key)
+            owner = pending is None
+            if owner:
+                pending = self._pending[key] = Future()
+        if not owner:
+            return pending.result(timeout=34), 'shared'
+        try:
+            audio = self._disk_read(key)
+            status = 'disk'
+            if audio is None:
+                if not self._slots.acquire(timeout=5):
+                    raise SpeechProviderError('La voz está ocupada. Inténtalo de nuevo.', 'VOICE_BUSY', 503)
+                try:
+                    audio = self._generate(text, speed)
+                finally:
+                    self._slots.release()
+                self._disk_write(key, audio)
+                status = 'generated'
+            with self._lock:
+                if len(audio) <= 16 * 1024 * 1024:
+                    self._cache[key] = audio
+                    self._cache_bytes += len(audio)
+                    while len(self._cache) > 128 or self._cache_bytes > 16 * 1024 * 1024:
+                        _, expired = self._cache.popitem(last=False)
+                        self._cache_bytes -= len(expired)
+                pending.set_result(audio)
+            return audio, status
+        except Exception as error:
+            pending.set_exception(error)
+            raise
+        finally:
+            with self._lock:
+                self._pending.pop(key, None)
+
+    def _generate(self, text, speed):
+        with self._lock:
             if self._client is None:
                 self._client = self._client_factory(timeout=25.0)
-            try:
-                options = {} if self.model_id == 'eleven_multilingual_v2' else {'language_code': 'es'}
-                pcm = b''.join(self._client.text_to_speech.convert(
+        try:
+            options = {} if self.model_id == 'eleven_multilingual_v2' else {'language_code': 'es'}
+            pcm = b''.join(self._client.text_to_speech.convert(
                     text=text,
                     voice_id=self.voice_id,
                     model_id=self.model_id,
@@ -74,18 +181,11 @@ class SpeechService:
                         stability=0.6,
                         similarity_boost=0.8,
                         use_speaker_boost=False,
-                        style=0.15,
+                        style=0.0,
                         speed=speed,
                     ),
                     **options,
-                ))
-            except ApiError as error:
-                raise provider_error(error) from None
-            audio = prepare_wav(pcm)
-            if len(audio) <= 16 * 1024 * 1024:
-                self._cache[key] = audio
-                self._cache_bytes += len(audio)
-                while len(self._cache) > 128 or self._cache_bytes > 16 * 1024 * 1024:
-                    _, expired = self._cache.popitem(last=False)
-                    self._cache_bytes -= len(expired)
-            return audio
+            ))
+        except ApiError as error:
+            raise provider_error(error) from None
+        return prepare_wav(pcm)

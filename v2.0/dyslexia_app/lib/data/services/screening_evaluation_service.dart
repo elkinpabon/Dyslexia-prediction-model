@@ -67,6 +67,7 @@ class ScreeningEvaluationService {
       probability: (response['probability'] as num).toDouble(),
       confidence: (response['confidence'] as num).toDouble(),
       details: {
+        'server_result_id': response['id'],
         'risk_level': response['risk_level'],
         'recommendation': response['recommendation'],
         'model_version': response['model']?['version'],

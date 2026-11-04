@@ -5,6 +5,8 @@ import sys
 import io
 import struct
 import wave
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -35,8 +37,12 @@ def setup(monkeypatch):
 
 
 def post(client, payload):
+    login = client.post('/api/admin/login', json={
+        'username': TestingConfig.ADMIN_USERNAME, 'password': TestingConfig.ADMIN_PASSWORD,
+    }, headers={'X-Api-Key': TestingConfig.API_KEY})
+    token = login.json['data']['token']
     return client.post('/api/speech/synthesize', json=payload,
-                       headers={'X-Api-Key': TestingConfig.API_KEY})
+                       headers={'X-Api-Key': TestingConfig.API_KEY, 'Authorization': f'Bearer {token}'})
 
 
 def test_speech_requires_api_key(setup):
@@ -67,11 +73,11 @@ def test_katherine_returns_wav_and_reuses_identical_instructions(setup):
             assert audio.getframerate() == 24000
             assert audio.getnchannels() == 1
             assert audio.getnframes() == 480
-        assert response.headers['X-Speech-Voice'] == 'Katherine'
+        assert response.headers['X-Speech-Voice'] == 'Eva'
     convert.assert_called_once()
     factory.assert_called_once_with(timeout=25.0)
     args = convert.call_args.kwargs
-    assert args['voice_id'] == 'tSnfesUMPgbLTdwP0t2V'
+    assert args['voice_id'] == 'p7sm2zw5Us66lZr2brDW'
     assert args['voice_settings'].use_speaker_boost is False
     assert args['text'] == 'Escucha con atención.'
     assert 'language_code' not in args
@@ -149,3 +155,51 @@ def test_wav_keeps_headroom_and_smooths_edges_without_amplifying():
 def test_wav_rejects_incomplete_pcm(pcm):
     with pytest.raises(ValueError):
         prepare_wav(pcm)
+
+
+def test_different_phrases_do_not_wait_for_a_global_generation_lock(monkeypatch):
+    monkeypatch.setenv('ELEVENLABS_API_KEY', 'test-only-not-a-real-key')
+    started, release = Event(), Event()
+    calls = []
+    def convert(**kwargs):
+        calls.append(kwargs['text'])
+        if kwargs['text'] == 'slow':
+            started.set()
+            release.wait(3)
+        return iter([b'\x00\x00' * 480])
+    factory = Mock(return_value=SimpleNamespace(text_to_speech=SimpleNamespace(convert=convert)))
+    service = SpeechService('voice-test', 'eleven_multilingual_v2', factory)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        first = pool.submit(service.render, 'slow', 0.9)
+        assert started.wait(1)
+        duplicate = pool.submit(service.render, 'slow', 0.9)
+        fast = pool.submit(service.render, 'fast', 0.9)
+        try:
+            assert fast.result(timeout=1).cache_status == 'generated'
+        finally:
+            release.set()
+        assert first.result().audio == duplicate.result().audio
+    assert calls.count('slow') == calls.count('fast') == 1
+
+
+def test_persistent_cache_survives_a_new_service_without_provider_calls(monkeypatch, tmp_path):
+    monkeypatch.setenv('ELEVENLABS_API_KEY', 'test-only-not-a-real-key')
+    factory = Mock(return_value=SimpleNamespace(text_to_speech=SimpleNamespace(
+        convert=Mock(side_effect=lambda **_: iter([b'\x00\x00' * 480])))))
+    first = SpeechService('voice-test', 'eleven_multilingual_v2', factory, cache_dir=tmp_path)
+    generated = first.render('same phrase', 0.9)
+    second = SpeechService('voice-test', 'eleven_multilingual_v2', Mock(side_effect=AssertionError('Provider must not be called')), cache_dir=tmp_path)
+    cached = second.render('same phrase', 0.9)
+    assert cached.cache_status == 'disk'
+    assert cached.audio == generated.audio
+
+
+def test_unwritable_cache_does_not_disable_speech(monkeypatch, tmp_path):
+    monkeypatch.setenv('ELEVENLABS_API_KEY', 'test-only-not-a-real-key')
+    blocked = tmp_path / 'not-a-directory'
+    blocked.write_text('test')
+    factory = Mock(return_value=SimpleNamespace(text_to_speech=SimpleNamespace(
+        convert=Mock(side_effect=lambda **_: iter([b'\x00\x00' * 480])))))
+    service = SpeechService('voice-test', 'eleven_multilingual_v2', factory, cache_dir=blocked)
+    assert service.render('test', 0.9).audio.startswith(b'RIFF')
+    assert service.render('test', 0.9).cache_status == 'memory'

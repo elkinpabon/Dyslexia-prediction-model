@@ -5,6 +5,7 @@ import os
 from flask import Blueprint, Response, current_app, jsonify, request
 
 from app.services.speech_service import SpeechProviderError, SpeechService
+from app.utils.mobile_auth import client_or_admin_required
 
 speech_bp = Blueprint('speech', __name__, url_prefix='/api/speech')
 logger = logging.getLogger(__name__)
@@ -23,6 +24,7 @@ def status():
 
 
 @speech_bp.post('/synthesize')
+@client_or_admin_required
 def synthesize():
     """Devuelve el WAV de instrucciones; protegido por la X-Api-Key global."""
     if request.content_length is not None and request.content_length > 12000:
@@ -39,7 +41,7 @@ def synthesize():
         return jsonify(success=False, message='La velocidad debe estar entre 0.7 y 1.2'), 400
 
     try:
-        audio = current_app.extensions['speech_service'].synthesize(text.strip(), round(speed, 2))
+        result = current_app.extensions['speech_service'].render(text.strip(), round(speed, 2))
     except SpeechProviderError as error:
         logger.warning('Síntesis de voz rechazada: %s', error.code)
         return jsonify(success=False, message=str(error), error_code=error.code), error.status_code
@@ -47,14 +49,17 @@ def synthesize():
         # No registrar el texto, la clave ni el cuerpo de errores del proveedor.
         logger.warning('Síntesis de voz no disponible (%s)', type(error).__name__)
         return jsonify(success=False, message='No se pudo obtener la voz de instrucciones. Inténtalo de nuevo.'), 503
-    return Response(audio, mimetype='audio/wav', headers={
+    return Response(result.audio, mimetype='audio/wav', headers={
         'Cache-Control': 'no-store',
         'X-Speech-Voice': current_app.config['ELEVENLABS_VOICE_NAME'],
+        'X-Speech-Cache': result.cache_status,
+        'Server-Timing': f'speech;dur={result.elapsed_ms:.2f}',
     })
 
 
 def init_speech(app):
     app.extensions['speech_service'] = SpeechService(
         app.config['ELEVENLABS_VOICE_ID'], app.config['ELEVENLABS_MODEL_ID'],
+        cache_dir=app.config.get('SPEECH_CACHE_DIR'),
     )
     app.register_blueprint(speech_bp)

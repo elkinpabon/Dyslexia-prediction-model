@@ -11,6 +11,7 @@ class HomeHeader extends StatelessWidget {
   final bool hasChildren;
   final VoidCallback onSelectChild;
   final VoidCallback onOpenProfiles;
+  final VoidCallback? onLogout;
 
   const HomeHeader({
     super.key,
@@ -18,6 +19,7 @@ class HomeHeader extends StatelessWidget {
     required this.hasChildren,
     required this.onSelectChild,
     required this.onOpenProfiles,
+    this.onLogout,
   });
 
   @override
@@ -72,6 +74,15 @@ class HomeHeader extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.md),
         _ProfilesButton(onTap: onOpenProfiles),
+        const SizedBox(width: AppSpacing.sm),
+        Tooltip(
+          message: 'Cerrar sesión',
+          child: IconButton(
+            onPressed: onLogout,
+            icon: const Icon(Icons.logout_rounded),
+            color: colors.textSecondary,
+          ),
+        ),
       ],
     );
   }

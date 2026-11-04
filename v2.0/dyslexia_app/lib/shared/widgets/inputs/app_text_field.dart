@@ -25,6 +25,8 @@ class AppTextField extends StatefulWidget {
   final int maxLines;
   final FocusNode? focusNode;
   final TextCapitalization textCapitalization;
+  final bool autocorrect;
+  final Iterable<String>? autofillHints;
 
   const AppTextField({
     super.key,
@@ -44,6 +46,8 @@ class AppTextField extends StatefulWidget {
     this.maxLines = 1,
     this.focusNode,
     this.textCapitalization = TextCapitalization.none,
+    this.autocorrect = true,
+    this.autofillHints,
   });
 
   @override
@@ -68,6 +72,9 @@ class _AppTextFieldState extends State<AppTextField> {
       inputFormatters: widget.inputFormatters,
       maxLines: widget.obscure ? 1 : widget.maxLines,
       textCapitalization: widget.textCapitalization,
+      autocorrect: !widget.obscure && widget.autocorrect,
+      enableSuggestions: !widget.obscure && widget.autocorrect,
+      autofillHints: widget.autofillHints,
       decoration: InputDecoration(
         labelText: widget.label,
         hintText: widget.hint,

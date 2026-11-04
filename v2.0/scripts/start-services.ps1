@@ -93,6 +93,9 @@ try {
     }
     if (!$health.data.model_loaded) { throw 'El backend responde, pero el modelo ML no esta cargado. Revisa el log del backend.' }
     Write-Host "      Modelo $($health.data.model_version) cargado." -ForegroundColor Green
+    if ($health.data.database_connected) {
+        Write-Host "      Base de datos conectada ($($health.data.database_driver))." -ForegroundColor Green
+    }
     $speech = Get-Json "$api/api/speech/status" @{'X-Api-Key' = $apiKey}
     if (!$speech) { throw 'El backend es una version anterior o la API key no coincide. Reinicia el backend con el codigo actualizado.' }
     if ($speech.data.configured) {

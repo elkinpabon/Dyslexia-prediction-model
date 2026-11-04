@@ -16,7 +16,7 @@ flowchart LR
     Inference[InferenceService]
     Bundle[(pipeline.joblib<br/>model_card.json)]
     Service[DatabaseService]
-    DB[(SQLite)]
+    DB[(TiDB Cloud / MySQL<br/>SQLite local opcional)]
 
     Flutter --> Routes
     React --> Routes
@@ -56,7 +56,7 @@ sequenceDiagram
     participant A as Flask API
     participant S as schema.py
     participant M as InferenceService
-    participant D as SQLite
+    participant D as TiDB Cloud / SQLite local
 
     F->>A: POST /api/activities/rounds/evaluate<br/>X-Api-Key
     A->>S: validate_evaluation_payload()
@@ -234,7 +234,7 @@ erDiagram
     }
 ```
 
-La persistencia del endpoint de evaluación es best effort: si falla SQLite, la
+La persistencia del endpoint de evaluación es best effort: si falla la base, la
 inferencia puede responder correctamente y registrar el fallo. El backend no
 recibe actualmente todos los datos locales de Flutter, como el tiempo medio de
 reacción, y con múltiples actividades solo persiste las rondas de la primera.
@@ -255,9 +255,11 @@ reacción, y con múltiples actividades solo persiste las rondas de la primera.
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Ventana del límite |
 | `CORS_ORIGINS` | `http://localhost:3000` | Orígenes permitidos |
 
-`API_HOST` y `API_PORT` están definidos pero no son usados por `run.py`. No hay
-una variable activa para cambiar la URI de SQLAlchemy: la implementación actual
-usa SQLite local.
+`API_HOST` y `API_PORT` están definidos pero no son usados por `run.py`.
+La persistencia se configura con `DATABASE_URL` o con `DB_HOST`, `DB_PORT`,
+`DB_USER`, `DB_PASSWORD`, `DB_NAME` y `DB_SSL_CA`. TiDB usa TLS con validación
+del certificado y hostname. Sin conexión remota configurada se usa SQLite local.
+Consulta [la guía de base de datos](DATABASE.md) para configurar y migrar los datos.
 
 ## Ejecución y pruebas
 
@@ -271,8 +273,9 @@ python -m pip install pytest
 python -m pytest tests -q
 ```
 
-Las 22 pruebas cubren API key, login, autorización, esquema, inferencia real,
-umbrales por subgrupo, paginación y persistencia.
+Las pruebas cubren API key, login, autorización, esquema, inferencia real,
+umbrales por subgrupo, paginación, voz, configuración TLS y migración idempotente.
+Se ejecutan contra SQLite aislado, sin escribir en TiDB.
 
 ## Docker
 
@@ -281,11 +284,12 @@ docker build -t dyslexia-backend .
 docker run --rm -p 8080:8080 -e FLASK_ENV=production -e SECRET_KEY=<clave> -e API_KEY=<api-key> -e ADMIN_USERNAME=admin -e ADMIN_PASSWORD=<contraseña> -e CORS_ORIGINS=http://localhost:3000 dyslexia-backend
 ```
 
-El contenedor usa Python 3.11 y gunicorn con 2 workers y 4 threads. SQLite
-dentro de un contenedor o plataforma efímera no es almacenamiento productivo:
-no comparte estado entre instancias y puede perder datos al reemplazar el
-contenedor. Tampoco existen migraciones de esquema; `db.create_all()` se ejecuta
-al arrancar.
+El contenedor usa Python 3.11 y gunicorn con 2 workers y 4 threads. Inyecta las
+variables `DB_*` o `DATABASE_URL` en el despliegue para usar TiDB. Los certificados
+públicos se incluyen, pero los `.env`, bases locales y entornos virtuales se
+excluyen de la imagen. `db.create_all()` crea tablas ausentes al arrancar; para
+evoluciones futuras del esquema existente será necesario un versionado de DDL.
+La herramienta de copia inicial desde SQLite se documenta en [DATABASE.md](DATABASE.md).
 
 ## Seguridad y limitaciones
 

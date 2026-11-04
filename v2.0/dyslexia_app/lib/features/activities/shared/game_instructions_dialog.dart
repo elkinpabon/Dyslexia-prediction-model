@@ -29,6 +29,8 @@ class GameInstructionsDialog extends StatefulWidget {
     required Color accent,
     AudioService? audio,
   }) async {
+    final voice = audio ?? AudioService();
+    voice.prepare(instructions);
     // Las actividades llaman desde initState: esperar el primer frame.
     await WidgetsBinding.instance.endOfFrame;
     if (!context.mounted) return false;
@@ -40,7 +42,7 @@ class GameInstructionsDialog extends StatefulWidget {
             instructions: instructions,
             icon: icon,
             accent: accent,
-            audio: audio ?? AudioService(),
+            audio: voice,
           ),
         ) ??
         false;
@@ -52,24 +54,37 @@ class GameInstructionsDialog extends StatefulWidget {
 
 class _GameInstructionsDialogState extends State<GameInstructionsDialog> {
   bool _starting = false;
+  bool _reading = false;
+  final _voiceOwner = Object();
+
+  Future<void> _read() async {
+    if (_reading) return;
+    setState(() => _reading = true);
+    try {
+      await widget.audio.speak(widget.instructions, owner: _voiceOwner);
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.audio.speak(widget.instructions);
+      if (mounted) _read();
     });
   }
 
   @override
   void dispose() {
-    widget.audio.stopSpeaking();
+    widget.audio.stopSpeaking(owner: _voiceOwner);
     super.dispose();
   }
 
   Future<void> _start() async {
     if (_starting) return;
     setState(() => _starting = true);
-    await widget.audio.stopSpeaking();
+    await widget.audio.stopSpeaking(owner: _voiceOwner);
     if (mounted) Navigator.pop(context, true);
   }
 
@@ -138,7 +153,8 @@ class _GameInstructionsDialogState extends State<GameInstructionsDialog> {
                     icon: Icons.volume_up_rounded,
                     color: widget.accent,
                     expanded: true,
-                    onPressed: () => widget.audio.speak(widget.instructions),
+                    isLoading: _reading,
+                    onPressed: _reading ? null : _read,
                   );
                   final start = AppButton(
                     label: 'A jugar',

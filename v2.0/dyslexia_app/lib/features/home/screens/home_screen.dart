@@ -6,6 +6,9 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/child_profile.dart';
 import '../../../data/services/api_service.dart';
+import '../../../data/services/auth/account_repository.dart';
+import '../../../data/services/auth/mobile_auth_service.dart';
+import '../../../data/services/audio/audio_service.dart';
 import '../../../data/services/db/database_service.dart';
 import '../../../data/services/db/storage_service.dart';
 import '../../../data/services/screening_evaluation_service.dart';
@@ -35,6 +38,30 @@ class _HomeScreenState extends State<HomeScreen> {
   final _storage = StorageService();
   List<ChildProfile> _children = [];
   ChildProfile? _selectedChild;
+  bool _loggingOut = false;
+
+  Future<void> _logout() async {
+    if (_loggingOut) return;
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Cerrar sesión',
+      message: '¿Deseas salir de tu cuenta? Tus perfiles e historial se conservarán.',
+      confirmLabel: 'Cerrar sesión',
+      icon: Icons.logout_rounded,
+    );
+    if (!confirmed || !mounted || _loggingOut) return;
+    setState(() => _loggingOut = true);
+    try {
+      await AudioService().stopSpeaking();
+      await MobileAuthService().logout();
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+    } catch (_) {
+      if (mounted) AppSnackbar.error(context, 'No se pudo cerrar la sesión. Inténtalo de nuevo.');
+    } finally {
+      if (mounted) setState(() => _loggingOut = false);
+    }
+  }
 
   @override
   void initState() {
@@ -54,6 +81,14 @@ class _HomeScreenState extends State<HomeScreen> {
       _isCheckingConnection = false;
     });
     if (connected) {
+      try {
+        await AccountRepository().synchronize();
+        await _loadChildren();
+        final warning = AccountRepository().lastSyncWarning;
+        if (warning != null && mounted) AppSnackbar.warning(context, warning);
+      } on ApiException catch (error) {
+        if (mounted) AppSnackbar.warning(context, error.message);
+      }
       await _recoverPendingScreenings(apiService);
     }
   }
@@ -91,12 +126,14 @@ class _HomeScreenState extends State<HomeScreen> {
       _children = await _db.getChildrenByTutor(widget.userId!);
 
       // Restaurar el niño seleccionado guardado o seleccionar el primero.
-      final savedChildId =
-          _storage.prefs.getString(AppConstants.keySelectedChildId);
+      final savedChildId = _storage.prefs.getString(
+        AppConstants.keySelectedChildId,
+      );
       if (savedChildId != null && _children.isNotEmpty) {
         try {
-          _selectedChild =
-              _children.firstWhere((child) => child.id == savedChildId);
+          _selectedChild = _children.firstWhere(
+            (child) => child.id == savedChildId,
+          );
         } catch (_) {
           // Si no se encuentra el niño guardado, seleccionar el primero.
           _selectedChild = _children.first;
@@ -137,8 +174,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (selected != null) {
       setState(() => _selectedChild = selected);
-      await _storage.prefs
-          .setString(AppConstants.keySelectedChildId, selected.id);
+      await _storage.prefs.setString(
+        AppConstants.keySelectedChildId,
+        selected.id,
+      );
       if (mounted) {
         AppSnackbar.success(context, 'Niño seleccionado: ${selected.name}');
       }
@@ -171,11 +210,11 @@ class _HomeScreenState extends State<HomeScreen> {
           title: 'Perfil de Niño Requerido',
           message: _children.isEmpty
               ? 'No tienes ningún perfil de niño creado.\n\nDebes crear al '
-                  'menos un perfil de niño antes de iniciar cualquier '
-                  'actividad. Los resultados se guardarán en el perfil del '
-                  'niño seleccionado.'
+                    'menos un perfil de niño antes de iniciar cualquier '
+                    'actividad. Los resultados se guardarán en el perfil del '
+                    'niño seleccionado.'
               : 'No hay ningún niño seleccionado.\n\nDebes seleccionar un '
-                  'perfil de niño antes de iniciar las actividades.',
+                    'perfil de niño antes de iniciar las actividades.',
           actions: [
             AppButton.outline(
               label: 'Cancelar',
@@ -218,10 +257,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openGames() {
     _checkChildProfileBeforeActivity(() {
       context.pushScreen(
-        GamesMenuScreen(
-          userId: widget.userId!,
-          childId: _selectedChild!.id,
-        ),
+        GamesMenuScreen(userId: widget.userId!, childId: _selectedChild!.id),
       );
     });
   }
@@ -240,6 +276,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 hasChildren: _children.isNotEmpty,
                 onSelectChild: _selectChild,
                 onOpenProfiles: _openProfiles,
+                onLogout: _loggingOut ? null : _logout,
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -252,7 +289,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
-            Expanded(child: _MainMenu(onScreening: _startScreening, onGames: _openGames)),
+            Expanded(
+              child: _MainMenu(
+                onScreening: _startScreening,
+                onGames: _openGames,
+              ),
+            ),
           ],
         ),
       ),
@@ -319,10 +361,7 @@ class _MainMenu extends StatelessWidget {
                     ),
                     const SizedBox(width: AppSpacing.xl),
                     Expanded(
-                      child: FadeSlideIn.staggered(
-                        index: 3,
-                        child: gamesCard,
-                      ),
+                      child: FadeSlideIn.staggered(index: 3, child: gamesCard),
                     ),
                   ],
                 );

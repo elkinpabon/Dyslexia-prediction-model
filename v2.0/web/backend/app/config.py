@@ -1,9 +1,12 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from app.database_config import database_settings
 
+_backend_root = Path(__file__).resolve().parent.parent
 load_dotenv()
-load_dotenv(Path(__file__).resolve().parents[3] / '.env.local')
+load_dotenv(_backend_root.parent.parent / '.env.local')
+load_dotenv(_backend_root / '.env.database.local')
 
 class Config:
     """Configuración base"""
@@ -11,8 +14,8 @@ class Config:
     TESTING = False
 
     # La credencial se carga del entorno; el SDK la lee directamente.
-    ELEVENLABS_VOICE_ID = os.getenv('ELEVENLABS_VOICE_ID', 'tSnfesUMPgbLTdwP0t2V')
-    ELEVENLABS_VOICE_NAME = os.getenv('ELEVENLABS_VOICE_NAME', 'Katherine')
+    ELEVENLABS_VOICE_ID = os.getenv('ELEVENLABS_VOICE_ID', 'p7sm2zw5Us66lZr2brDW')
+    ELEVENLABS_VOICE_NAME = os.getenv('ELEVENLABS_VOICE_NAME', 'Eva')
     ELEVENLABS_MODEL_ID = os.getenv('ELEVENLABS_MODEL_ID', 'eleven_multilingual_v2')
     
     # Flask
@@ -28,6 +31,16 @@ class Config:
     ADMIN_USERNAME = os.getenv('ADMIN_USERNAME', 'admin')
     ADMIN_PASSWORD = os.getenv('ADMIN_PASSWORD', 'admin-dev-password')
     ADMIN_TOKEN_MAX_AGE = int(os.getenv('ADMIN_TOKEN_MAX_AGE', 8 * 3600))
+    MOBILE_PASSWORD_ITERATIONS = 600000
+    MOBILE_ACCESS_SECONDS = 15 * 60
+    MOBILE_REFRESH_SECONDS = 30 * 24 * 3600
+    MOBILE_AUTH_MAX_REQUESTS = 30
+    SMTP_HOST = os.getenv('SMTP_HOST', '')
+    SMTP_PORT = int(os.getenv('SMTP_PORT', '587'))
+    SMTP_USER = os.getenv('SMTP_USER', '')
+    SMTP_PASSWORD = os.getenv('SMTP_PASSWORD', '')
+    SMTP_FROM = os.getenv('SMTP_FROM', '')
+    SMTP_STARTTLS = os.getenv('SMTP_STARTTLS', 'true').lower() == 'true'
 
     # Rate limiting simple para los endpoints de prediccion.
     RATE_LIMIT_MAX_REQUESTS = int(os.getenv('RATE_LIMIT_MAX_REQUESTS', 30))
@@ -36,6 +49,7 @@ class Config:
     # Paths
     BASE_DIR = os.path.abspath(os.path.dirname(__file__))
     BACKEND_ROOT = os.path.dirname(BASE_DIR)  # Sube a backend/
+    SPEECH_CACHE_DIR = os.getenv('SPEECH_CACHE_DIR', str(Path(BACKEND_ROOT) / '.runtime' / 'speech-cache'))
 
     # Artefactos de ML versionados (generados por ml/train.py).
     # Para desplegar otra versión: exportar ML_MODEL_VERSION=X.Y.Z
@@ -44,12 +58,13 @@ class Config:
         BACKEND_ROOT, "ml_artifacts", f"v{ML_MODEL_VERSION}"
     )
     
-    # Database Configuration - SQLite Local
-    # SQLite para desarrollo local sin dependencias externas
+    # La conexión remota se configura por entorno; SQLite queda para uso local.
     DB_PATH = os.path.join(BACKEND_ROOT, "dyslexia.db")
+    _database = database_settings(os.environ, Path(BACKEND_ROOT))
     
     # SQLAlchemy
-    SQLALCHEMY_DATABASE_URI = f"sqlite:///{DB_PATH}"
+    SQLALCHEMY_DATABASE_URI = _database.url
+    SQLALCHEMY_ENGINE_OPTIONS = _database.engine_options
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ECHO = False
     
@@ -65,7 +80,7 @@ class DevelopmentConfig(Config):
     """Configuración desarrollo"""
     DEBUG = True
     TESTING = False
-    SQLALCHEMY_ECHO = True
+    SQLALCHEMY_ECHO = False
 
 class ProductionConfig(Config):
     """Configuración producción"""
@@ -76,3 +91,9 @@ class TestingConfig(Config):
     """Configuración testing"""
     DEBUG = True
     TESTING = True
+    SPEECH_CACHE_DIR = None
+    MOBILE_PASSWORD_ITERATIONS = 1000
+    MOBILE_AUTH_MAX_REQUESTS = 10000
+    # Las pruebas nunca heredan la conexión remota ni su pool/TLS.
+    SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'
+    SQLALCHEMY_ENGINE_OPTIONS = {'hide_parameters': True}

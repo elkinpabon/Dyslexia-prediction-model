@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../data/services/audio/audio_service.dart';
@@ -15,7 +16,7 @@ class ScreeningFlowController {
   final AudioService audioService;
 
   ScreeningFlowController(this.context, {AudioService? audioService})
-      : audioService = audioService ?? AudioService();
+    : audioService = audioService ?? AudioService();
 
   /// Ejecuta la introducción completa de una fase.
   Future<void> runPhaseIntro({
@@ -23,6 +24,7 @@ class ScreeningFlowController {
     required ScreeningPhaseConfig phase,
     required bool showInstructions,
   }) async {
+    if (showInstructions) unawaited(audioService.prepare(phase.introVoice));
     // Mostrar pantalla en blanco (transición).
     await ScreeningModals.showBlankTransition(context);
     if (!context.mounted) return;

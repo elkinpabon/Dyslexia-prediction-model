@@ -4,8 +4,7 @@ import 'package:logger/logger.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/services/api_service.dart';
-import '../../../data/services/db/database_service.dart';
-import '../../../data/services/db/storage_service.dart';
+import '../../../data/services/auth/mobile_auth_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../widgets/auth_card.dart';
 import '../widgets/auth_form_message.dart';
@@ -47,6 +46,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _register() async {
+    if (_isLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
     if (_passwordController.text != _confirmPasswordController.text) {
@@ -61,74 +61,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      final db = DatabaseService();
-
-      // Verificar si el usuario ya existe
-      final existingUser = await db.getUserByUsername(
-        _usernameController.text.trim(),
-      );
-      if (existingUser != null) {
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-            _errorMessage = 'El usuario ya está registrado';
-          });
-        }
-        return;
-      }
-
-      // Registrar nuevo usuario
-      final newUser = await db.registerUser(
+      final newUser = await MobileAuthService().register(
         username: _usernameController.text.trim(),
         password: _passwordController.text,
         email: _emailController.text.trim(),
-        fullName: _nameController.text.trim(),
+        name: _nameController.text.trim(),
         age: int.parse(_ageController.text),
       );
 
-      if (newUser != null) {
-        if (mounted) {
-          setState(() {
-            _successMessage = '¡Registro exitoso! Redirigiendo a login...';
-          });
-
-          // Guardar perfil en StorageService
-          final storage = StorageService();
-          await storage.saveUserProfile(newUser);
-
-          // Sincronizar usuario al backend
-          try {
-            final apiService = ApiService();
-            final syncSuccess = await apiService.syncUserToBackend(
-              userId: newUser.id,
-              userName: newUser.name,
-              age: newUser.age,
-            );
-            if (syncSuccess) {
-              _logger.i('Usuario sincronizado al backend exitosamente');
-            } else {
-              _logger.w(
-                'No se pudo sincronizar usuario al backend (modo offline permitido)',
-              );
-            }
-          } catch (e) {
-            _logger.e('Error sincronizando usuario: $e');
-          }
-
-          await Future.delayed(const Duration(seconds: 2));
-
-          if (mounted) {
-            Navigator.of(context).pushReplacementNamed(AppRoutes.login);
-          }
-        }
-      } else {
-        if (mounted) {
-          setState(
-            () => _errorMessage =
-                'Error al crear la cuenta. Intenta con otros datos.',
-          );
-        }
+      if (mounted) {
+        Navigator.of(
+          context,
+        ).pushReplacementNamed(AppRoutes.home, arguments: newUser.id);
       }
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _errorMessage = e.message);
     } catch (e) {
       _logger.e('Error en registro: $e');
       if (mounted) {
@@ -267,6 +214,8 @@ class _RegisterForm extends StatelessWidget {
             controller: usernameController,
             enabled: !isLoading,
             label: 'Usuario',
+            autocorrect: false,
+            autofillHints: const [AutofillHints.newUsername],
             hint: 'Elige un usuario único',
             prefixIcon: Icons.account_circle_outlined,
             textInputAction: TextInputAction.next,
@@ -285,6 +234,8 @@ class _RegisterForm extends StatelessWidget {
             controller: emailController,
             enabled: !isLoading,
             label: 'Email',
+            autocorrect: false,
+            autofillHints: const [AutofillHints.email],
             hint: 'tu@email.com',
             prefixIcon: Icons.email_outlined,
             keyboardType: TextInputType.emailAddress,
@@ -293,8 +244,7 @@ class _RegisterForm extends StatelessWidget {
               if (value?.isEmpty ?? true) {
                 return 'El email es requerido';
               }
-              final emailPattern =
-                  RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
+              final emailPattern = RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
               if (!emailPattern.hasMatch(value!.trim())) {
                 return 'Ingresa un email válido (ej: nombre@dominio.com)';
               }
@@ -306,6 +256,7 @@ class _RegisterForm extends StatelessWidget {
             controller: passwordController,
             enabled: !isLoading,
             label: 'Contraseña',
+            autofillHints: const [AutofillHints.newPassword],
             hint: 'Mínimo 8 caracteres, con letras y números',
             prefixIcon: Icons.lock_outline,
             obscure: true,

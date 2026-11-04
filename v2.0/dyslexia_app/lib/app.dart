@@ -15,8 +15,11 @@ import 'features/profile/screens/child_profile_screen.dart';
 import 'features/profile/screens/parent_profile_screen.dart';
 import 'features/settings/screens/about_screen.dart';
 import 'shared/widgets/speech_error_listener.dart';
+import 'shared/widgets/auth_session_listener.dart';
+import 'data/services/auth/mobile_api_client.dart';
 
 final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+final _navigatorKey = GlobalKey<NavigatorState>();
 
 /// Raíz de la aplicación: providers de servicios + MaterialApp.
 ///
@@ -37,6 +40,7 @@ class DyslexiaApp extends StatelessWidget {
       ],
       child: MaterialApp(
         scaffoldMessengerKey: _messengerKey,
+        navigatorKey: _navigatorKey,
         title: 'DyslexiaApp',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
@@ -54,7 +58,13 @@ class DyslexiaApp extends StatelessWidget {
                 maxScaleFactor: 1.3,
               ),
             ),
-            child: SpeechErrorListener(messengerKey: _messengerKey, child: child!),
+            child: AuthSessionListener(
+              navigatorKey: _navigatorKey,
+              child: SpeechErrorListener(
+                messengerKey: _messengerKey,
+                child: child!,
+              ),
+            ),
           );
         },
         home: _initialScreen(),
@@ -68,7 +78,9 @@ class DyslexiaApp extends StatelessWidget {
   Widget _initialScreen() {
     try {
       final profile = StorageService().getUserProfile();
-      if (profile != null) {
+      if (profile != null &&
+          MobileApiClient().hasSession &&
+          MobileApiClient().userId == profile.id) {
         return HomeScreen(userId: profile.id);
       }
     } catch (_) {
@@ -83,9 +95,10 @@ class DyslexiaApp extends StatelessWidget {
       AppRoutes.register => (_) => const RegisterScreen(),
       AppRoutes.forgotPassword => (_) => const ForgotPasswordScreen(),
       AppRoutes.home => (_) {
-          final args = settings.arguments;
-          return HomeScreen(userId: args is String ? args : null);
-        },
+        return MobileApiClient().hasSession
+            ? HomeScreen(userId: MobileApiClient().userId)
+            : const LoginScreen();
+      },
       AppRoutes.parentProfile => (_) => const ParentProfileScreen(),
       AppRoutes.childProfile => (_) => const ChildProfileScreen(),
       AppRoutes.about => (_) => const AboutScreen(),

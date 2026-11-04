@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../../data/services/audio/audio_service.dart';
+import '../models/screening_phase.dart';
 import 'screening_welcome_screen.dart';
 
-/// Pantalla de carga simulada del test de cribado (SIN consumir API).
+/// Preparación visual del cribado y precarga de su primera instrucción de voz.
 ///
 /// Misma clase y firma que la original: home la invoca con
 /// `ScreeningTestLoadingScreen(userId: ..., childId: ...)`.
@@ -37,6 +40,7 @@ class _ScreeningTestLoadingScreenState
   @override
   void initState() {
     super.initState();
+    unawaited(AudioService().prepare(ScreeningPhases.all.first.introVoice));
     _runSimulatedLoading();
   }
 
@@ -54,10 +58,7 @@ class _ScreeningTestLoadingScreenState
       await Future.delayed(_navigateDelay);
       if (!mounted) return;
       context.replaceScreen(
-        ScreeningWelcomeScreen(
-          userId: widget.userId,
-          childId: widget.childId,
-        ),
+        ScreeningWelcomeScreen(userId: widget.userId, childId: widget.childId),
       );
     } catch (e) {
       debugPrint('Error durante la carga simulada: $e');
@@ -77,8 +78,7 @@ class _ScreeningTestLoadingScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       body: DecoratedBox(
-        decoration:
-            const BoxDecoration(gradient: AppColors.screeningGradient),
+        decoration: const BoxDecoration(gradient: AppColors.screeningGradient),
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -107,25 +107,28 @@ class _ScreeningTestLoadingScreenState
                 color: onGradient.withValues(alpha: 0.2),
                 border: Border.all(color: onGradient, width: 3),
               ),
-              child: Icon(Icons.psychology_rounded,
-                  size: 64, color: onGradient),
+              child: Icon(
+                Icons.psychology_rounded,
+                size: 64,
+                color: onGradient,
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.xxxl),
           Text(
             'Preparando Prueba',
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: onGradient,
-                  fontWeight: FontWeight.w800,
-                ),
+              color: onGradient,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Text(
             'Estamos cargando todas las actividades para una experiencia sin interrupciones...',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: onGradient.withValues(alpha: 0.9),
-                  height: 1.5,
-                ),
+              color: onGradient.withValues(alpha: 0.9),
+              height: 1.5,
+            ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.xxxl),
@@ -137,8 +140,8 @@ class _ScreeningTestLoadingScreenState
           Text(
             '$_progressSteps de $_totalSteps actividades cargadas',
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: onGradient.withValues(alpha: 0.85),
-                ),
+              color: onGradient.withValues(alpha: 0.85),
+            ),
           ),
         ],
       ),
@@ -149,15 +152,14 @@ class _ScreeningTestLoadingScreenState
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(Icons.error_outline_rounded,
-            size: 72, color: Colors.white),
+        const Icon(Icons.error_outline_rounded, size: 72, color: Colors.white),
         const SizedBox(height: AppSpacing.xxl),
         Text(
           'Error al cargar',
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         const SizedBox(height: AppSpacing.xxxl),
         AppButton(

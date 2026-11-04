@@ -23,6 +23,12 @@ wheels/
 *.egg
 .env
 .env.local
+.env.*
+.venv/
+*.db
+*.sqlite
+*.sqlite3
+.runtime/
 .vscode/
 .idea/
 *.swp

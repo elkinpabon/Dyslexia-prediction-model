@@ -4,6 +4,7 @@ import 'package:logger/logger.dart';
 
 import 'app.dart';
 import 'data/services/audio/audio_service.dart';
+import 'data/services/auth/mobile_auth_service.dart';
 import 'data/services/db/database_service.dart';
 import 'data/services/db/storage_service.dart';
 
@@ -43,5 +44,12 @@ Future<void> main() async {
     logger.w('Error inicializando DatabaseService: $e');
   }
 
+  try {
+    await MobileAuthService().restoreSession().timeout(
+      const Duration(seconds: 6),
+    );
+  } catch (error) {
+    logger.w('No se pudo restaurar la sesión remota: $error');
+  }
   runApp(const DyslexiaApp());
 }

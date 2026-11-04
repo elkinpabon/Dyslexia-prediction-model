@@ -33,6 +33,7 @@ dependencies:
 
   # HTTP y networking
   http: ^1.1.0
+  flutter_secure_storage: ^9.2.4
 
   # Voz Eva desde el backend (el audio es parte esencial del instrumento; la app NO
   # captura audio del niño: sin micrófono ni reconocimiento de voz)
@@ -59,11 +60,14 @@ dependencies:
   # Utilidades
   logger: ^2.5.0
   crypto: ^3.0.3
+  path_provider: ^2.1.5
 
   # Fuente optimizada para dislexia
   google_fonts: ^6.1.0
 
 dev_dependencies:
+  sqflite_common_ffi: ^2.3.6
+  sqlite3: ^2.9.0
   integration_test:
     sdk: flutter
   flutter_test:

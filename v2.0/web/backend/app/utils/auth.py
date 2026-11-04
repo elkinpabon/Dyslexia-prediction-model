@@ -31,6 +31,14 @@ def generate_admin_token(username: str) -> str:
     return _serializer().dumps({"username": username})
 
 
+def valid_admin_token(token):
+    try:
+        data = _serializer().loads(token, max_age=current_app.config['ADMIN_TOKEN_MAX_AGE'])
+        return isinstance(data, dict) and data.get('username') == current_app.config['ADMIN_USERNAME']
+    except (BadSignature, SignatureExpired):
+        return False
+
+
 def admin_required(f):
     """Exige un token de administrador válido en `Authorization: Bearer`."""
 

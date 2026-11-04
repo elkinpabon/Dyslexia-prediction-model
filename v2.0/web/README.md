@@ -138,8 +138,8 @@ gráficas pueden representar únicamente el primer bloque.
 | `CORS_ORIGINS` | `http://localhost:3000` | Orígenes separados por coma |
 
 `API_HOST` y `API_PORT` están definidos en configuración, pero `run.py` no los
-consume. La URI de SQLAlchemy tampoco se lee actualmente desde una variable de
-entorno.
+consume. `DATABASE_URL` o las variables `DB_*` configuran TiDB con TLS. Consulta
+[la guía de persistencia](backend/DATABASE.md) para la conexión y migración.
 
 ### Frontend
 
@@ -162,10 +162,10 @@ docker run --rm -p 8080:8080 -e FLASK_ENV=production -e SECRET_KEY=<clave> -e AP
 ```
 
 El contenedor ejecuta gunicorn con 2 workers y 4 threads. HTTPS es obligatorio
-en producción. SQLite dentro de un contenedor o de Cloud Run no proporciona
-persistencia durable ni estado compartido entre instancias; el proyecto aún no
-incluye una migración a base gestionada, migraciones de esquema, Docker Compose
-o CI/CD.
+en producción. TiDB permite compartir la persistencia entre instancias; sus
+credenciales se inyectan desde el entorno. Se incluye una copia inicial
+SQLite → TiDB; quedan pendientes migraciones incrementales de esquema, Docker
+Compose y CI/CD.
 
 El frontend produce archivos estáticos con `npm run build`, pero no existe una
 configuración de hosting incluida. El servidor elegido debe ofrecer fallback a
@@ -179,8 +179,8 @@ python -m pip install pytest
 python -m pytest tests -q
 ```
 
-Hay 22 pruebas de backend. React conserva el script de Create React App, pero
-no tiene pruebas propias en este momento.
+El backend incluye pruebas aisladas de API, persistencia, voz, TLS y migración.
+React incluye pruebas de autenticación, filtros, paginación y recuperación de errores.
 
 ## Documentación
 

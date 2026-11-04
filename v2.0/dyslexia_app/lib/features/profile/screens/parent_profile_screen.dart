@@ -4,8 +4,9 @@ import 'package:logger/logger.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/user_profile.dart';
-import '../../../data/services/db/database_service.dart';
 import '../../../data/services/db/storage_service.dart';
+import '../../../data/services/auth/mobile_auth_service.dart';
+import '../../../data/services/api_exception.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../widgets/profile_header.dart';
 
@@ -55,7 +56,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
           _userProfile = profile;
           _nameController.text = profile.name;
           _ageController.text = profile.age.toString();
-          _emailController.text = ''; // Agregar email si existe en modelo.
+          _emailController.text = profile.email ?? '';
         });
         _logger.i('Perfil de padre cargado: ${profile.name}');
       } else {
@@ -82,27 +83,24 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
         return;
       }
 
-      final updatedProfile = _userProfile!.copyWith(
-        name: _nameController.text,
-        age: age,
+      final updatedProfile = await MobileAuthService().updateProfile(
+        _nameController.text.trim(),
+        age,
       );
-
-      // Guardar en storage local.
-      final success = await _storageService.saveUserProfile(updatedProfile);
-
       if (!mounted) return;
-      if (success) {
-        setState(() {
-          _userProfile = updatedProfile;
-          _isEditing = false;
-        });
-        AppSnackbar.success(context, 'Perfil actualizado correctamente');
-      } else {
-        AppSnackbar.error(context, 'Error al actualizar el perfil');
-      }
+      setState(() {
+        _userProfile = updatedProfile;
+        _isEditing = false;
+      });
+      AppSnackbar.success(context, 'Perfil actualizado correctamente');
     } catch (e) {
       _logger.e('Error actualizando perfil: $e');
-      if (mounted) AppSnackbar.error(context, 'Error al actualizar el perfil');
+      if (mounted) {
+        AppSnackbar.error(
+          context,
+          e is ApiException ? e.message : 'Error al actualizar el perfil',
+        );
+      }
     }
   }
 
@@ -130,11 +128,12 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
   Future<void> _logout() async {
     // Cerrar sesión de verdad: eliminar el perfil guardado y la selección
     // de niño (si no, el auto-login volvería a entrar solo).
-    await _storageService.clearSession();
+    await MobileAuthService().logout();
     if (!mounted) return;
     AppSnackbar.info(context, 'Sesión cerrada');
-    Navigator.of(context)
-        .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
 
   /// Derecho al olvido: elimina la cuenta del tutor con todos los perfiles
@@ -146,8 +145,9 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
     final confirmed = await showAppConfirmDialog(
       context,
       title: 'Eliminar cuenta',
-      message: 'Se eliminarán PERMANENTEMENTE tu cuenta, los perfiles de '
-          'los niños y todos sus resultados de este dispositivo. Esta '
+      message:
+          'Se eliminarán PERMANENTEMENTE tu cuenta, los perfiles de '
+          'los niños y sus resultados del servidor y de este dispositivo. Esta '
           'acción no se puede deshacer.\n\n¿Deseas continuar?',
       confirmLabel: 'Eliminar todo',
       cancelLabel: 'Cancelar',
@@ -156,20 +156,20 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
     );
     if (!confirmed || !mounted) return;
 
-    final deleted =
-        await DatabaseService().deleteUserAccount(profile.id);
-    if (!mounted) return;
-
-    if (!deleted) {
-      AppSnackbar.error(context, 'No se pudo eliminar la cuenta');
+    try {
+      await MobileAuthService().deleteAccount();
+    } on ApiException catch (error) {
+      if (mounted) AppSnackbar.error(context, error.message);
       return;
     }
+    if (!mounted) return;
 
     await _storageService.clearSession();
     if (!mounted) return;
     AppSnackbar.info(context, 'Cuenta y datos eliminados');
-    Navigator.of(context)
-        .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
 
   String _formatDate(DateTime date) {
@@ -259,10 +259,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               FadeSlideIn(
-                child: ProfileHeader(
-                  name: profile.name,
-                  showName: !_isEditing,
-                ),
+                child: ProfileHeader(name: profile.name, showName: !_isEditing),
               ),
               const SizedBox(height: AppSpacing.xxxl),
               FadeSlideIn.staggered(
@@ -341,8 +338,8 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                       label: 'Acerca de esta app',
                       icon: Icons.info_outline_rounded,
                       expanded: true,
-                      onPressed: () => Navigator.of(context)
-                          .pushNamed(AppRoutes.about),
+                      onPressed: () =>
+                          Navigator.of(context).pushNamed(AppRoutes.about),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppButton(

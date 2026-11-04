@@ -7,6 +7,8 @@ import '../../../data/models/child_profile.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../data/services/db/database_service.dart';
 import '../../../data/services/db/storage_service.dart';
+import '../../../data/services/auth/account_repository.dart';
+import '../../../data/services/api_exception.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../statistics/screens/child_statistics_screen.dart';
 import '../widgets/child_card.dart';
@@ -53,6 +55,11 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
       }
 
       setState(() => _parentProfile = parentProfile);
+      try {
+        await AccountRepository().synchronize();
+      } on ApiException catch (error) {
+        if (mounted) AppSnackbar.warning(context, error.message);
+      }
 
       // Obtener niños del padre.
       final children = await _databaseService.getChildrenByTutor(
@@ -97,7 +104,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         return;
       }
 
-      final newChild = await _databaseService.createChild(
+      final newChild = await AccountRepository().createChild(
         tutorId: _parentProfile!.id,
         name: data.name,
         age: data.age,
@@ -122,7 +129,12 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
       }
     } catch (e) {
       _logger.e('Error creando niño: $e');
-      if (mounted) AppSnackbar.error(context, 'Error al crear el niño');
+      if (mounted) {
+        AppSnackbar.error(
+          context,
+          e is ApiException ? e.message : 'Error al crear el niño',
+        );
+      }
     }
   }
 
@@ -137,7 +149,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     if (data == null || !mounted) return;
 
     try {
-      final success = await _databaseService.updateChild(
+      final success = await AccountRepository().updateChild(
         childId: child.id,
         name: data.name,
         age: data.age,
@@ -158,7 +170,12 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
       }
     } catch (e) {
       _logger.e('Error actualizando niño: $e');
-      if (mounted) AppSnackbar.error(context, 'Error al actualizar');
+      if (mounted) {
+        AppSnackbar.error(
+          context,
+          e is ApiException ? e.message : 'Error al actualizar',
+        );
+      }
     }
   }
 
@@ -175,7 +192,13 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     );
     if (!confirmed || !mounted) return;
 
-    final success = await _databaseService.deleteChild(child.id);
+    bool success;
+    try {
+      success = await AccountRepository().deleteChild(child.id);
+    } on ApiException catch (error) {
+      if (mounted) AppSnackbar.error(context, error.message);
+      return;
+    }
     if (!mounted) return;
 
     if (success) {
@@ -191,9 +214,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
 
   void _showChildResults(ChildProfile child) {
     // Mismos argumentos que la versión original de la pantalla.
-    context.pushScreen(
-      ChildStatisticsScreen(child: child, childId: child.id),
-    );
+    context.pushScreen(ChildStatisticsScreen(child: child, childId: child.id));
   }
 
   @override
@@ -278,9 +299,7 @@ class _ChildrenList extends StatelessWidget {
         if (index == 0) {
           return Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-            child: FadeSlideIn(
-              child: TutorInfoCard(profile: parentProfile),
-            ),
+            child: FadeSlideIn(child: TutorInfoCard(profile: parentProfile)),
           );
         }
         if (index == 1) {

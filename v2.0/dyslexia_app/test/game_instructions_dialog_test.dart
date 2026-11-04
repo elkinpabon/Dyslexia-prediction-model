@@ -13,17 +13,24 @@ class _Audio implements AudioService {
   @override
   Future<void> initializeTts() async {}
   @override
-  Future<void> speak(String text, {double? rate, double? pitch}) async =>
-      spoken.add(text);
+  Future<void> prepare(String text, {double? rate}) async {}
+  @override
+  Future<void> speak(
+    String text, {
+    double? rate,
+    double? pitch,
+    Object? owner,
+  }) async => spoken.add(text);
   @override
   Future<void> speakWithPause(
     String text, {
     double? rate,
     double? pitch,
     Duration pause = const Duration(milliseconds: 800),
+    Object? owner,
   }) => speak(text);
   @override
-  Future<void> stopSpeaking() async {
+  Future<void> stopSpeaking({Object? owner}) async {
     stops++;
   }
 

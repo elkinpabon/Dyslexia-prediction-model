@@ -87,7 +87,8 @@ abstract final class ScreeningModals {
     return showAppConfirmDialog(
       context,
       title: '¿Estás seguro?',
-      message: 'Si sales ahora, el test se pausará. Podrás continuar '
+      message:
+          'Si sales ahora, el test se pausará. Podrás continuar '
           'donde quedaste al volver a entrar (hasta 24 horas).',
       confirmLabel: 'Salir',
       cancelLabel: 'Cancelar',
@@ -105,7 +106,8 @@ abstract final class ScreeningModals {
     return showAppConfirmDialog(
       context,
       title: 'Test sin terminar',
-      message: 'Hay un test de cribado a medias para este niño '
+      message:
+          'Hay un test de cribado a medias para este niño '
           '($completedTasks de $totalTasks tareas completadas). '
           '¿Quieres continuar donde quedó?',
       confirmLabel: 'Continuar',
@@ -171,19 +173,35 @@ class _InstructionsDialog extends StatefulWidget {
 }
 
 class _InstructionsDialogState extends State<_InstructionsDialog> {
+  final _voiceOwner = Object();
+  bool _reading = false;
+
+  Future<void> _read() async {
+    if (_reading) return;
+    setState(() => _reading = true);
+    try {
+      await widget.audioService.speak(
+        widget.phase.introVoice,
+        owner: _voiceOwner,
+      );
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     // Reproducir la locución automáticamente al abrir el modal.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      widget.audioService.speak(widget.phase.introVoice);
+      if (mounted) _read();
     });
   }
 
   @override
   void dispose() {
     // Detener el audio cuando se cierre el modal.
-    widget.audioService.stopSpeaking();
+    widget.audioService.stopSpeaking(owner: _voiceOwner);
     super.dispose();
   }
 
@@ -207,9 +225,9 @@ class _InstructionsDialogState extends State<_InstructionsDialog> {
         child: Text(
           'Actividad ${widget.activityNumber + 1} de ${ScreeningPhases.totalTasks}',
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: phase.accent,
-                fontWeight: FontWeight.w700,
-              ),
+            color: phase.accent,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       actions: [
@@ -217,17 +235,16 @@ class _InstructionsDialogState extends State<_InstructionsDialog> {
           label: 'Escuchar',
           icon: Icons.volume_up_rounded,
           color: phase.accent,
-          onPressed: () async {
-            await widget.audioService.speak(phase.introVoice);
-          },
+          isLoading: _reading,
+          onPressed: _reading ? null : _read,
         ),
         AppButton(
           label: 'Empezar',
           icon: Icons.play_arrow_rounded,
           color: phase.accent,
-          onPressed: () {
-            widget.audioService.stopSpeaking();
-            Navigator.pop(context);
+          onPressed: () async {
+            await widget.audioService.stopSpeaking(owner: _voiceOwner);
+            if (context.mounted) Navigator.pop(context);
           },
         ),
       ],
@@ -268,8 +285,8 @@ class _ReadyCountdownDialogState extends State<_ReadyCountdownDialog>
 
   void _startCountdown() {
     _timerController.addListener(() {
-      final remaining =
-          (_countdownSeconds * (1 - _timerController.value)).ceil();
+      final remaining = (_countdownSeconds * (1 - _timerController.value))
+          .ceil();
       if (remaining != _remainingSeconds) {
         setState(() => _remainingSeconds = remaining);
       }
@@ -324,9 +341,7 @@ class _ReadyCountdownDialogState extends State<_ReadyCountdownDialog>
                   : Text(
                       '$_remainingSeconds',
                       key: ValueKey(_remainingSeconds),
-                      style: Theme.of(context)
-                          .textTheme
-                          .displayMedium
+                      style: Theme.of(context).textTheme.displayMedium
                           ?.copyWith(
                             color: AppColors.screening,
                             fontWeight: FontWeight.w800,

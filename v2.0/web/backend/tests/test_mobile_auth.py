@@ -1,0 +1,228 @@
+import os
+import sys
+from datetime import datetime, timedelta
+
+import pytest
+from werkzeug.security import check_password_hash
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+
+from app import create_app
+from app.config import TestingConfig
+from app.models.database import ActivityRound, Child, TestResult, User, db
+from app.models.mobile_auth import MobileAccount, MobileSession, PasswordReset
+from app.routes.mobile import _attempts
+from app.services import mobile_auth_service
+from test_api import valid_payload
+
+KEY = {'X-Api-Key': TestingConfig.API_KEY}
+
+
+@pytest.fixture
+def app():
+    _attempts.clear()
+    return create_app(TestingConfig)
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+
+def register(client, name='tutor', **changes):
+    data = {'username': name, 'email': name + '@example.test', 'name': 'Tutor de prueba',
+            'age': 30, 'password': 'ClaveDePrueba123!', **changes}
+    response = client.post('/api/auth/register', json=data, headers=KEY)
+    assert response.status_code == 201
+    return response.json['data']
+
+
+def auth(session):
+    return {**KEY, 'Authorization': 'Bearer ' + session['access_token']}
+
+
+def child(client, session, client_id='child-one'):
+    response = client.post('/api/mobile/children', headers=auth(session), json={
+        'name': 'Perfil de prueba', 'age': 8, 'gender': 'Female', 'consent': True,
+        'native_lang': False, 'other_lang': True, 'client_id': client_id,
+        'birth_date': '2018-01-02', 'notes': 'Prueba de sincronización',
+    })
+    assert response.status_code in (200, 201)
+    return response.json['data']
+
+
+def test_register_hashes_password_and_tokens_without_leaking_them(client, app):
+    session = register(client)
+    with app.app_context():
+        account = db.session.get(MobileAccount, session['profile']['id'])
+        assert account.password_hash != 'ClaveDePrueba123!'
+        assert check_password_hash(account.password_hash, 'ClaveDePrueba123!')
+        stored = MobileSession.query.one()
+        assert stored.access_hash != session['access_token']
+        assert stored.refresh_hash != session['refresh_token']
+    response = client.get('/api/auth/me', headers=auth(session))
+    assert response.status_code == 200
+    assert 'password' not in response.get_data(as_text=True)
+    assert session['access_token'] not in response.get_data(as_text=True)
+
+
+def test_login_survives_a_new_client_and_normalizes_username(client, app):
+    registered = register(client, 'Ángela')
+    other_device = app.test_client()
+    response = other_device.post('/api/auth/login', headers=KEY,
+        json={'username': '  ÁNGELA  ', 'password': 'ClaveDePrueba123!'})
+    assert response.status_code == 200
+    assert response.json['data']['profile']['id'] == registered['profile']['id']
+    assert response.json['data']['access_token'] != registered['access_token']
+
+
+def test_registration_never_claims_an_existing_legacy_profile_by_id_or_name(client, app):
+    with app.app_context():
+        db.session.add(User(id='legacy-profile', name='Tutor de prueba', age=30, gender='M'))
+        db.session.commit()
+    session = register(client, id='legacy-profile')
+    assert session['profile']['id'] != 'legacy-profile'
+    with app.app_context():
+        assert db.session.get(User, 'legacy-profile') is not None
+
+
+def test_duplicate_user_and_email_do_not_overwrite_password(client):
+    register(client)
+    for data in [{'username': 'TUTOR', 'email': 'other@example.test'}, {'username': 'other', 'email': 'TUTOR@EXAMPLE.TEST'}]:
+        response = client.post('/api/auth/register', headers=KEY,
+            json={**data, 'name': 'Otro', 'age': 30, 'password': 'OtraClave123!'})
+        assert response.status_code == 409
+    assert client.post('/api/auth/login', headers=KEY,
+        json={'username': 'tutor', 'password': 'ClaveDePrueba123!'}).status_code == 200
+
+
+def test_wrong_password_and_missing_account_have_the_same_response(client):
+    register(client)
+    responses = [client.post('/api/auth/login', headers=KEY,
+        json={'username': name, 'password': 'incorrecta'}) for name in ('tutor', 'unknown')]
+    assert [r.status_code for r in responses] == [401, 401]
+    assert responses[0].json == responses[1].json
+
+
+def test_refresh_rotates_both_tokens_and_revokes_old_values(client):
+    previous = register(client)
+    response = client.post('/api/auth/refresh', headers=KEY, json={'refresh_token': previous['refresh_token']})
+    assert response.status_code == 200
+    renewed = response.json['data']
+    assert client.get('/api/auth/me', headers=auth(previous)).status_code == 401
+    assert client.get('/api/auth/me', headers=auth(renewed)).status_code == 200
+    assert client.post('/api/auth/refresh', headers=KEY, json={'refresh_token': previous['refresh_token']}).status_code == 401
+
+
+def test_expired_access_refresh_and_logout_are_enforced(client, app):
+    session = register(client)
+    with app.app_context():
+        stored = MobileSession.query.one()
+        stored.access_expires_at = datetime.utcnow() - timedelta(seconds=1)
+        db.session.commit()
+    assert client.get('/api/auth/me', headers=auth(session)).status_code == 401
+    renewed = client.post('/api/auth/refresh', headers=KEY, json={'refresh_token': session['refresh_token']}).json['data']
+    assert client.post('/api/auth/logout', headers=auth(renewed)).status_code == 200
+    assert client.get('/api/auth/me', headers=auth(renewed)).status_code == 401
+    assert client.post('/api/auth/refresh', headers=KEY, json={'refresh_token': renewed['refresh_token']}).status_code == 401
+
+
+def test_children_and_results_are_isolated_between_tutors(client):
+    first, second = register(client, 'first'), register(client, 'second')
+    profile = child(client, first)
+    assert child(client, first)['id'] == profile['id']  # reintento idempotente
+    assert client.get('/api/mobile/children', headers=auth(second)).json['data'] == []
+    for method in ('GET', 'PUT', 'DELETE'):
+        response = client.open('/api/mobile/children/' + profile['id'], method=method,
+            headers=auth(second), json={'name': 'No permitido'})
+        assert response.status_code == 404
+    assert client.get('/api/mobile/results', headers=auth(second)).json['data'] == []
+
+
+def test_mobile_session_cannot_use_admin_endpoints(client):
+    session = register(client)
+    for path in ('/api/users', '/api/children', '/api/results', '/api/statistics'):
+        assert client.get(path, headers=auth(session)).status_code == 401
+    assert client.post('/api/users', headers=KEY, json={}).status_code == 401
+    assert client.post('/api/children', headers=KEY, json={}).status_code == 401
+    assert client.post('/api/activities/rounds/evaluate', headers=KEY, json=valid_payload()).status_code == 401
+    assert client.post('/api/speech/synthesize', headers=KEY, json={'text': 'Hola'}).status_code == 401
+
+
+def test_evaluation_uses_authenticated_owner_and_rejects_another_child(client):
+    first, second = register(client, 'first'), register(client, 'second')
+    profile = child(client, first)
+    data = valid_payload()
+    data['userId'], data['childId'] = first['profile']['id'], profile['id']
+    assert client.post('/api/activities/rounds/evaluate', json=data, headers=auth(second)).status_code == 403
+    data['userId'] = second['profile']['id']
+    assert client.post('/api/activities/rounds/evaluate', json=data, headers=auth(second)).status_code == 404
+    data['userId'] = first['profile']['id']
+    response = client.post('/api/activities/rounds/evaluate', json=data, headers=auth(first))
+    assert response.status_code == 200
+    assert response.json['data']['id'] is not None
+    assert len(client.get('/api/mobile/results', headers=auth(first)).json['data']) == 1
+    assert client.get('/api/mobile/results', headers=auth(second)).json['data'] == []
+
+
+def test_delete_account_cascades_profiles_results_rounds_and_sessions(client, app):
+    session = register(client)
+    profile = child(client, session)
+    data = valid_payload()
+    data.update(userId=session['profile']['id'], childId=profile['id'])
+    assert client.post('/api/activities/rounds/evaluate', json=data, headers=auth(session)).status_code == 200
+    assert client.delete('/api/auth/me', headers=auth(session)).status_code == 200
+    with app.app_context():
+        for model in (User, Child, TestResult, ActivityRound, MobileAccount, MobileSession):
+            assert model.query.count() == 0
+
+
+def test_password_reset_requires_an_emailed_one_time_token_and_revokes_sessions(client, app, monkeypatch):
+    session = register(client)
+    app.config.update(SMTP_HOST='test.invalid', SMTP_FROM='test@example.test')
+    sent = []
+    monkeypatch.setattr(mobile_auth_service, 'send_reset_email', lambda email, token: sent.append((email, token)))
+    response = client.post('/api/auth/password/reset/request', headers=KEY, json={'email': 'tutor@example.test'})
+    assert response.status_code == 200
+    token = sent[0][1]
+    assert token not in response.get_data(as_text=True)
+    assert client.post('/api/auth/password/reset/confirm', headers=KEY,
+        json={'token': 'invalid', 'password': 'NuevaClave123!'}).status_code == 400
+    assert client.post('/api/auth/password/reset/confirm', headers=KEY,
+        json={'token': token, 'password': 'NuevaClave123!'}).status_code == 200
+    assert client.post('/api/auth/password/reset/confirm', headers=KEY,
+        json={'token': token, 'password': 'OtraClave123!'}).status_code == 400
+    assert client.get('/api/auth/me', headers=auth(session)).status_code == 401
+    assert client.post('/api/auth/login', headers=KEY,
+        json={'username': 'tutor', 'password': 'NuevaClave123!'}).status_code == 200
+
+
+def test_reset_without_smtp_is_explicit_and_never_returns_a_token(client, app):
+    register(client)
+    app.config.update(SMTP_HOST='', SMTP_FROM='')
+    response = client.post('/api/auth/password/reset/request', headers=KEY, json={'email': 'tutor@example.test'})
+    assert response.status_code == 503
+    assert response.json['error_code'] == 'MAIL_NOT_CONFIGURED'
+
+
+def test_auth_attempts_are_rate_limited(client, app):
+    app.config['MOBILE_AUTH_MAX_REQUESTS'] = 1
+    data = {'username': 'missing', 'password': 'incorrecta'}
+    assert client.post('/api/auth/login', headers=KEY, json=data).status_code == 401
+    assert client.post('/api/auth/login', headers=KEY, json=data).status_code == 429
+
+
+def test_resolving_a_mobile_identity_uses_one_database_query(client, app):
+    from sqlalchemy import event
+    session = register(client)
+    statements = []
+    with app.app_context():
+        engine = db.engine
+        def capture(connection, cursor, statement, parameters, context, many):
+            statements.append(statement)
+        event.listen(engine, 'before_cursor_execute', capture)
+        try:
+            assert client.get('/api/auth/me', headers=auth(session)).status_code == 200
+        finally:
+            event.remove(engine, 'before_cursor_execute', capture)
+    assert len(statements) == 1

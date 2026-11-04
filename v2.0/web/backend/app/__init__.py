@@ -38,6 +38,8 @@ def create_app(config_class=None):
     app.register_blueprint(api_bp)
     from app.routes.speech import init_speech
     init_speech(app)
+    from app.routes.mobile import mobile_bp
+    app.register_blueprint(mobile_bp)
 
     # ---- Autenticación por API key ----
     # Todos los endpoints /api/* (salvo /api/health y preflights CORS)

@@ -44,7 +44,7 @@ flowchart LR
     App[App Flutter<br/>tablet / Android]
     Local[(SQLite local +<br/>SharedPreferences)]
     API[Backend Flask<br/>gunicorn :8080]
-    ServerDB[(SQLite backend<br/>dyslexia.db)]
+    ServerDB[(TiDB Cloud<br/>MySQL + TLS)]
     Panel[Panel React<br/>Material UI / Recharts]
 
     CSV --> ML --> Bundle --> API
@@ -92,7 +92,7 @@ sequenceDiagram
 |---|---|---|
 | `SharedPreferences` | Sesión, niño seleccionado y progreso reanudable | Dispositivo |
 | SQLite Flutter | Cuentas locales, niños, prácticas, cribados y pendientes | Dispositivo |
-| SQLite backend | Tutores, niños y resultados recibidos por la API | Servidor |
+| TiDB Cloud / SQLite local opcional | Tutores, niños y resultados recibidos por la API | Servidor |
 | Bundle ML | Pipeline serializado, model card y validación | Backend |
 
 Las bases local y remota son independientes; no existe sincronización
@@ -179,6 +179,8 @@ El cribado confirma las respuestas con una señal neutra, sin acierto/error visu
 | Backend | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin-dev-password` |
 | Backend | `ML_MODEL_VERSION` | `4.2.0` |
 | Backend | `CORS_ORIGINS` | `http://localhost:3000` |
+| Backend | `DATABASE_URL` o `DB_HOST` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` | Conexión remota TiDB |
+| Backend | `DB_SSL_CA` | `certs/isrgrootx1.pem`, relativo al backend |
 | React | `REACT_APP_API_URL` | origen sin `/api` |
 | React | `REACT_APP_API_KEY` | misma API key del backend |
 | Flutter | `API_URL` | URL compilada, debe incluir `/api` |
@@ -212,11 +214,10 @@ El repositorio incluye un `Dockerfile` para el backend, basado en Python 3.11 y
 gunicorn en el puerto 8080. No incluye todavía Docker Compose, CI/CD ni una
 receta de hosting para React.
 
-SQLite en el contenedor es apropiado para desarrollo y demostración, pero no
-ofrece persistencia durable ni estado compartido en plataformas efímeras o con
-múltiples instancias. Un despliegue productivo debe usar almacenamiento
-persistente y un motor de base de datos gestionado; el código actual todavía no
-lee una `DATABASE_URL` desde el entorno.
+El backend admite TiDB Cloud con TLS mediante `DATABASE_URL` o variables `DB_*`.
+SQLite queda como opción local de desarrollo. La migración de registros desde
+SQLite conserva identificadores y relaciones, incluye respaldo y verifica cada
+registro antes de confirmar la transacción. Consulta [la guía de persistencia](web/backend/DATABASE.md).
 
 ## Privacidad y uso responsable
 
@@ -240,7 +241,8 @@ lee una `DATABASE_URL` desde el entorno.
   evaluación final falla, conserva una cola local para reintentarla.
 - La eliminación local no ejecuta automáticamente el borrado remoto.
 - El panel consume listados paginados con un límite inicial de 200 registros.
-- No existen migraciones de base de datos, CI/CD ni pruebas React propias.
+- Hay una migración inicial SQLite → TiDB y pruebas React; quedan pendientes
+  el versionado incremental del esquema y CI/CD.
 - Algunas pantallas aún muestran “SIN RIESGO” o “Predicción de Dislexia”. Son
   etiquetas históricas del prototipo, no conclusiones clínicas, y su revisión
   terminológica está pendiente.

@@ -4,26 +4,81 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../../../core/constants/app_constants.dart';
-import '../api_service.dart';
+import '../api_exception.dart';
+import '../auth/mobile_api_client.dart';
 
 /// Solicita audio al backend: ninguna credencial de ElevenLabs llega a Flutter.
 class InstructionSpeechClient {
-  InstructionSpeechClient({http.Client? client})
-    : _client = client ?? http.Client();
+  InstructionSpeechClient({
+    http.Client? client,
+    MobileApiClient? authenticatedClient,
+  }) : _client = client,
+       _authenticatedClient = authenticatedClient;
 
-  final http.Client _client;
+  final http.Client? _client;
+  final MobileApiClient? _authenticatedClient;
+  final _cache = <String, (Uint8List, DateTime)>{};
+  final Map<String, Future<Uint8List>> _pending = {};
+  int _cacheBytes = 0;
+  static const _maximumBytes = 16 * 1024 * 1024;
 
   Future<Uint8List> synthesize(String text, {required double speed}) async {
-    final response = await _client
-        .post(
-          Uri.parse('${AppConstants.apiBaseUrl}/speech/synthesize'),
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Api-Key': AppConstants.apiKey,
-          },
-          body: jsonEncode({'text': text, 'speed': speed}),
-        )
-        .timeout(const Duration(seconds: 35));
+    text = text.trim();
+    if (text.isEmpty || !speed.isFinite) {
+      throw const ApiException('La instrucción de voz no es válida.');
+    }
+    speed = double.parse(speed.toStringAsFixed(2));
+    if (_client == null) {
+      await (_authenticatedClient ?? MobileApiClient()).initialize();
+    }
+    final scope = _client != null
+        ? 'injected-client'
+        : (_authenticatedClient ?? MobileApiClient()).userId;
+    final key = jsonEncode([scope, text, speed]);
+    final cached = _cache.remove(key);
+    if (cached != null) {
+      if (DateTime.now().difference(cached.$2) < const Duration(minutes: 5)) {
+        _cache[key] = cached;
+        return cached.$1;
+      }
+      _cacheBytes -= cached.$1.length;
+    }
+    final previous = _pending[key];
+    if (previous != null) return previous;
+    final work = _download(text, speed: speed);
+    _pending[key] = work;
+    try {
+      final bytes = await work;
+      if (bytes.length <= _maximumBytes) {
+        _cache[key] = (bytes, DateTime.now());
+        _cacheBytes += bytes.length;
+        while (_cache.length > 64 || _cacheBytes > _maximumBytes) {
+          _cacheBytes -= _cache.remove(_cache.keys.first)!.$1.length;
+        }
+      }
+      return bytes;
+    } finally {
+      if (identical(_pending[key], work)) _pending.remove(key);
+    }
+  }
+
+  Future<Uint8List> _download(String text, {required double speed}) async {
+    final response =
+        await (_client == null
+                ? (_authenticatedClient ?? MobileApiClient()).request(
+                    'POST',
+                    '/speech/synthesize',
+                    data: {'text': text, 'speed': speed},
+                  )
+                : _client.post(
+                    Uri.parse('${AppConstants.apiBaseUrl}/speech/synthesize'),
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'X-Api-Key': AppConstants.apiKey,
+                    },
+                    body: jsonEncode({'text': text, 'speed': speed}),
+                  ))
+            .timeout(const Duration(seconds: 35));
 
     final mime = (response.headers['content-type'] ?? '')
         .split(';')
@@ -43,6 +98,18 @@ class InstructionSpeechClient {
         // Una respuesta HTML o binaria no es un mensaje apto para la interfaz.
       }
       throw ApiException(message, statusCode: response.statusCode);
+    }
+    if (mime == 'audio/wav' || mime == 'audio/x-wav') {
+      final bytes = response.bodyBytes;
+      if (bytes.length < 44 ||
+          String.fromCharCodes(bytes.take(4)) != 'RIFF' ||
+          String.fromCharCodes(bytes.sublist(8, 12)) != 'WAVE' ||
+          ByteData.sublistView(bytes).getUint32(4, Endian.little) + 8 !=
+              bytes.length) {
+        throw const ApiException(
+          'El audio llegó incompleto. Vuelve a pulsar Escuchar.',
+        );
+      }
     }
     return response.bodyBytes;
   }

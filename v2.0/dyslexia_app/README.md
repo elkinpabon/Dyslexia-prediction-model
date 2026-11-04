@@ -142,18 +142,38 @@ terminada, no inicio completamente desconectado.
 | Almacenamiento | Datos |
 |---|---|
 | `SharedPreferences` | Perfil de sesión, niño seleccionado y progreso |
-| SQLite `v6` | Usuarios, niños, resultados de práctica, cribados y pendientes |
+| SQLite `v7` | Caché de usuarios, niños, resultados, cribados y pendientes |
+| Almacenamiento seguro | Tokens de acceso y renovación |
 
-La autenticación del tutor es local. Las contraseñas usan
-PBKDF2-HMAC-SHA256, salt aleatorio de 16 bytes y 10.000 iteraciones, con
-migración de formatos heredados. La recuperación comprueba el email almacenado
-localmente; no envía correo ni autentica contra Flask.
+La autenticación del tutor está centralizada en Flask/TiDB. Flutter guarda los
+tokens en almacenamiento seguro y mantiene SQLite como caché. Registro y login
+requieren conexión. Consulta [la guía de autenticación](../web/backend/AUTHENTICATION.md).
 
-La app intenta registrar al tutor en el backend como operación best effort, y
-el niño puede crearse remotamente al enviar su primera evaluación. Las bases
-local y remota no están sincronizadas de forma bidireccional. Eliminar una
-cuenta o un niño localmente elimina sus datos del dispositivo, pero no ejecuta
-automáticamente un DELETE en el backend.
+### Actualizar la app conservando las cuentas
+
+Compilar de nuevo no debe cambiar las contraseñas ni borrar las cuentas. Instala
+la actualización **sobre la app existente**, en el mismo dispositivo/emulador y
+con el mismo identificador y firma Android. En desarrollo, detén la ejecución y
+usa de nuevo `flutter run`; no hace falta desinstalar ni borrar datos.
+
+- La base `dyslexia_app.db` conserva su nombre y esquema; las versiones antiguas
+  se migran sin eliminar cuentas. Un fallo al abrirla ya no provoca su borrado.
+- Los formatos antiguos de contraseña se verifican y migran al acceder; la
+  contraseña escrita no se recorta ni se cambia de mayúsculas.
+- Registro, acceso y recuperación reconocen el usuario sin espacios exteriores
+  y permiten variaciones de mayúsculas cuando no hay cuentas antiguas ambiguas.
+- Cuenta ausente, contraseña no coincidente y fallo de almacenamiento muestran
+  mensajes distintos.
+
+Una vez migrada o registrada la cuenta central, puedes iniciar sesión desde otra
+instalación para recuperar perfiles y nuevos cribados remotos. No desinstales
+antes del primer ingreso si tienes una cuenta antigua: su contraseña local debe
+verificarse para trasladar esos datos. Las prácticas y el historial local anterior
+siguen conservándose en ese dispositivo.
+
+Crear, editar y eliminar perfiles usa la API autenticada y actualiza la caché.
+Eliminar una cuenta o un niño elimina también sus registros del servidor.
+La recuperación remota exige un código recibido por correo; requiere SMTP.
 
 Los tiempos de reacción se guardan localmente, pero no se envían ni se
 persisten actualmente en el backend.
@@ -208,9 +228,12 @@ flutter test
 flutter analyze
 ```
 
-Actualmente existen 27 pruebas para hashing, contrato de fases, flujo completo
-de 32 tareas, reintentos, reanudación y widgets. El análisis estático no reporta
-incidencias.
+Las pruebas cubren hashing, contrato de fases, flujo completo de 32 tareas,
+reintentos, reanudación y widgets. `local_auth_persistence_test.dart` usa SQLite
+real para verificar registro, cierre y reapertura, migración de versiones y
+contraseñas antiguas, recuperación y conservación de una base que no puede abrirse.
+En Windows utiliza la biblioteca SQLite del sistema; las dependencias FFI son
+exclusivas de desarrollo.
 
 ## Alcance y limitaciones
 
@@ -224,7 +247,6 @@ incidencias.
   esos intervalos y una edad fuera de 3–25 será rechazada al evaluar.
 - Deben completarse las 32 tareas para el flujo normal de la aplicación.
 - La eliminación remota y la sincronización completa no están implementadas.
-- La recuperación de contraseña es local y no constituye verificación por
-  correo.
+- La recuperación por correo requiere configurar un servidor SMTP propio.
 - Los perfiles y resultados enviados pueden persistir también en el backend;
   los avisos de privacidad deben reflejar ambos almacenamientos.

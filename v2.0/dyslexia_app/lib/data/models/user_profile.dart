@@ -6,6 +6,8 @@ class UserProfile {
   final DateTime createdAt;
   final int totalActivitiesCompleted;
   final Map<String, int> activityCounts;
+  final String? username;
+  final String? email;
 
   UserProfile({
     required this.id,
@@ -14,6 +16,8 @@ class UserProfile {
     required this.createdAt,
     this.totalActivitiesCompleted = 0,
     Map<String, int>? activityCounts,
+    this.username,
+    this.email,
   }) : activityCounts = activityCounts ?? {};
 
   Map<String, dynamic> toJson() => {
@@ -23,6 +27,8 @@ class UserProfile {
     'createdAt': createdAt.toIso8601String(),
     'totalActivitiesCompleted': totalActivitiesCompleted,
     'activityCounts': activityCounts,
+    'username': username,
+    'email': email,
   };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
@@ -32,6 +38,21 @@ class UserProfile {
     createdAt: DateTime.parse(json['createdAt']),
     totalActivitiesCompleted: json['totalActivitiesCompleted'] ?? 0,
     activityCounts: Map<String, int>.from(json['activityCounts'] ?? {}),
+    username: json['username'] as String?,
+    email: json['email'] as String?,
+  );
+
+  factory UserProfile.fromServer(Map<String, dynamic> json) => UserProfile(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    age: (json['age'] as num).toInt(),
+    createdAt: DateTime.parse(
+      (json['created_at'] as String).endsWith('Z')
+          ? json['created_at'] as String
+          : '${json['created_at']}Z',
+    ),
+    username: json['username'] as String?,
+    email: json['email'] as String?,
   );
 
   UserProfile copyWith({
@@ -47,5 +68,7 @@ class UserProfile {
     totalActivitiesCompleted:
         totalActivitiesCompleted ?? this.totalActivitiesCompleted,
     activityCounts: activityCounts ?? this.activityCounts,
+    username: username,
+    email: email,
   );
 }
