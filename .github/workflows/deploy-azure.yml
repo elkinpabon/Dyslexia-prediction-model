@@ -65,3 +65,6 @@ jobs:
           test "$ready" = 1
           curl --fail --retry 5 --retry-delay 5 "$APP_URL/" -o /tmp/panel.html
           grep -qi '<html' /tmp/panel.html
+          python -c "import re; h=open('/tmp/panel.html').read(); m=re.search(r'src=\"([^\"]+\.js)\"',h); assert m; open('/tmp/panel-asset','w').write(m.group(1))"
+          curl --fail --silent --show-error "$APP_URL$(cat /tmp/panel-asset)" -o /tmp/panel.js
+          test -s /tmp/panel.js

@@ -13,7 +13,9 @@ logger = logging.getLogger(__name__)
 
 def create_app(config_class=None):
     """Factory para crear la aplicación Flask"""
-    app = Flask(__name__)
+    # El panel compilado usa /static; desactivar la ruta predeterminada de
+    # Flask evita que oculte los archivos de React empaquetados.
+    app = Flask(__name__, static_folder=None)
 
     # Cargar configuración
     if config_class is None:
