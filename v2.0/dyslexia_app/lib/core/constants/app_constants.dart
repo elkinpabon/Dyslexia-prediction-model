@@ -8,7 +8,7 @@ abstract final class AppConstants {
   //   flutter build apk --dart-define=API_URL=https://mi-backend/api
   static const String apiBaseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: "http://10.0.2.2:8080/api",
+    defaultValue: "https://dyslexiapp.politesky-13e1331f.canadacentral.azurecontainerapps.io/api",
   );
 
   /// Clave compartida con el backend (header X-Api-Key). Sobreescribir en

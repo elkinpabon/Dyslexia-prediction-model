@@ -7,14 +7,14 @@ La conexión a TiDB requiere las variables `DB_HOST`, `DB_PORT`, `DB_USER`,
 Una base SQLite o las credenciales administrativas de desarrollo impiden el
 arranque en producción.
 
-La acción `.github/workflows/deploy-azure.yml` se ejecuta en pushes a `main`
-que afectan al panel o al backend y también permite ejecución manual. Usa
+La acción `.github/workflows/deploy-azure.yml` se ejecuta en cada push a `main`
+y también permite ejecución manual. Usa
 OIDC de GitHub para Azure, ejecuta pruebas, construye y publica en ACR,
 actualiza Container Apps y verifica `/api/health` y el panel.
 
-El origen de producción de Flutter debe configurarse con
-`--dart-define=API_URL=https://<dominio>/api` al compilar el APK. Los APK ya
-instalados conservan su URL anterior. Las claves incluidas en un APK o en
+El origen de producción de Flutter apunta por defecto a Azure; se puede
+sobrescribir con `--dart-define=API_URL=https://<dominio>/api` al compilar.
+Los APK ya instalados conservan su URL anterior. Las claves incluidas en un APK o en
 JavaScript son públicas: `X-Api-Key` no es una barrera de seguridad por sí
 sola. Los datos de menores requieren sesión móvil o token de administrador.
 
