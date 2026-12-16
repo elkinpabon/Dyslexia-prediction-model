@@ -98,6 +98,19 @@ class TestHealthAndInfo:
         assert data["model_loaded"] is True
         assert data["model_version"] is not None
 
+    def test_health_devuelve_503_si_el_modelo_no_esta_disponible(self, client, monkeypatch):
+        class UnavailableModel:
+            is_ready = False
+            load_error = "bundle no disponible"
+
+        monkeypatch.setattr(api, "inference_service", UnavailableModel())
+        response = client.get("/api/health")
+        assert response.status_code == 503
+        data = response.get_json()["data"]
+        assert data["status"] == "degraded"
+        assert data["model_loaded"] is False
+        assert data["database_connected"] is True
+
     def test_model_info_expone_model_card(self, client):
         data = client.get("/api/model/info", headers=HEADERS).get_json()["data"]
         assert data["ready"] is True

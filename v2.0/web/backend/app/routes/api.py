@@ -152,7 +152,7 @@ def health():
         },
         message=("Base de datos no disponible" if not database_connected
                  else "Servidor operativo" if ready else "Servidor sin modelo"),
-        status_code=200 if database_connected else 503,
+        status_code=200 if ready and database_connected else 503,
     )
 
 
