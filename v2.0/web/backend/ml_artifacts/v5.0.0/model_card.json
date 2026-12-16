@@ -1,0 +1,187 @@
+{
+  "version": "5.0.0",
+  "model_type": "mlp_sigmoid_calibrated",
+  "created_at": "2026-12-01T15:49:41.254076+00:00",
+  "description": "Red neuronal tabular para cribado orientativo de riesgo de dislexia.",
+  "feature_columns": [
+    "Gender",
+    "Nativelang",
+    "Otherlang",
+    "Age",
+    "Platform",
+    "rounds_completed",
+    "global_accuracy",
+    "global_missrate",
+    "accuracy_mean",
+    "accuracy_std",
+    "accuracy_p10",
+    "accuracy_p25",
+    "accuracy_p50",
+    "accuracy_p75",
+    "accuracy_p90",
+    "accuracy_trend",
+    "accuracy_first_half",
+    "accuracy_second_half",
+    "accuracy_improvement",
+    "accuracy_tercile_1",
+    "accuracy_tercile_2",
+    "accuracy_tercile_3",
+    "missrate_mean",
+    "missrate_std",
+    "missrate_p90",
+    "consistency_score",
+    "error_concentration",
+    "worst_round_accuracy",
+    "best_round_accuracy",
+    "low_accuracy_rounds",
+    "perfect_rounds"
+  ],
+  "decision_threshold": 0.1201,
+  "risk_bands": {
+    "low_upper": 0.0461,
+    "medium_upper": 0.1802
+  },
+  "threshold_selection": {
+    "criterion": "Maximo F2 sobre predicciones fuera de fold (CV anidada)",
+    "oof_recall": 0.6968,
+    "oof_precision": 0.2529
+  },
+  "test_metrics": {
+    "threshold": 0.1201,
+    "accuracy": 0.7361111111111112,
+    "balanced_accuracy": 0.6933333333333334,
+    "precision": 0.23310810810810811,
+    "recall": 0.6388888888888888,
+    "specificity": 0.7477777777777778,
+    "npv": 0.9452247191011236,
+    "f1": 0.3415841584158416,
+    "f2": 0.4739010989010989,
+    "roc_auc": 0.7675411522633746,
+    "pr_auc": 0.3104843846703207,
+    "brier": 0.08717960756584799,
+    "confusion_matrix": {
+      "true_negatives": 673,
+      "false_positives": 227,
+      "false_negatives": 39,
+      "true_positives": 69
+    }
+  },
+  "baseline_comparison": {
+    "version": "4.2.0",
+    "test_metrics": {
+      "threshold": 0.1044,
+      "accuracy": 0.7103174603174603,
+      "balanced_accuracy": 0.6951851851851851,
+      "precision": 0.22121212121212122,
+      "recall": 0.6759259259259259,
+      "specificity": 0.7144444444444444,
+      "npv": 0.948377581120944,
+      "f1": 0.3333333333333333,
+      "f2": 0.479002624671916,
+      "roc_auc": 0.73125,
+      "pr_auc": 0.28135196529619155,
+      "brier": 0.0873556332260394,
+      "confusion_matrix": {
+        "true_negatives": 643,
+        "false_positives": 257,
+        "false_negatives": 35,
+        "true_positives": 73
+      }
+    }
+  },
+  "test_by_native_language": {
+    "0": {
+      "threshold": 0.1201,
+      "accuracy": 0.8701298701298701,
+      "balanced_accuracy": 0.6276595744680851,
+      "precision": 0.125,
+      "recall": 0.36363636363636365,
+      "specificity": 0.8916827852998066,
+      "npv": 0.9705263157894737,
+      "f1": 0.18604651162790697,
+      "f2": 0.2631578947368421,
+      "roc_auc": 0.7508352382627044,
+      "pr_auc": 0.20430232292723333,
+      "brier": 0.03778457227636326,
+      "confusion_matrix": {
+        "true_negatives": 461,
+        "false_positives": 56,
+        "false_negatives": 14,
+        "true_positives": 8
+      }
+    },
+    "1": {
+      "threshold": 0.1201,
+      "accuracy": 0.582089552238806,
+      "balanced_accuracy": 0.6314135648794705,
+      "precision": 0.2629310344827586,
+      "recall": 0.7093023255813954,
+      "specificity": 0.5535248041775457,
+      "npv": 0.8945147679324894,
+      "f1": 0.3836477987421384,
+      "f2": 0.5295138888888888,
+      "roc_auc": 0.687807395713158,
+      "pr_auc": 0.333687012946176,
+      "brier": 0.14394703618212146,
+      "confusion_matrix": {
+        "true_negatives": 212,
+        "false_positives": 171,
+        "false_negatives": 25,
+        "true_positives": 61
+      }
+    }
+  },
+  "ood_ranges": {
+    "accuracy_mean": [
+      0.35346378531095995,
+      0.9373277889784947
+    ],
+    "global_accuracy": [
+      0.24351183252427186,
+      0.94881993006993
+    ],
+    "accuracy_std": [
+      0.13374632611621412,
+      0.4357733553629386
+    ],
+    "perfect_rounds": [
+      0.125,
+      0.8387096774193549
+    ],
+    "low_accuracy_rounds": [
+      0.0,
+      0.6741935483870948
+    ],
+    "Age": [
+      7.0,
+      17.0
+    ]
+  },
+  "training": {
+    "best_params": {
+      "model__alpha": 0.01,
+      "model__hidden_layer_sizes": [
+        32,
+        16
+      ]
+    },
+    "best_average_precision_cv": 0.32191627888569946,
+    "preprocessing": "imputacion por mediana y escalado estandar",
+    "class_balance": "pesos inversos a la frecuencia en el entrenamiento de la red",
+    "calibration": "sigmoide sobre predicciones fuera de fold sin ponderar",
+    "seed": 42,
+    "cv_folds": 5,
+    "scikit_learn": "1.7.2"
+  },
+  "dataset": {
+    "sources": [
+      "Dyt-desktop.csv",
+      "Dyt-tablet.csv"
+    ],
+    "n_samples": 5039,
+    "n_train": 4031,
+    "n_test": 1008,
+    "positive_rate": 0.10716411986505259
+  },
+  "limitations": "Holdout interno Dytective; las tareas de la app no son identicas. No es diagnostico ni evidencia de validacion clinica en tablet."
+}

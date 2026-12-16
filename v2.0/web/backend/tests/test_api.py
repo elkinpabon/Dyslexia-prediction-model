@@ -9,6 +9,7 @@ Ejecutar desde web/backend:  python -m pytest tests -q
 
 import os
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -16,6 +17,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app import create_app  # noqa: E402
 from app.config import TestingConfig  # noqa: E402
+from app.routes import api  # noqa: E402
+from ml_core import InferenceService  # noqa: E402
 
 API_KEY = TestingConfig.API_KEY
 HEADERS = {"Content-Type": "application/json", "X-Api-Key": API_KEY}
@@ -183,8 +186,12 @@ class TestEvaluate:
         assert data["trace"]["age_out_of_range"] is True
         assert "edad" in data["recommendation"]
 
-    def test_umbral_por_subgrupo_de_lengua_nativa(self, client):
-        # El model card define umbrales por subgrupo (igualdad de
+    def test_umbral_por_subgrupo_de_lengua_nativa(self, client, monkeypatch):
+        baseline_dir = Path(__file__).resolve().parents[1] / "ml_artifacts" / "v4.2.0"
+        service = InferenceService(str(baseline_dir))
+        assert service.is_ready, service.load_error
+        monkeypatch.setattr(api, "inference_service", service)
+        # El model card de referencia define umbrales por subgrupo (igualdad de
         # oportunidad): la decision usa el umbral del grupo demografico.
         def applied(native):
             payload = valid_payload()

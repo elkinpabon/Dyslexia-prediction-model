@@ -14,7 +14,7 @@ flowchart LR
     Flutter[App Flutter]
     React[Panel React :3000]
     Flask[Flask / gunicorn :8080]
-    ML[(Bundle ML v4.2.0)]
+    ML[(Bundle ML v5.0.0)]
     DB[(SQLite backend)]
 
     Flutter -->|X-Api-Key| Flask
@@ -132,7 +132,7 @@ gráficas pueden representar únicamente el primer bloque.
 | `ADMIN_USERNAME` | `admin` | Usuario del panel |
 | `ADMIN_PASSWORD` | `admin-dev-password` | Contraseña del panel |
 | `ADMIN_TOKEN_MAX_AGE` | `28800` | Vigencia del token en segundos |
-| `ML_MODEL_VERSION` | `4.2.0` | Bundle cargado |
+| `ML_MODEL_VERSION` | `5.0.0` | Red neuronal cargada por defecto |
 | `RATE_LIMIT_MAX_REQUESTS` | `30` | Solicitudes por ventana e IP |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Duración de la ventana |
 | `CORS_ORIGINS` | `http://localhost:3000` | Orígenes separados por coma |

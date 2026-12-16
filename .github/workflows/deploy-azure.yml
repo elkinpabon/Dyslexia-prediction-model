@@ -1,0 +1,72 @@
+name: Deploy DyslexiApp
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'v2.0/web/**'
+      - 'v2.0/Dockerfile.azure'
+      - 'v2.0/.dockerignore'
+      - '.github/workflows/deploy-azure.yml'
+  workflow_dispatch:
+concurrency:
+  group: deploy-dyslexiapp
+  cancel-in-progress: false
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v2.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: v2.0/web/frontend/package-lock.json
+      - name: Backend and model tests
+        run: |
+          pip install -r web/backend/requirements.txt pytest matplotlib
+          python -m pytest ml/tests web/backend/tests -q
+      - name: Frontend tests and build
+        working-directory: v2.0/web/frontend
+        run: |
+          npm ci
+          CI=true npm test -- --watchAll=false
+          npm run build
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Build and push image
+        run: |
+          az acr login --name dyslexiappregistry01
+          docker build -f Dockerfile.azure -t dyslexiappregistry01.azurecr.io/dyslexiapp:${{ github.sha }} .
+          docker push dyslexiappregistry01.azurecr.io/dyslexiapp:${{ github.sha }}
+      - name: Deploy
+        run: |
+          az containerapp update --resource-group rg-dyslexiapp --name dyslexiapp --image dyslexiappregistry01.azurecr.io/dyslexiapp:${{ github.sha }}
+          az containerapp ingress update --resource-group rg-dyslexiapp --name dyslexiapp --target-port 8080
+      - name: Verify deployment
+        env:
+          APP_URL: ${{ vars.AZURE_APP_URL }}
+        run: |
+          ready=0
+          for i in $(seq 1 18); do
+            if curl --fail --silent --max-time 20 "$APP_URL/api/health" -o /tmp/health.json &&
+              python -c "import json; d=json.load(open('/tmp/health.json'))['data']; assert d['model_loaded'] and d['model_version']=='5.0.0' and d['database_connected']"; then
+              ready=1
+              break
+            fi
+            sleep 10
+          done
+          test "$ready" = 1
+          curl --fail --retry 5 --retry-delay 5 "$APP_URL/" -o /tmp/panel.html
+          grep -qi '<html' /tmp/panel.html

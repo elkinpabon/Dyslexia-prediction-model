@@ -1,0 +1,27 @@
+{
+  "rule": {
+    "0": 0.015038647721141225,
+    "1": 0.049644698722798405
+  },
+  "development": {
+    "tp": 85,
+    "fp": 389,
+    "fn": 21,
+    "lost_previous_cases": 0,
+    "new_cases": 0
+  },
+  "historical_tablet_before": {
+    "tp": 24,
+    "fp": 92,
+    "fn": 4,
+    "lost_previous_cases": 0,
+    "new_cases": 0
+  },
+  "historical_tablet_after": {
+    "tp": 24,
+    "fp": 91,
+    "fn": 4,
+    "lost_previous_cases": 0,
+    "new_cases": 0
+  }
+}

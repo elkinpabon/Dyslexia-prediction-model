@@ -51,9 +51,9 @@ class Config:
     BACKEND_ROOT = os.path.dirname(BASE_DIR)  # Sube a backend/
     SPEECH_CACHE_DIR = os.getenv('SPEECH_CACHE_DIR', str(Path(BACKEND_ROOT) / '.runtime' / 'speech-cache'))
 
-    # Artefactos de ML versionados (generados por ml/train.py).
+    # Artefactos versionados; el prototipo usa la red de ml/train_mlp.py.
     # Para desplegar otra versión: exportar ML_MODEL_VERSION=X.Y.Z
-    ML_MODEL_VERSION = os.getenv('ML_MODEL_VERSION', '4.2.0')
+    ML_MODEL_VERSION = os.getenv('ML_MODEL_VERSION', '5.0.0')
     ML_ARTIFACTS_DIR = os.path.join(
         BACKEND_ROOT, "ml_artifacts", f"v{ML_MODEL_VERSION}"
     )

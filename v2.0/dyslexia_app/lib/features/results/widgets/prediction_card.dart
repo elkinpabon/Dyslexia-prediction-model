@@ -95,11 +95,11 @@ class PredictionCard extends StatelessWidget {
           // Texto claro para los padres.
           Text(
             positive
-                ? 'Se detectaron indicadores de dislexia. Este resultado no es '
+                ? 'El cribado señaló un posible riesgo de dislexia. Este resultado no es '
                     'un diagnóstico: le recomendamos consultarlo con un '
                     'especialista.'
-                : 'No se detectaron indicadores significativos de dislexia en '
-                    'esta actividad.',
+                : 'El cribado no generó una alerta. Esto no descarta la dislexia. '
+                    'Si persisten las dificultades, consulte con un especialista.',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colors.textPrimary,

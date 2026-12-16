@@ -1,7 +1,8 @@
 ﻿import logging
 import os
 
-from flask import Flask
+from flask import Flask, abort, send_from_directory
+from pathlib import Path
 from flask_cors import CORS
 
 from app.config import Config, DevelopmentConfig
@@ -20,6 +21,16 @@ def create_app(config_class=None):
         config_class = DevelopmentConfig if env == 'development' else Config
 
     app.config.from_object(config_class)
+
+    # Un despliegue público nunca debe arrancar con la base local ni las
+    # credenciales de desarrollo, aunque falte una variable de entorno.
+    if os.getenv('FLASK_ENV') == 'production' and not app.config['TESTING']:
+        from app.config import Config
+        if Config.SQLALCHEMY_DATABASE_URI.get_backend_name() == 'sqlite':
+            raise RuntimeError('Producción requiere una base remota configurada.')
+        if (app.config['SECRET_KEY'] == 'dev-secret-key-change-in-production'
+                or app.config['ADMIN_PASSWORD'] == 'admin-dev-password'):
+            raise RuntimeError('Producción requiere credenciales de administración configuradas.')
 
     # Inicializar extensiones
     db.init_app(app)
@@ -40,6 +51,21 @@ def create_app(config_class=None):
     init_speech(app)
     from app.routes.mobile import mobile_bp
     app.register_blueprint(mobile_bp)
+
+    # El panel empaquetado comparte origen HTTPS con /api en Azure.
+    panel_dir = Path(os.getenv('PANEL_STATIC_DIR', ''))
+    if os.getenv('PANEL_STATIC_DIR') and (panel_dir / 'index.html').is_file():
+        @app.get('/')
+        @app.get('/<path:asset>')
+        def panel(asset='index.html'):
+            if asset == 'api' or asset.startswith('api/'):
+                abort(404)
+            candidate = panel_dir / asset
+            if candidate.is_file() and candidate.resolve().is_relative_to(panel_dir.resolve()):
+                return send_from_directory(panel_dir, asset)
+            if '.' in Path(asset).name:
+                abort(404)
+            return send_from_directory(panel_dir, 'index.html')
 
     # ---- Autenticación por API key ----
     # Todos los endpoints /api/* (salvo /api/health y preflights CORS)

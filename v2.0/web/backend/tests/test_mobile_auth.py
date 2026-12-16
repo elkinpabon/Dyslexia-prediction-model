@@ -1,6 +1,7 @@
 import os
 import sys
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
 from werkzeug.security import check_password_hash
@@ -11,8 +12,10 @@ from app import create_app
 from app.config import TestingConfig
 from app.models.database import ActivityRound, Child, TestResult, User, db
 from app.models.mobile_auth import MobileAccount, MobileSession, PasswordReset
+from app.routes import api
 from app.routes.mobile import _attempts
 from app.services import mobile_auth_service
+from ml_core import InferenceService
 from test_api import valid_payload
 
 KEY = {'X-Api-Key': TestingConfig.API_KEY}
@@ -163,6 +166,45 @@ def test_evaluation_uses_authenticated_owner_and_rejects_another_child(client):
     assert response.json['data']['id'] is not None
     assert len(client.get('/api/mobile/results', headers=auth(first)).json['data']) == 1
     assert client.get('/api/mobile/results', headers=auth(second)).json['data'] == []
+
+
+@pytest.mark.parametrize('n_rounds, status', [(31, 400), (32, 200), (33, 400)])
+def test_neural_bundle_evaluates_mobile_screening(client, monkeypatch, n_rounds, status):
+    model_dir = Path(__file__).resolve().parents[1] / 'ml_artifacts' / 'v5.0.0'
+    service = InferenceService(str(model_dir))
+    assert service.is_ready, service.load_error
+    monkeypatch.setattr(api, 'inference_service', service)
+
+    session = register(client)
+    profile = child(client, session)
+    payload = valid_payload(n_rounds)
+    payload.update(userId=session['profile']['id'], childId=profile['id'])
+    # Ejemplo de cribado: rondas de una respuesta, rondas con varias y una sin intentos.
+    rounds = payload['activities'][0]['rounds']
+    for i in range(n_rounds):
+        hits, misses = ((0, 0), (1, 0), (0, 1), (3, 2))[i % 4]
+        clicks = hits + misses
+        rounds[i].update(clicks=clicks, hits=hits, misses=misses, score=hits,
+                         accuracy=hits / clicks if clicks else 0,
+                         missrate=misses / clicks if clicks else 0)
+    response = client.post('/api/activities/rounds/evaluate', json=payload, headers=auth(session))
+    assert response.status_code == status, response.get_json()
+    results = client.get('/api/mobile/results', headers=auth(session)).json['data']
+    if status == 400:
+        assert results == []
+        return
+
+    data = response.json['data']
+    assert data['model']['type'] == 'mlp_sigmoid_calibrated'
+    assert data['model']['version'] == '5.0.0'
+    assert data['details']['total_rounds'] == 32
+    assert 0 <= data['probability'] <= 100
+    assert data['risk_level'] in ('Bajo', 'Medio', 'Alto')
+    assert data['result'] in ('SÍ', 'NO')
+    assert len(results) == 1
+    assert results[0]['id'] == data['id']
+    assert results[0]['details']['model_version'] == '5.0.0'
+    assert len(results[0]['details']['rounds']) == 32
 
 
 def test_delete_account_cascades_profiles_results_rounds_and_sessions(client, app):

@@ -1,0 +1,60 @@
+{
+  "weight_v51": 0.0,
+  "cut": 0.06645224196393122,
+  "development": {
+    "before": {
+      "tp": 85,
+      "fp": 418,
+      "fn": 21,
+      "lost_previous_cases": 0,
+      "new_cases": 0
+    },
+    "after": {
+      "tp": 85,
+      "fp": 394,
+      "fn": 21,
+      "lost_previous_cases": 0,
+      "new_cases": 0
+    }
+  },
+  "veto_by_age_band": {
+    "0": 0.05369935045020882,
+    "1": 0.06026667283878688
+  },
+  "tablet_test": {
+    "before": {
+      "tp": 24,
+      "fp": 113,
+      "fn": 4,
+      "lost_previous_cases": 0,
+      "new_cases": 0
+    },
+    "after": {
+      "tp": 23,
+      "fp": 90,
+      "fn": 5,
+      "lost_previous_cases": 1,
+      "new_cases": 0
+    }
+  },
+  "exploratory_margin": {
+    "rule": {
+      "0": 0.044760714020729106,
+      "1": 0.05906796007364844
+    },
+    "development": {
+      "tp": 85,
+      "fp": 399,
+      "fn": 21,
+      "lost_previous_cases": 0,
+      "new_cases": 0
+    },
+    "tablet_test": {
+      "tp": 24,
+      "fp": 92,
+      "fn": 4,
+      "lost_previous_cases": 0,
+      "new_cases": 0
+    }
+  }
+}

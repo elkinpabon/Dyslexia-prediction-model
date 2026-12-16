@@ -31,7 +31,7 @@ una población propia.
 |---|---|
 | Repositorio | `v2.0` |
 | Aplicación Flutter | `1.0.0+1` |
-| Bundle de ML | `4.2.0` |
+| Bundle de ML | `5.0.0` (red neuronal) |
 | Base SQLite local de Flutter | esquema `v6` |
 
 ## Arquitectura general
@@ -40,7 +40,7 @@ una población propia.
 flowchart LR
     CSV[(Dytective CSV<br/>desktop + tablet)]
     ML[Pipeline ML<br/>Python / scikit-learn]
-    Bundle[(Bundle v4.2.0<br/>pipeline.joblib<br/>model_card.json)]
+    Bundle[(Bundle v5.0.0<br/>pipeline.joblib<br/>model_card.json)]
     App[App Flutter<br/>tablet / Android]
     Local[(SQLite local +<br/>SharedPreferences)]
     API[Backend Flask<br/>gunicorn :8080]
@@ -101,14 +101,12 @@ automáticamente una copia que ya exista en el backend.
 
 ## Modelo actual
 
-- HistGradientBoosting calibrado mediante regresión isotónica.
-- Comparación con regresión logística, Random Forest y XGBoost.
-- Selección por PR-AUC con validación cruzada estratificada de 5 folds.
+- Red neuronal multicapa (32 y 16 neuronas ocultas), con calibración sigmoide.
+- HistGradientBoosting se conserva como referencia histórica, no se usa por defecto.
 - 31 features finales compartidas entre entrenamiento e inferencia.
 - Umbral global seleccionado por F2 sobre predicciones out-of-fold.
-- Umbrales por lengua nativa para reducir la disparidad de sensibilidad.
-- Holdout: 1.008 registros, 108 positivos, ROC-AUC `0.7312`, PR-AUC
-  `0.2814` y sensibilidad global `0.6759` con el umbral global.
+- Holdout: 1.008 registros, 108 positivos, ROC-AUC `0.768`, PR-AUC
+  `0.310`, sensibilidad `63,9 %` y precisión `23,3 %` con el umbral operativo.
 
 Estas cifras describen la validación interna sobre Dytective, no el desempeño
 clínico de la aplicación móvil. Véase [ml/README.md](ml/README.md).
@@ -177,7 +175,7 @@ El cribado confirma las respuestas con una señal neutra, sin acierto/error visu
 | Backend | `API_KEY` | `dyslexia-dev-key` |
 | Backend | `SECRET_KEY` | valor de desarrollo; cambiar en producción |
 | Backend | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin-dev-password` |
-| Backend | `ML_MODEL_VERSION` | `4.2.0` |
+| Backend | `ML_MODEL_VERSION` | `5.0.0` |
 | Backend | `CORS_ORIGINS` | `http://localhost:3000` |
 | Backend | `DATABASE_URL` o `DB_HOST` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` | Conexión remota TiDB |
 | Backend | `DB_SSL_CA` | `certs/isrgrootx1.pem`, relativo al backend |

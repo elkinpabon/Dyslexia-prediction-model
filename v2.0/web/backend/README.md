@@ -39,7 +39,7 @@ backend/
 │   ├── features.py                 # 31 features canónicas
 │   ├── schema.py                   # Validación de payload
 │   └── inference.py                # Carga y ejecución del bundle
-├── ml_artifacts/v4.2.0/
+├── ml_artifacts/v5.0.0/
 ├── tests/
 ├── Dockerfile
 └── run.py
@@ -250,7 +250,7 @@ reacción, y con múltiples actividades solo persiste las rondas de la primera.
 | `ADMIN_USERNAME` | `admin` | Login del panel |
 | `ADMIN_PASSWORD` | `admin-dev-password` | Login del panel |
 | `ADMIN_TOKEN_MAX_AGE` | `28800` | Expiración del token |
-| `ML_MODEL_VERSION` | `4.2.0` | Bundle activo |
+| `ML_MODEL_VERSION` | `5.0.0` | Red neuronal activa; `4.2.0` es una referencia histórica |
 | `RATE_LIMIT_MAX_REQUESTS` | `30` | Límite por IP y proceso |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Ventana del límite |
 | `CORS_ORIGINS` | `http://localhost:3000` | Orígenes permitidos |
