@@ -356,15 +356,15 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      body: Stack(
+      body: Column(
         children: [
-          Positioned.fill(
+          Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.xxl,
                 AppSpacing.lg,
                 AppSpacing.xxl,
-                104,
+                AppSpacing.lg,
               ),
               child: Center(
                 child: ConstrainedBox(
@@ -385,7 +385,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.xl),
+                      const SizedBox(height: AppSpacing.lg),
                       const ApkUpdateNotice(),
                       _MainMenu(
                         onScreening: _startScreening,
@@ -397,10 +397,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: AppSpacing.md,
+          Padding(
+            padding: const EdgeInsets.only(
+              top: AppSpacing.xs,
+              bottom: AppSpacing.md,
+            ),
             child: FloatingHomeNav(
               selected: HomeSection.home,
               isTeacher: _isTeacher,
@@ -431,8 +432,7 @@ class _MainMenu extends StatelessWidget {
       description:
           'Identifica señales que pueden requerir una consulta profesional.',
       icon: Icons.assignment_turned_in_rounded,
-      gradient: AppColors.screeningGradient,
-      shadowColor: AppColors.screening,
+      accent: theme.colorScheme.primary,
       actionLabel: 'Comenzar prueba',
       helpTopic: TeacherHelp.screening,
       onTap: onScreening,
@@ -441,10 +441,9 @@ class _MainMenu extends StatelessWidget {
     final gamesCard = MainMenuCard(
       title: 'Juegos de práctica',
       subtitle: '5 actividades interactivas',
-      description: 'Practica letras, sonidos y palabras jugando',
+      description: 'Practica letras, sonidos y palabras a tu ritmo.',
       icon: Icons.sports_esports_rounded,
-      gradient: AppColors.gamesGradient,
-      shadowColor: AppColors.info,
+      accent: theme.colorScheme.tertiary,
       actionLabel: 'Elegir juego',
       helpTopic: TeacherHelp.practice,
       onTap: onGames,
@@ -453,25 +452,29 @@ class _MainMenu extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          '¿Qué quieres hacer hoy?',
-          style: theme.textTheme.headlineSmall,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: AppSpacing.xl),
+        Text('Actividades', style: theme.textTheme.titleLarge),
+        const SizedBox(height: AppSpacing.md),
         LayoutBuilder(
           builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final cardWidth = width >= 600
-                ? (width - AppSpacing.xl) / 2
-                : width;
-            return Wrap(
-              spacing: AppSpacing.xl,
-              runSpacing: AppSpacing.xl,
-              children: [
-                SizedBox(width: cardWidth, child: screeningCard),
-                SizedBox(width: cardWidth, child: gamesCard),
-              ],
+            if (constraints.maxWidth < 500) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  screeningCard,
+                  const SizedBox(height: AppSpacing.md),
+                  gamesCard,
+                ],
+              );
+            }
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: screeningCard),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(child: gamesCard),
+                ],
+              ),
             );
           },
         ),

@@ -23,19 +23,31 @@ void main() {
       await tester.pumpWidget(
         Provider<ApiService>.value(
           value: _AvailableApi(),
-          child: MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
+          child: MaterialApp(
+            theme: size.width < 600 ? AppTheme.dark : AppTheme.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(1.3)),
+              child: child!,
+            ),
+            home: const HomeScreen(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('Actividades'), findsOneWidget);
+      expect(find.text('Más información'), findsNWidgets(2));
       final helpButtons = {
         'Guía para docentes': '1. Abre Perfiles',
-        '¿Qué es la prueba de cribado?': 'Es una prueba breve',
-        '¿Para qué sirven los juegos?': 'Son cinco juegos independientes',
+        '¿Qué es la prueba de cribado?': 'Qué incluye',
+        '¿Para qué sirven los juegos?': 'Qué puedes practicar',
       };
       for (final entry in helpButtons.entries) {
         final button = find.byTooltip(entry.key);
         await tester.ensureVisible(button);
+        expect(button.hitTestable(), findsOneWidget);
         await tester.tap(button);
         await tester.pumpAndSettle();
         expect(find.textContaining(entry.value), findsOneWidget);
