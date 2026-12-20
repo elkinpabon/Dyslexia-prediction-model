@@ -70,16 +70,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final size in [const Size(568, 320), const Size(1280, 800)]) {
-    testWidgets('el login se ve completo en $size', (tester) async {
+  for (final (size, brightness) in [
+    (const Size(568, 320), Brightness.light),
+    (const Size(1280, 800), Brightness.dark),
+  ]) {
+    testWidgets('el login se ve completo en $size ($brightness)', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
+      final theme = brightness == Brightness.dark
+          ? AppTheme.dark
+          : AppTheme.light;
       await tester.pumpWidget(
-        MaterialApp(theme: AppTheme.light, home: const LoginScreen()),
+        MaterialApp(theme: theme, home: const LoginScreen()),
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(KidsBackground), findsOneWidget);
+      expect(find.byType(BotanicalBackground), findsOneWidget);
       expect(find.byType(ThemeToggleButton), findsOneWidget);
       expect(find.text('Inicia Sesión'), findsOneWidget);
       expect(find.text('Usuario'), findsOneWidget);
@@ -103,7 +111,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(KidsBackground), findsOneWidget);
+    expect(find.byType(BotanicalBackground), findsOneWidget);
     expect(find.text('Soy estudiante'), findsOneWidget);
     expect(find.text('Código de 4 dígitos'), findsOneWidget);
     expect(find.text('Entrar'), findsOneWidget);

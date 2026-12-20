@@ -5,7 +5,7 @@ library;
 
 export 'animations/fade_slide_in.dart';
 export 'animations/tap_scale.dart';
-export 'backgrounds/kids_background.dart';
+export 'backgrounds/botanical_background.dart';
 export 'buttons/app_button.dart';
 export 'cards/app_card.dart';
 export 'controls/theme_toggle_button.dart';

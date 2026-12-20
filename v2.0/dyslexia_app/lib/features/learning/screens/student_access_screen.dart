@@ -262,7 +262,7 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
     return AppScaffold(
       body: Stack(
         children: [
-          const Positioned.fill(child: KidsBackground(intensity: 0.75)),
+          const Positioned.fill(child: BotanicalBackground(intensity: 0.75)),
           Column(
             children: [
               Padding(

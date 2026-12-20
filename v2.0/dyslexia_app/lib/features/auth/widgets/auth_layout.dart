@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/backgrounds/kids_background.dart';
+import '../../../shared/widgets/backgrounds/botanical_background.dart';
 import '../../../shared/widgets/controls/theme_toggle_button.dart';
 
 /// Layout responsivo de las pantallas de autenticación (landscape).
 ///
-/// - Fondo infantil con siluetas de niños y juguetes.
+/// - Fondo botánico discreto en los bordes.
 /// - Botón de tema claro/oscuro en la esquina superior derecha.
 /// - Ancho >= [breakpoint]: branding a la izquierda y formulario a la
 ///   derecha, cada uno con su propio scroll para convivir con el teclado.
@@ -17,20 +17,20 @@ class AuthLayout extends StatelessWidget {
 
   final Widget branding;
   final Widget form;
-  final bool showKidsBackground;
+  final bool showBackground;
 
   const AuthLayout({
     super.key,
     required this.branding,
     required this.form,
-    this.showKidsBackground = true,
+    this.showBackground = true,
   });
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        if (showKidsBackground) const Positioned.fill(child: KidsBackground()),
+        if (showBackground) const Positioned.fill(child: BotanicalBackground()),
         Column(
           children: [
             Padding(
