@@ -54,9 +54,12 @@ class DatabaseService:
             if not user:
                 return None
             
-            for key, value in user_data.items():
-                if hasattr(user, key):
-                    setattr(user, key, value)
+            for key in ('name', 'age', 'gender', 'native_lang', 'other_lang'):
+                if key in user_data:
+                    setattr(user, key, user_data[key])
+            if {'name', 'age'}.intersection(user_data) and user.cuenta_escolar is not None:
+                user.cuenta_escolar.name = user.name
+                user.cuenta_escolar.age = user.age
             
             user.updated_at = datetime.utcnow()
             db.session.commit()

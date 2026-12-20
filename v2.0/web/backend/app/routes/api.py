@@ -399,6 +399,8 @@ def create_user():
 @admin_required
 def user_by_id(user_id):
     """Operaciones sobre un usuario específico (solo panel admin)."""
+    if request.method in {'PUT', 'DELETE'} and current_app.config['AUTENTICACION_PAUSADA']:
+        return Response.error('La edición de cuentas está en mantenimiento.', 503)
     try:
         if request.method == 'GET':
             user = db_service.get_user(user_id)

@@ -65,6 +65,76 @@ class PasswordReset(db.Model):
     account = db.relationship(MobileAccount, backref=db.backref('password_resets', cascade='all, delete-orphan'))
 
 
+class Cuenta(db.Model):
+    __tablename__ = 'cuentas'
+    __table_args__ = mysql_table_options.copy()
+
+    id = db.Column('id_cuenta', db.String(50), primary_key=True)
+    name = db.Column('nombre_visible', db.String(100), nullable=False)
+    age = db.Column('edad_declarada', db.SmallInteger)
+    username = db.Column('usuario', db.String(64))
+    username_key = db.Column('usuario_normalizado', db.String(128), unique=True)
+    email = db.Column('correo', db.String(254))
+    email_key = db.Column('correo_normalizado', db.String(254), unique=True)
+    password_hash = db.Column('resumen_contrasena', db.String(512))
+    email_verified_at = db.Column('correo_verificado_en', timestamp_type)
+    status = db.Column('estado', db.String(20), nullable=False, default='activa')
+    created_at = db.Column('creado_en', timestamp_type, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column('actualizado_en', timestamp_type, default=datetime.utcnow,
+                           onupdate=datetime.utcnow, nullable=False)
+    # El historial actual referencia el perfil del tutor con el mismo ID.
+    user = db.relationship(
+        User,
+        primaryjoin='foreign(Cuenta.id) == User.id',
+        backref=db.backref('cuenta_escolar', uselist=False, cascade='all, delete-orphan'),
+    )
+    learning_profile = db.relationship(
+        'AdultLearningProfile',
+        primaryjoin='Cuenta.id == foreign(AdultLearningProfile.account_id)',
+        uselist=False,
+        viewonly=True,
+    )
+
+    is_teacher = MobileAccount.is_teacher
+
+    def profile(self):
+        return {
+            **self.user.to_dict(),
+            'name': self.name,
+            'age': self.age,
+            'username': self.username,
+            'email': self.email,
+            'is_teacher': self.is_teacher(),
+        }
+
+
+class SesionAcceso(db.Model):
+    __tablename__ = 'sesiones_acceso'
+    __table_args__ = mysql_table_options.copy()
+
+    id = db.Column('id_sesion_acceso', db.String(32), primary_key=True)
+    account_id = db.Column('id_cuenta', db.String(50), db.ForeignKey('cuentas.id_cuenta'), nullable=False, index=True)
+    access_hash = db.Column('huella_acceso', db.CHAR(64), unique=True, nullable=False)
+    refresh_hash = db.Column('huella_renovacion', db.CHAR(64), unique=True, nullable=False)
+    access_expires_at = db.Column('acceso_vence_en', timestamp_type, nullable=False)
+    refresh_expires_at = db.Column('renovacion_vence_en', timestamp_type, nullable=False)
+    revoked_at = db.Column('revocada_en', timestamp_type)
+    created_at = db.Column('creada_en', timestamp_type, default=datetime.utcnow, nullable=False)
+    account = db.relationship(Cuenta, backref=db.backref('sesiones', cascade='all, delete-orphan'))
+
+
+class RecuperacionContrasena(db.Model):
+    __tablename__ = 'recuperaciones_contrasena'
+    __table_args__ = mysql_table_options.copy()
+
+    id = db.Column('id_recuperacion', db.String(32), primary_key=True)
+    account_id = db.Column('id_cuenta', db.String(50), db.ForeignKey('cuentas.id_cuenta'), nullable=False, index=True)
+    token_hash = db.Column('huella_codigo', db.CHAR(64), unique=True, nullable=False)
+    expires_at = db.Column('vence_en', timestamp_type, nullable=False)
+    used_at = db.Column('usada_en', timestamp_type)
+    account = db.relationship(Cuenta, backref=db.backref('recuperaciones', cascade='all, delete-orphan'))
+
+
 class MobileChildProfile(db.Model):
     __tablename__ = 'mobile_child_profiles'
     __table_args__ = (db.UniqueConstraint('owner_id', 'client_id', name='uq_mobile_child_client'), mysql_table_options.copy())

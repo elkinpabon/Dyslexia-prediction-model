@@ -128,7 +128,10 @@ def create_app(config_class=None):
         else:
             # En TiDB estas tablas se instalan con las claves e índices
             # de la migración versionada, antes de activar el flujo.
-            tablas_del_mer = {'publicaciones_apk', 'canales_apk'}
+            tablas_del_mer = {
+                'cuentas', 'sesiones_acceso', 'recuperaciones_contrasena',
+                'publicaciones_apk', 'canales_apk',
+            }
             db.metadata.create_all(
                 db.engine,
                 tables=[tabla for tabla in db.metadata.sorted_tables if tabla.name not in tablas_del_mer],

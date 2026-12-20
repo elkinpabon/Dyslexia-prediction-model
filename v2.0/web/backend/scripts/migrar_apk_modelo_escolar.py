@@ -1,4 +1,4 @@
-"""Instala el MER en paralelo y prepara la activación de las API de APK."""
+"""Instala el MER y copia publicaciones Android e identidad para su activación."""
 
 import argparse
 import json
@@ -14,6 +14,12 @@ sys.path.insert(0, str(RAIZ))
 
 from app.config import Config
 from app.models.apk_updates import ApkChannel, ApkRelease, CanalApk, PublicacionApk
+from app.models.database import User
+from app.models.mobile_auth import (
+    Cuenta, MobileAccount, MobileSession, PasswordReset, RecuperacionContrasena, SesionAcceso,
+)
+# Registra las relaciones declaradas por nombre en los modelos de cuenta.
+from app.models import learning  # noqa: F401
 
 
 class ErrorMigracion(Exception):
@@ -77,11 +83,59 @@ def copiar_apk(sesion):
     return total
 
 
+def registros(sesion, modelo, campos):
+    return {
+        fila.id: {campo: getattr(fila, campo) for campo in campos}
+        for fila in sesion.scalars(select(modelo).order_by(modelo.id))
+    }
+
+
+def copiar_identidad(sesion):
+    campos_cuenta = ('id', 'name', 'age', 'username', 'username_key', 'email', 'email_key',
+                     'password_hash', 'email_verified_at', 'status', 'created_at', 'updated_at')
+    campos_sesion = ('id', 'account_id', 'access_hash', 'refresh_hash', 'access_expires_at',
+                     'refresh_expires_at', 'revoked_at', 'created_at')
+    campos_recuperacion = ('id', 'account_id', 'token_hash', 'expires_at', 'used_at')
+
+    cuentas = {}
+    for anterior, usuario in sesion.execute(
+        select(MobileAccount, User).outerjoin(User, MobileAccount.id == User.id)
+    ):
+        if usuario is None or not 0 <= usuario.age <= 120:
+            raise ErrorMigracion('Una cuenta móvil no tiene un perfil anterior válido.')
+        cuentas[anterior.id] = dict(
+            id=anterior.id, name=usuario.name, age=usuario.age, username=anterior.username,
+            username_key=anterior.username_key, email=anterior.email, email_key=anterior.email_key,
+            password_hash=anterior.password_hash, email_verified_at=None,
+            status='activa', created_at=anterior.created_at,
+            updated_at=max(anterior.created_at, usuario.updated_at or anterior.created_at),
+        )
+
+    tablas = (
+        (Cuenta, campos_cuenta, cuentas),
+        (SesionAcceso, campos_sesion, registros(sesion, MobileSession, campos_sesion)),
+        (RecuperacionContrasena, campos_recuperacion, registros(sesion, PasswordReset, campos_recuperacion)),
+    )
+    total = {}
+    for modelo, campos, anteriores in tablas:
+        existentes = registros(sesion, modelo, campos)
+        if any(anteriores.get(clave) != fila for clave, fila in existentes.items()):
+            raise ErrorMigracion('Los registros de acceso no coinciden; no se sobrescribirá ningún destino.')
+        faltantes = anteriores.keys() - existentes.keys()
+        sesion.add_all(modelo(**anteriores[clave]) for clave in sorted(faltantes))
+        sesion.flush()
+        if registros(sesion, modelo, campos) != anteriores:
+            raise ErrorMigracion('Falló el cotejo de identidad; no se confirmará la copia.')
+        total[modelo.__tablename__] = len(anteriores)
+    return total
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modo = parser.add_mutually_exclusive_group(required=True)
     modo.add_argument('--instalar-esquema', action='store_true')
     modo.add_argument('--copiar-apk-con-publicacion-pausada', action='store_true')
+    modo.add_argument('--copiar-identidad-con-autenticacion-pausada', action='store_true')
     args = parser.parse_args()
     motor = create_engine(Config.SQLALCHEMY_DATABASE_URI, **Config.SQLALCHEMY_ENGINE_OPTIONS)
     try:
@@ -91,7 +145,7 @@ def main():
             informe = instalar_esquema(motor)
         else:
             with Session(motor) as sesion, sesion.begin():
-                informe = copiar_apk(sesion)
+                informe = copiar_apk(sesion) if args.copiar_apk_con_publicacion_pausada else copiar_identidad(sesion)
         print(json.dumps(informe, ensure_ascii=False))
         return 0
     except ErrorMigracion as error:

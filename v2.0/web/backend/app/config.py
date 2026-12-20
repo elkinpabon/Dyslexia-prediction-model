@@ -35,6 +35,8 @@ class Config:
     MOBILE_ACCESS_SECONDS = 15 * 60
     MOBILE_REFRESH_SECONDS = 30 * 24 * 3600
     MOBILE_AUTH_MAX_REQUESTS = 30
+    AUTENTICACION_ESQUEMA_ESCOLAR = os.getenv('AUTENTICACION_ESQUEMA_ESCOLAR', 'false').lower() == 'true'
+    AUTENTICACION_PAUSADA = os.getenv('AUTENTICACION_PAUSADA', 'false').lower() == 'true'
     APK_STORAGE_CONNECTION_STRING = os.getenv('APK_STORAGE_CONNECTION_STRING', '')
     APK_STORAGE_CONTAINER = os.getenv('APK_STORAGE_CONTAINER', 'android-updates')
     APK_SIGNER_SHA256 = os.getenv('APK_SIGNER_SHA256', '')
@@ -100,6 +102,8 @@ class TestingConfig(Config):
     """Configuración testing"""
     DEBUG = True
     TESTING = True
+    AUTENTICACION_ESQUEMA_ESCOLAR = False
+    AUTENTICACION_PAUSADA = False
     APK_ESQUEMA_ESCOLAR = False
     APK_PUBLICACION_PAUSADA = False
     SPEECH_CACHE_DIR = None

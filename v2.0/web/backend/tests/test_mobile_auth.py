@@ -11,11 +11,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from app import create_app
 from app.config import TestingConfig
 from app.models.database import ActivityRound, Child, TestResult, User, db
-from app.models.mobile_auth import MobileAccount, MobileSession, PasswordReset
+from app.models.mobile_auth import Cuenta, MobileAccount, MobileSession, PasswordReset, SesionAcceso
 from app.routes import api
 from app.routes.mobile import _attempts
 from app.services import mobile_auth_service
 from ml_core import InferenceService
+from scripts.migrar_apk_modelo_escolar import copiar_identidad
 from test_api import valid_payload
 
 KEY = {'X-Api-Key': TestingConfig.API_KEY}
@@ -219,7 +220,10 @@ def test_delete_account_cascades_profiles_results_rounds_and_sessions(client, ap
             assert model.query.count() == 0
 
 
-def test_password_reset_requires_an_emailed_one_time_token_and_revokes_sessions(client, app, monkeypatch):
+@pytest.mark.parametrize('esquema_escolar', [False, True])
+def test_password_reset_requires_an_emailed_one_time_token_and_revokes_sessions(
+        client, app, monkeypatch, esquema_escolar):
+    app.config['AUTENTICACION_ESQUEMA_ESCOLAR'] = esquema_escolar
     session = register(client)
     app.config.update(SMTP_HOST='test.invalid', SMTP_FROM='test@example.test')
     sent = []
@@ -237,6 +241,44 @@ def test_password_reset_requires_an_emailed_one_time_token_and_revokes_sessions(
     assert client.get('/api/auth/me', headers=auth(session)).status_code == 401
     assert client.post('/api/auth/login', headers=KEY,
         json={'username': 'tutor', 'password': 'NuevaClave123!'}).status_code == 200
+
+
+def test_la_sesion_anterior_sobrevive_al_cambio_y_puede_revocarse(client, app):
+    anterior = register(client, is_teacher=True)
+    identificador = anterior['profile']['id']
+    with app.app_context():
+        informe = copiar_identidad(db.session)
+        assert informe == {'cuentas': 1, 'sesiones_acceso': 1, 'recuperaciones_contrasena': 0}
+        assert copiar_identidad(db.session) == informe
+        db.session.commit()
+
+    app.config['AUTENTICACION_ESQUEMA_ESCOLAR'] = True
+    respuesta = client.put('/api/auth/me', headers=auth(anterior),
+                           json={'name': 'Docente de prueba', 'age': 40})
+    assert respuesta.status_code == 200
+    assert respuesta.json['data']['is_teacher']
+    with app.app_context():
+        assert db.session.get(Cuenta, identificador).name == 'Docente de prueba'
+        assert db.session.get(Cuenta, identificador).age == 40
+
+    renovada = client.post('/api/auth/refresh', headers=KEY,
+                           json={'refresh_token': anterior['refresh_token']})
+    assert renovada.status_code == 200
+    vigente = renovada.json['data']
+    assert client.get('/api/auth/me', headers=auth(anterior)).status_code == 401
+    assert client.post('/api/auth/logout', headers=auth(vigente)).status_code == 200
+    assert client.get('/api/auth/me', headers=auth(vigente)).status_code == 401
+    app.config['AUTENTICACION_ESQUEMA_ESCOLAR'] = False
+    assert client.get('/api/auth/me', headers=auth(vigente)).status_code == 401
+
+    app.config['AUTENTICACION_ESQUEMA_ESCOLAR'] = True
+    inicio = client.post('/api/auth/login', headers=KEY,
+                         json={'username': 'tutor', 'password': 'ClaveDePrueba123!'})
+    assert inicio.status_code == 200
+    assert client.delete('/api/auth/me', headers=auth(inicio.json['data'])).status_code == 200
+    with app.app_context():
+        assert db.session.get(Cuenta, identificador) is None
+        assert SesionAcceso.query.count() == 0
 
 
 def test_reset_without_smtp_is_explicit_and_never_returns_a_token(client, app):

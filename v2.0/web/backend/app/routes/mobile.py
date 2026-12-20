@@ -2,7 +2,7 @@
 
 import time
 from collections import OrderedDict, deque
-from datetime import date, datetime
+from datetime import date
 from functools import wraps
 from threading import Lock
 from uuid import uuid4
@@ -61,6 +61,14 @@ def storage_error(error):
     return Response.error('No se pudo completar la operación. Inténtalo de nuevo.', 503, 'STORAGE_UNAVAILABLE')
 
 
+@mobile_bp.before_request
+def comprobar_pausa_autenticacion():
+    if (request.path.startswith('/api/auth/') and request.method in {'POST', 'PUT', 'DELETE'}
+            and current_app.config['AUTENTICACION_PAUSADA']):
+        return Response.error('El acceso está en mantenimiento. Intenta de nuevo en unos minutos.',
+                              503, 'STORAGE_UNAVAILABLE')
+
+
 @mobile_bp.post('/auth/register')
 @auth_limited
 def register():
@@ -82,8 +90,7 @@ def refresh():
 @mobile_bp.post('/auth/logout')
 @mobile_required
 def logout():
-    g.mobile_session.revoked_at = datetime.utcnow()
-    db.session.commit()
+    accounts.revoke_session(g.mobile_session)
     return Response.success(message='Sesión cerrada')
 
 
@@ -101,7 +108,7 @@ def me():
             raise accounts.AccountError('El nombre debe tener entre 1 y 100 caracteres.')
         if isinstance(age, bool) or not isinstance(age, int) or not 1 <= age <= 120:
             raise accounts.AccountError('La edad debe estar entre 1 y 120 años.')
-        g.mobile_user.name, g.mobile_user.age = name.strip(), age
+        accounts.actualizar_nombre_y_edad(g.mobile_user, name.strip(), age)
         db.session.commit()
     return Response.success(g.mobile_account.profile())
 
