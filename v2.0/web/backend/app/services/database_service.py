@@ -234,7 +234,7 @@ class DatabaseService:
     # ============ TEST RESULTS ============
     
     @staticmethod
-    def create_test_result(result_data):
+    def create_test_result(result_data, *, commit=True):
         """Crear un nuevo resultado de prueba"""
         try:
             # Asegurar que el usuario existe
@@ -282,7 +282,8 @@ class DatabaseService:
                     )
                     db.session.add(activity_round)
             
-            db.session.commit()
+            if commit:
+                db.session.commit()
             return test_result
         except SQLAlchemyError as e:
             db.session.rollback()

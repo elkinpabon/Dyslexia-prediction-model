@@ -53,6 +53,8 @@ def create_app(config_class=None):
     init_speech(app)
     from app.routes.mobile import mobile_bp
     app.register_blueprint(mobile_bp)
+    from app.routes.learning import learning_bp
+    app.register_blueprint(learning_bp)
 
     # El panel empaquetado comparte origen HTTPS con /api en Azure.
     panel_dir = Path(os.getenv('PANEL_STATIC_DIR', ''))
@@ -112,6 +114,13 @@ def create_app(config_class=None):
     # EXISTS), y en producción es imprescindible: sin esto un despliegue
     # nuevo arranca con la BD vacía y falla al guardar resultados.
     with app.app_context():
+        if db.engine.dialect.name == 'sqlite':
+            from sqlalchemy import event
+
+            @event.listens_for(db.engine, 'connect')
+            def enable_sqlite_foreign_keys(connection, _):
+                connection.execute('PRAGMA foreign_keys = ON')
+
         db.create_all()
 
     return app

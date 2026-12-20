@@ -84,6 +84,9 @@ def register(data):
     try:
         db.session.add(account)
         db.session.flush()
+        if 'is_teacher' in data:
+            from app.services.learning_service import set_adult_role
+            set_adult_role(account, data['is_teacher'])
         result = issue_session(account)
         db.session.commit()
         return result

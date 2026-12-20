@@ -163,6 +163,13 @@ def children():
         return Response.success([child_profile(row) for row in rows])
     data = body()
     values, extra = child_input(data)
+    room_id = data.get('classroom_id')
+    if room_id is not None:
+        from app.models.learning import ClassroomStudent
+        from app.services.learning_service import classroom_for
+        if not isinstance(room_id, str):
+            raise accounts.AccountError('Indica un aula válida.')
+        classroom_for(g.mobile_account.id, room_id)
     client_id = data.get('client_id') or uuid4().hex
     if not isinstance(client_id, str) or len(client_id) > 128:
         raise accounts.AccountError('Identificador local no válido.')
@@ -173,6 +180,9 @@ def children():
     child = Child(id=uuid4().hex, user_id=g.mobile_user.id, **values)
     child.mobile_profile = MobileChildProfile(owner_id=g.mobile_user.id, client_id=client_id, **extra)
     db.session.add(child)
+    if room_id is not None:
+        db.session.flush()
+        db.session.add(ClassroomStudent(child_id=child.id, classroom_id=room_id))
     db.session.commit()
     return Response.success(child_profile(child), 'Perfil creado', 201)
 

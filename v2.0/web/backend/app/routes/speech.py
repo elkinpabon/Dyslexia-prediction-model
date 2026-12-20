@@ -5,7 +5,7 @@ import os
 from flask import Blueprint, Response, current_app, jsonify, request
 
 from app.services.speech_service import SpeechProviderError, SpeechService
-from app.utils.mobile_auth import client_or_admin_required
+from app.routes.learning import speech_access_required
 
 speech_bp = Blueprint('speech', __name__, url_prefix='/api/speech')
 logger = logging.getLogger(__name__)
@@ -24,7 +24,7 @@ def status():
 
 
 @speech_bp.post('/synthesize')
-@client_or_admin_required
+@speech_access_required
 def synthesize():
     """Devuelve el WAV de instrucciones; protegido por la X-Api-Key global."""
     if request.content_length is not None and request.content_length > 12000:
@@ -34,7 +34,8 @@ def synthesize():
         return jsonify(success=False, message='Se requiere un objeto JSON'), 400
     text = data.get('text')
     speed = data.get('speed', 0.9)
-    if not isinstance(text, str) or not text.strip() or len(text) > 2000:
+    limit = 400 if request.headers.get('Authorization', '').startswith('Student ') else 2000
+    if not isinstance(text, str) or not text.strip() or len(text) > limit:
         return jsonify(success=False, message='El texto debe tener entre 1 y 2000 caracteres'), 400
     if (isinstance(speed, bool) or not isinstance(speed, (int, float))
             or not math.isfinite(speed) or not 0.7 <= speed <= 1.2):

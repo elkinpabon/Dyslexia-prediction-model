@@ -103,3 +103,29 @@ solo ocurre al ejecutar expresamente los scripts de diagnóstico/migración.
 La autenticación administrativa mantiene su contrato. Flutter ya utiliza
 cuentas y sesiones centralizadas; consulta [AUTHENTICATION.md](AUTHENTICATION.md)
 para el flujo, los permisos y la migración de cuentas locales.
+
+## Seguimiento de estudiantes
+
+El primer flujo docente es aditivo: conserva las cuentas, perfiles y resultados
+anteriores. Al arrancar, Flask crea las tablas nuevas de aulas, matrículas,
+asignaciones, rondas y acceso estudiantil. No renombra ni copia las tablas
+existentes. Cada aula pertenece a una cuenta docente y solo admite perfiles
+de esa cuenta; no hay acceso compartido entre docentes en esta etapa.
+
+- Una actividad asignada guarda el progreso en `learning_assignments` y
+  `learning_rounds`. La entrega queda registrada aunque la inferencia esté
+  caída. Desde el seguimiento, el adulto puede volver a solicitar el resultado.
+- Los códigos de cuatro dígitos se canjean una sola vez, caducan en diez
+  minutos y se validan con un límite de intentos compartido por la API.
+  Emitir otro código conserva la asignación e invalida el acceso anterior.
+- La sesión del alumno autoriza solo las operaciones de su actividad.
+  El último avance de la API puede tardar en reflejar los cambios de un
+  equipo momentáneamente desconectado. El panel no muestra como recibidas
+  las rondas que todavía están guardadas en el dispositivo.
+- El panel conserva su acceso administrativo. **Docentes y familias** tiene
+  un acceso separado con la cuenta de la app y solo muestra sus perfiles.
+
+`tests/test_learning.py` verifica el flujo en SQLite de prueba. El diagrama
+escolar en `dyslexia_app/PROPUESTA_BASE_DE_DATOS.md` describe la evolución
+prevista hacia centros con membresías y varios profesores. Esta etapa
+reutiliza la autorización del perfil existente.
