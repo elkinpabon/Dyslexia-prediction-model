@@ -13,7 +13,7 @@ from flask import current_app
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 
-from app.models.apk_updates import ApkChannel, ApkRelease
+from app.models.apk_updates import ApkChannel, ApkRelease, CanalApk, PublicacionApk
 from app.models.database import db
 from app.services.apk_storage import AzureApkStorage
 
@@ -22,6 +22,12 @@ class ApkUpdateError(Exception):
     def __init__(self, message, status=400):
         super().__init__(message)
         self.status = status
+
+
+def modelos_publicacion():
+    if current_app.config['APK_ESQUEMA_ESCOLAR']:
+        return PublicacionApk, CanalApk
+    return ApkRelease, ApkChannel
 
 
 def storage():
@@ -85,11 +91,12 @@ def begin_upload(size, notes):
         raise ApkUpdateError('Las novedades pueden tener hasta 1500 caracteres.')
     store = storage()
     timestamp = now()
-    release = ApkRelease(id=uuid4().hex, byte_size=size, notes=notes.strip(), status='uploading',
-                         created_at=timestamp, upload_expires_at=timestamp + timedelta(minutes=20))
+    Publicacion, _ = modelos_publicacion()
+    release = Publicacion(id=uuid4().hex, byte_size=size, notes=notes.strip(), status='uploading',
+                          created_at=timestamp, upload_expires_at=timestamp + timedelta(minutes=20))
     url = store.upload_url(release.id, release.upload_expires_at.replace(tzinfo=timezone.utc))
-    db.session.execute(delete(ApkRelease).where(
-        ApkRelease.status == 'uploading', ApkRelease.upload_expires_at < timestamp - timedelta(days=1),
+    db.session.execute(delete(Publicacion).where(
+        Publicacion.status == 'uploading', Publicacion.upload_expires_at < timestamp - timedelta(days=1),
     ))
     db.session.add(release)
     db.session.commit()
@@ -97,7 +104,8 @@ def begin_upload(size, notes):
 
 
 def complete_upload(release_id):
-    release = db.session.get(ApkRelease, release_id)
+    Publicacion, _ = modelos_publicacion()
+    release = db.session.get(Publicacion, release_id)
     if release is None:
         raise ApkUpdateError('No se encontró la carga.', 404)
     if release.status in ('draft', 'published'):
@@ -123,7 +131,7 @@ def complete_upload(release_id):
         if written != release.byte_size:
             raise ApkUpdateError('El tamaño del archivo no coincide con el de la carga.', 422)
         version, name = inspect_apk(path)
-        existing = db.session.scalar(select(ApkRelease.id).where(ApkRelease.version_code == version))
+        existing = db.session.scalar(select(Publicacion.id).where(Publicacion.version_code == version))
         if existing is not None and existing != release.id:
             raise ApkUpdateError('Ese número de compilación ya está registrado.', 409)
         verified_hash = digest.hexdigest()
@@ -132,7 +140,7 @@ def complete_upload(release_id):
     # No volver a «borrador» una versión que otro proceso ya finalizó o publicó.
     try:
         changed = db.session.execute(
-            update(ApkRelease).where(ApkRelease.id == release_id, ApkRelease.status == 'uploading')
+            update(Publicacion).where(Publicacion.id == release_id, Publicacion.status == 'uploading')
             .values(version_code=version, version_name=name, sha256=verified_hash, status='draft')
         )
         db.session.commit()
@@ -145,15 +153,15 @@ def complete_upload(release_id):
 
 
 def latest():
-    channel = db.session.get(ApkChannel, 'android')
-    return db.session.scalar(select(ApkRelease).where(
-        ApkRelease.version_code == channel.version_code,
-        ApkRelease.status == 'published',
-    )) if channel else None
+    Publicacion, Canal = modelos_publicacion()
+    return db.session.scalar(select(Publicacion).join(
+        Canal, Canal.version_code == Publicacion.version_code
+    ).where(Canal.name == 'android', Publicacion.status == 'published'))
 
 
 def publish(release_id):
-    release = db.session.get(ApkRelease, release_id)
+    Publicacion, Canal = modelos_publicacion()
+    release = db.session.get(Publicacion, release_id, with_for_update=True)
     if release is None:
         raise ApkUpdateError('No se encontró la versión.', 404)
     if release.status == 'published' and latest() == release:
@@ -164,16 +172,15 @@ def publish(release_id):
         raise ApkUpdateError('El archivo verificado no está disponible.', 409)
     try:
         with db.session.begin_nested():
-            db.session.add(ApkChannel(name='android', version_code=0))
+            db.session.add(Canal(name='android', version_code=release.version_code))
             db.session.flush()
     except IntegrityError:
-        pass
-    advanced = db.session.execute(
-        update(ApkChannel).where(ApkChannel.name == 'android', ApkChannel.version_code < release.version_code)
-        .values(version_code=release.version_code)
-    )
-    if not advanced.rowcount:
-        raise ApkUpdateError('Publica un número de compilación mayor que el actual.', 409)
+        advanced = db.session.execute(
+            update(Canal).where(Canal.name == 'android', Canal.version_code < release.version_code)
+            .values(version_code=release.version_code)
+        )
+        if not advanced.rowcount:
+            raise ApkUpdateError('Publica un número de compilación mayor que el actual.', 409) from None
     release.status = 'published'
     release.published_at = now()
     db.session.commit()

@@ -3,7 +3,6 @@ from flask import Blueprint, current_app, redirect, request
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.models.apk_updates import ApkRelease
 from app.models.database import db
 from app.services import apk_updates as updates
 from app.utils.auth import admin_required
@@ -32,13 +31,20 @@ def uncached(response, status):
     return response, status
 
 
+@apk_updates_bp.before_request
+def comprobar_pausa_publicaciones():
+    if request.method == 'POST' and current_app.config['APK_PUBLICACION_PAUSADA']:
+        return Response.error('La publicación de APK está en mantenimiento. Intenta de nuevo más tarde.', 503)
+
+
 @apk_updates_bp.get('/admin/apk-updates')
 @admin_required
 def admin_list():
     active = updates.latest()
+    Publicacion, _ = updates.modelos_publicacion()
     releases = db.session.scalars(
-        select(ApkRelease).where(ApkRelease.status != 'uploading')
-        .order_by(ApkRelease.version_code.desc()).limit(30)
+        select(Publicacion).where(Publicacion.status != 'uploading')
+        .order_by(Publicacion.version_code.desc()).limit(30)
     )
     configured = bool(updates.approved_signer() and current_app.config['APK_STORAGE_CONNECTION_STRING'])
     return uncached(*Response.success({

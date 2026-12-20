@@ -40,6 +40,8 @@ class Config:
     APK_SIGNER_SHA256 = os.getenv('APK_SIGNER_SHA256', '')
     APK_PACKAGE_NAME = 'ec.espe.edu.dyslexia_app'
     APK_MAX_BYTES = 150 * 1024 * 1024
+    APK_ESQUEMA_ESCOLAR = os.getenv('APK_ESQUEMA_ESCOLAR', 'false').lower() == 'true'
+    APK_PUBLICACION_PAUSADA = os.getenv('APK_PUBLICACION_PAUSADA', 'false').lower() == 'true'
     APK_AAPT = os.getenv('APK_AAPT', 'aapt')
     APK_APKSIGNER = os.getenv('APK_APKSIGNER', 'apksigner')
     SMTP_HOST = os.getenv('SMTP_HOST', '')
@@ -98,6 +100,8 @@ class TestingConfig(Config):
     """Configuración testing"""
     DEBUG = True
     TESTING = True
+    APK_ESQUEMA_ESCOLAR = False
+    APK_PUBLICACION_PAUSADA = False
     SPEECH_CACHE_DIR = None
     MOBILE_PASSWORD_ITERATIONS = 1000
     MOBILE_AUTH_MAX_REQUESTS = 10000

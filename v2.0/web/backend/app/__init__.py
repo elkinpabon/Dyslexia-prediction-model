@@ -123,6 +123,15 @@ def create_app(config_class=None):
             def enable_sqlite_foreign_keys(connection, _):
                 connection.execute('PRAGMA foreign_keys = ON')
 
-        db.create_all()
+        if db.engine.dialect.name == 'sqlite':
+            db.create_all()
+        else:
+            # En TiDB estas tablas se instalan con las claves e índices
+            # de la migración versionada, antes de activar el flujo.
+            tablas_del_mer = {'publicaciones_apk', 'canales_apk'}
+            db.metadata.create_all(
+                db.engine,
+                tables=[tabla for tabla in db.metadata.sorted_tables if tabla.name not in tablas_del_mer],
+            )
 
     return app

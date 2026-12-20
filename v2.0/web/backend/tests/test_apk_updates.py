@@ -6,8 +6,10 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from azure.core.exceptions import ResourceNotFoundError
+from sqlalchemy import text
 
 from test_mobile_auth import KEY, app, auth, client, register
+from app.models.database import db
 from app.services import apk_updates
 from app.services.apk_storage import AzureApkStorage
 
@@ -85,7 +87,10 @@ def test_only_admin_can_upload_and_publish(client, storage):
     assert client.get('/api/admin/apk-updates', headers=headers).status_code == 401
 
 
-def test_published_release_is_downloadable_and_requires_newer_version(client, admin, storage, monkeypatch):
+@pytest.mark.parametrize('esquema_escolar', [False, True])
+def test_published_release_is_downloadable_and_requires_newer_version(
+        app, client, admin, storage, monkeypatch, esquema_escolar):
+    app.config['APK_ESQUEMA_ESCOLAR'] = esquema_escolar
     app_endpoint = '/api/app/updates/android'
     monkeypatch.setattr(apk_updates, 'inspect_apk', lambda _: (42, '1.2.0'))
     contents = b'archivo simulado'
@@ -106,6 +111,9 @@ def test_published_release_is_downloadable_and_requires_newer_version(client, ad
     assert response.headers['Cache-Control'] == 'no-store'
     assert response.json['data']['version_code'] == 42
     assert response.json['data']['sha256'] == sha256(contents).hexdigest()
+    if esquema_escolar:
+        with app.app_context():
+            assert db.session.scalar(text('SELECT estado FROM publicaciones_apk')) == 'publicada'
     download = client.get(app_endpoint + '/42/download', headers=KEY)
     assert download.status_code == 302
     assert f'/verified/{draft}.apk' in download.location
@@ -116,6 +124,14 @@ def test_published_release_is_downloadable_and_requires_newer_version(client, ad
     assert verify(client, admin, older).status_code == 200
     assert publish(client, admin, older).status_code == 409
     assert client.get(app_endpoint, headers=KEY).json['data']['version_code'] == 42
+
+
+def test_pausa_bloquea_escrituras_y_mantiene_lectura(app, client, admin):
+    app.config['APK_PUBLICACION_PAUSADA'] = True
+    for sufijo in ('uploads', 'apk/verify', 'apk/publish'):
+        respuesta = client.post(f'/api/admin/apk-updates/{sufijo}', headers=admin)
+        assert respuesta.status_code == 503
+    assert client.get('/api/app/updates/android', headers=KEY).status_code == 200
 
 
 def test_rejects_truncated_or_wrong_signature(client, admin, storage, monkeypatch):
