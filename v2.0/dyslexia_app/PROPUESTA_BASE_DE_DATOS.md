@@ -89,7 +89,11 @@ La relación entre autorización y sesión admite ausencia **solo para registros
 | 3. Corte | Ensayar en un entorno con TiDB compatible; para el volumen actual, preferir una pausa breve de escrituras y un traslado final antes de cambiar las lecturas. Mantener las tablas de origen y definir cómo se reconcilian las escrituras nuevas si hay que volver atrás tras reabrir el tráfico. | Panel y app leen el mismo historial; volver atrás está ensayado y no pierde escrituras. |
 | 4. Piloto escolar | Habilitar centros, grupos y permisos con cuentas individuales después de probar el flujo personal. Definir responsables, contacto, plazos y procedimiento de derechos antes de cargar datos reales de alumnos. | Verificación de acceso, revocación, exportación y eliminación de principio a fin. |
 
-**Orden recomendado para invertir el esfuerzo:** (1) autorización y términos verificables, (2) sesiones y rondas idempotentes separadas de la inferencia, (3) transición de históricos y caché, (4) centros y aulas. No hace falta migrar de TiDB a Azure para obtener estas mejoras. Esta propuesta es un diseño lógico; todavía no contiene DDL ni aplica cambios en producción.
+**Orden recomendado:** (1) autorización y términos verificables, (2) sesiones y rondas idempotentes separadas de la inferencia, (3) transición de históricos y caché, (4) centros y aulas.
+
+El [SQL del modelo físico](../web/backend/migraciones/001_modelo_escolar.sql) instala las 20 tablas, 162 columnas y 29 claves foráneas en un esquema vacío. Se verificó en `dyslexiapp_pruebas_mer` sobre TiDB Cloud v8.5.3: se aceptó una matrícula del mismo espacio y se rechazó una matrícula entre dos espacios distintos. La prueba usó registros ficticios y revirtió las inserciones.
+
+El backend de producción aún consulta el esquema vigente de 18 tablas. Antes del corte deben integrarse las 20 tablas en los flujos existentes y cubrir las operaciones que el diagrama no describe: asignaciones en curso, códigos temporales y sesiones de alumnos, y publicación de APK. También deben publicarse los textos aprobados de términos y privacidad y definirse cómo se registra una autorización verificable para una actividad nueva.
 
 ### Correspondencia de tablas de origen
 
