@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 132">
+  <!-- Niño inclinado sobre un libro abierto, en una escena de lectura tranquila. -->
+  <g fill="#252b27" fill-opacity=".16">
+    <path d="M88 38c-2-6 0-13 5-18 7-7 18-9 27-4 11 5 15 17 11 27l-7 11-7-9 2-11c-8 1-15-2-20-7-3 5-6 9-11 11Z"/>
+    <path d="M107 66c7-2 12-7 16-10 14 4 25 23 28 48h-29l-7-17-12 7-7-9 11-19Z"/>
+    <path d="M23 93c11-3 22-1 33 7 12-8 24-10 36-6l-6 11c-12-2-22 0-30 4-9-5-19-6-29-4Z"/>
+  </g>
+  <g fill="none" stroke="#252b27" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Cabeza y mirada. -->
+    <path d="M88 38c-2-6 0-13 5-18 7-7 18-9 27-4 11 5 15 17 11 27l-7 11"/>
+    <path d="M88 38c5-2 8-6 11-11 5 5 12 8 20 7l-2 10"/>
+    <path d="M91 37c-1 5-3 8-7 11l5 2c0 4 2 8 6 10 3 1 6 0 9-1l3 7"/>
+    <path d="M94 43c1 2 3 3 5 2m17 1c1-4 5-5 7-2 2 3 0 7-3 9l3 3"/>
+    <!-- Hombro, manga y mano junto al libro. -->
+    <path d="M107 66c7-2 12-7 16-10 14 4 25 23 28 48"/>
+    <path d="M129 69c-7 1-12 6-17 13l-8 12-7-8 10-18"/>
+    <path d="M104 94c-8 4-17 7-25 8-4 1-7 0-7-2 0-1 2-2 4-3l11-4 10-7m18 0c3 6 5 12 7 18"/>
+    <!-- Páginas, lomo y borde de la mesa. -->
+    <path d="M23 93c11-3 22-1 33 7 7-5 14-8 21-8m11 1 4 1-6 11c-12-2-22 0-30 4-9-5-19-6-29-4l-4-12m33 7v9"/>
+    <path stroke-width=".85" d="M31 97c6 0 13 2 19 5m13 1 6-3"/>
+    <path d="M14 111h147m-136 0v8m123-8v8"/>
+  </g>
+</svg>

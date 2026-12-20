@@ -56,6 +56,19 @@ class BotanicalBackground extends StatelessWidget {
                 ),
               ),
             ),
+            Align(
+              alignment: Alignment.bottomRight,
+              child: FractionallySizedBox(
+                widthFactor: 0.21,
+                heightFactor: 0.38,
+                child: SvgPicture.asset(
+                  'assets/illustrations/child_reading.svg',
+                  alignment: Alignment.bottomRight,
+                  colorFilter: tint,
+                  excludeFromSemantics: true,
+                ),
+              ),
+            ),
           ],
         ),
       ),
