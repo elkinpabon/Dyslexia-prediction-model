@@ -314,40 +314,60 @@ class _RegisterForm extends StatelessWidget {
             },
           ),
           const SizedBox(height: AppSpacing.lg),
-          OutlinedButton.icon(
-            onPressed: isLoading
-                ? null
-                : () => context.pushScreen(const TermsScreen()),
-            icon: const Icon(Icons.description_outlined),
-            label: const Text('Leer términos y condiciones'),
-          ),
-          FormField<bool>(
-            initialValue: false,
-            validator: (accepted) => accepted == true
-                ? null
-                : 'Acepta los términos para crear tu cuenta.',
-            builder: (field) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          AppCard(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: const Text(
-                    'He leído y acepto los términos y condiciones',
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Condiciones de uso y datos',
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
-                  value: field.value ?? false,
-                  onChanged: isLoading ? null : field.didChange,
                 ),
-                if (field.hasError)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      field.errorText!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton.icon(
+                  onPressed: isLoading
+                      ? null
+                      : () => context.pushScreen(const TermsScreen()),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, AppSpacing.huge),
                   ),
+                  icon: const Icon(Icons.description_outlined),
+                  label: const Text('Leer términos y condiciones'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                FormField<bool>(
+                  initialValue: false,
+                  validator: (accepted) => accepted == true
+                      ? null
+                      : 'Acepta los términos para crear tu cuenta.',
+                  builder: (field) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: const Text(
+                          'He leído y acepto los términos y condiciones',
+                        ),
+                        value: field.value ?? false,
+                        onChanged: isLoading ? null : field.didChange,
+                      ),
+                      if (field.hasError)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            field.errorText!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),

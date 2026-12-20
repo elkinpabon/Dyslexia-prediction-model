@@ -63,18 +63,14 @@ class TermsScreen extends StatelessWidget {
     ),
   ];
 
-  static const _colors = [
-    AppColors.primary,
-    AppColors.secondary,
-    AppColors.info,
-    AppColors.activityVisual,
-    AppColors.warning,
-    AppColors.accent,
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final shape = RoundedRectangleBorder(
+      borderRadius: AppRadius.lgAll,
+      side: BorderSide(color: colors.outlineVariant),
+    );
     return AppScaffold(
       appBar: AppBar(
         title: const Text('Términos y condiciones'),
@@ -91,95 +87,66 @@ class TermsScreen extends StatelessWidget {
           child: ListView(
             padding: AppSpacing.screen,
             children: [
-              FadeSlideIn(
-                child: AppCard(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(
-                          gradient: AppColors.primaryGradient,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: const Icon(
-                          Icons.description_rounded,
-                          color: Colors.white,
-                          size: 28,
-                        ),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'Condiciones de uso y datos',
+                        style: theme.textTheme.titleLarge,
                       ),
-                      const SizedBox(width: AppSpacing.lg),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Condiciones de uso y datos',
-                              style: text.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              'Versión $version',
-                              style: text.bodySmall?.copyWith(
-                                color: context.colors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
+                    ),
+                    Text(
+                      'Versión $version',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colors.primary,
                       ),
-                    ],
-                  ),
+                    ),
+                    Text(
+                      'Abre cada apartado para leerlo.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
               for (final (index, section) in _sections.indexed) ...[
-                FadeSlideIn.staggered(
-                  index: index + 1,
-                  child: AppCard(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: _colors[index % _colors.length].withValues(
-                              alpha: 0.12,
-                            ),
-                            borderRadius: AppRadius.mdAll,
-                          ),
-                          child: Icon(
-                            section.$3,
-                            color: _colors[index % _colors.length],
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                section.$1,
-                                style: text.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                section.$2,
-                                style: text.bodyMedium?.copyWith(height: 1.45),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                ExpansionTile(
+                  key: PageStorageKey(section.$1),
+                  initiallyExpanded: index == 0,
+                  shape: shape,
+                  collapsedShape: shape,
+                  backgroundColor: colors.surface,
+                  collapsedBackgroundColor: colors.surface,
+                  iconColor: colors.primary,
+                  collapsedIconColor: colors.onSurfaceVariant,
+                  tilePadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.xs,
                   ),
+                  childrenPadding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    0,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                  ),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                  leading: Icon(section.$3, color: colors.primary),
+                  title: Semantics(
+                    header: true,
+                    child: Text(section.$1, style: theme.textTheme.titleSmall),
+                  ),
+                  children: [
+                    Text(
+                      section.$2,
+                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.55),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],

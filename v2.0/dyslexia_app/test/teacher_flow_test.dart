@@ -1,6 +1,7 @@
 import 'package:dyslexia_app/core/theme/app_theme.dart';
 import 'package:dyslexia_app/data/services/api_service.dart';
 import 'package:dyslexia_app/features/auth/screens/register_screen.dart';
+import 'package:dyslexia_app/features/auth/screens/terms_screen.dart';
 import 'package:dyslexia_app/features/games/screens/games_menu_screen.dart';
 import 'package:dyslexia_app/features/home/screens/home_screen.dart';
 import 'package:flutter/material.dart';
@@ -104,6 +105,10 @@ void main() {
     expect(find.text('Términos y condiciones'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      isFalse,
+    );
 
     final submit = find.text('Crear Cuenta');
     await tester.ensureVisible(submit);
@@ -113,6 +118,36 @@ void main() {
       find.text('Acepta los términos para crear tu cuenta.'),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Los apartados de términos se despliegan con texto ampliado', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(568, 320));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: const TermsScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final section = find.text('Conexión y disponibilidad');
+    await tester.scrollUntilVisible(section.hitTestable(), 100);
+    await tester.pumpAndSettle();
+    await tester.tap(section);
+    await tester.pumpAndSettle();
+    final text = find.textContaining('El acceso a la cuenta');
+    await tester.scrollUntilVisible(text.hitTestable(), 90);
+    expect(text.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
