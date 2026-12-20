@@ -1,21 +1,8 @@
-import axios from 'axios';
-
-const API_BASE_URL = process.env.REACT_APP_API_URL ||
-  (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:8080');
-
-// Clave compartida con el backend (header X-Api-Key).
-// En produccion definir REACT_APP_API_KEY en el .env del build.
-const API_KEY = process.env.REACT_APP_API_KEY || 'dyslexia-dev-key';
+import { createApiClient } from './httpClient';
 
 const TOKEN_KEY = 'admin_token';
 
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-    'X-Api-Key': API_KEY,
-  },
-});
+const api = createApiClient();
 
 // Adjuntar el token de administrador (si hay sesión iniciada).
 api.interceptors.request.use((config) => {
@@ -57,6 +44,7 @@ export const authService = {
 };
 
 export const apiService = {
+  getLearningDashboard: async () => (await api.get('/api/admin/learning/dashboard')).data.data,
   // Obtener todos los usuarios
   getUsers: async () => {
     const response = await api.get('/api/users');

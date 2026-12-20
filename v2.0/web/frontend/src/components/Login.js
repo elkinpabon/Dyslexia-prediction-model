@@ -9,10 +9,11 @@ import MenuBookRounded from '@mui/icons-material/MenuBookRounded';
 import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
 import VisibilityOffRounded from '@mui/icons-material/VisibilityOffRounded';
 import VisibilityRounded from '@mui/icons-material/VisibilityRounded';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { authService } from '../services/api';
+import { adultAuth } from '../features/learning/learningApi';
 
-function Brand() {
+function Brand({ adult }) {
   return (
     <Stack spacing={{ xs: 2, md: 4 }} alignItems={{ xs: 'center', md: 'flex-start' }} sx={{ textAlign: { xs: 'center', md: 'left' }, position: 'relative', zIndex: 1 }}>
       <Box sx={{ display: 'grid', placeItems: 'center', width: { xs: 64, md: 88 }, height: { xs: 64, md: 88 },
@@ -23,7 +24,7 @@ function Brand() {
       </Box>
       <Box>
         <Typography sx={{ fontSize: { xs: 25, md: 35 }, fontWeight: 750, letterSpacing: '-0.045em', lineHeight: 1.2 }}>DyslexiaApp</Typography>
-        <Typography sx={{ color: 'primary.dark', fontSize: 14, fontWeight: 650, mt: 1.25 }}>Panel administrativo</Typography>
+        <Typography sx={{ color: 'primary.dark', fontSize: 14, fontWeight: 650, mt: 1.25 }}>{adult ? 'Docentes y familias' : 'Panel administrativo'}</Typography>
         <Box sx={{ width: 30, height: 2, bgcolor: 'primary.main', opacity: 0.5, my: 2.5, mx: { xs: 'auto', md: 0 }, display: { xs: 'none', md: 'block' } }} />
         <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 245, mt: { xs: 1.5, md: 0 }, lineHeight: 1.8 }}>Consulta de perfiles y evaluaciones en un solo lugar.</Typography>
       </Box>
@@ -31,7 +32,7 @@ function Brand() {
   );
 }
 
-export default function Login() {
+export default function Login({ adult = false }) {
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -59,8 +60,8 @@ export default function Login() {
     submitting.current = true;
     setLoading(true);
     try {
-      await authService.login(username.trim(), password);
-      navigate('/dashboard', { replace: true });
+      await (adult ? adultAuth : authService).login(username.trim(), password);
+      navigate(adult ? '/mi-seguimiento' : '/dashboard', { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'No pudimos conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.');
     } finally {
@@ -121,9 +122,12 @@ export default function Login() {
               {loading ? <Stack direction="row" alignItems="center" spacing={1.25} role="status"><CircularProgress size={18} color="inherit" /><span>Iniciando sesión…</span></Stack> : 'Iniciar sesión'}
             </Button>
           </Box>
+          <Button component={Link} to={adult ? '/login' : '/acceso-adultos'} sx={{ mt: 2, alignSelf: 'flex-start' }}>
+            {adult ? 'Acceso administrativo' : 'Acceso para docentes y familias'}
+          </Button>
 
         </Box>
-        <Box component="aside" aria-label="DyslexiaApp, panel administrativo" sx={{
+        <Box component="aside" aria-label="DyslexiaApp" sx={{
           display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 0.9,
           order: -1, px: { xs: 3, md: 6 }, py: { xs: 3.5, md: 6 }, position: 'relative', overflow: 'hidden',
           bgcolor: 'primary.light', borderRight: { md: 1 }, borderBottom: { xs: 1, md: 0 }, borderColor: 'divider',
@@ -131,7 +135,7 @@ export default function Login() {
           <Box aria-hidden="true" sx={{ position: 'absolute', bottom: -140, right: -140, width: 300, height: 300,
             borderRadius: '50%', border: '1px solid rgba(8,127,140,0.08)',
             '&::after': { content: '""', position: 'absolute', inset: 35, borderRadius: '50%', border: '1px solid rgba(8,127,140,0.06)' } }} />
-          <Brand />
+          <Brand adult={adult} />
         </Box>
         </Box>
       </Box>

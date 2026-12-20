@@ -12,6 +12,8 @@ import Dashboard from './components/Dashboard';
 import Users from './components/Users';
 import Results from './components/Results';
 import Login from './components/Login';
+import LearningDashboard from './features/learning/LearningDashboard';
+import { adultAuth } from './features/learning/learningApi';
 import { authService } from './services/api';
 import theme from './theme';
 
@@ -20,10 +22,28 @@ const items = [
   { text: 'Resumen general', icon: <DashboardRounded />, path: '/dashboard', description: 'Indicadores y actividad' },
   { text: 'Usuarios y perfiles', icon: <PeopleAltRounded />, path: '/users', description: 'Tutores y niños' },
   { text: 'Resultados', icon: <AssessmentRounded />, path: '/results', description: 'Evaluaciones de cribado' },
+  { text: 'Seguimiento', icon: <AssessmentRounded />, path: '/seguimiento', description: 'Actividades de estudiantes' },
 ];
 
 function RequireAuth({ children }) {
   return authService.isAuthenticated() ? children : <Navigate to="/login" replace />;
+}
+
+function AdultLayout() {
+  const navigate = useNavigate();
+  if (!adultAuth.isAuthenticated()) return <Navigate to="/acceso-adultos" replace />;
+  const logout = async () => {
+    try { await adultAuth.logout(); }
+    catch (_) { /* La sesión local ya se eliminó. */ }
+    finally { navigate('/acceso-adultos', { replace: true }); }
+  };
+  return <Box sx={{ maxWidth: 1450, mx: 'auto', p: { xs: 2, sm: 4 } }}>
+    <Stack component="header" direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 3 }}>
+      <Typography variant="h6">DyslexiaApp</Typography>
+      <Button onClick={logout} startIcon={<LogoutRounded />}>Cerrar sesión</Button>
+    </Stack>
+    <Box component="main"><LearningDashboard /></Box>
+  </Box>;
 }
 
 function AdminLayout({ children }) {
@@ -78,11 +98,14 @@ function AdminLayout({ children }) {
 export default function App() {
   return <ThemeProvider theme={theme}><CssBaseline /><BrowserRouter><Routes>
     <Route path="/login" element={<Login />} />
+    <Route path="/acceso-adultos" element={<Login adult />} />
+    <Route path="/mi-seguimiento" element={<AdultLayout />} />
     <Route path="/*" element={<RequireAuth><AdminLayout><Routes>
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/users" element={<Users />} />
       <Route path="/results" element={<Results />} />
+      <Route path="/seguimiento" element={<LearningDashboard admin />} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes></AdminLayout></RequireAuth>} />
   </Routes></BrowserRouter></ThemeProvider>;
