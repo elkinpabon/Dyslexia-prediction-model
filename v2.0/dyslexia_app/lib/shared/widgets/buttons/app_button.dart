@@ -91,11 +91,13 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filled = variant == AppButtonVariant.primary ||
+    final filled =
+        variant == AppButtonVariant.primary ||
         variant == AppButtonVariant.secondary ||
         variant == AppButtonVariant.danger;
     final fill = _fillColor();
-    final accent = color ??
+    final accent =
+        color ??
         (variant == AppButtonVariant.danger
             ? AppColors.error
             : AppColors.primary);
@@ -107,57 +109,56 @@ class AppButton extends StatelessWidget {
       duration: AppMotion.fast,
       opacity: _enabled ? 1 : 0.55,
       child: Container(
-        height: height,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+        constraints: BoxConstraints(minHeight: height),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        alignment: expanded ? Alignment.center : null,
         decoration: BoxDecoration(
           color: fill,
           borderRadius: AppRadius.mdAll,
           border: variant == AppButtonVariant.outline
               ? Border.all(color: accent, width: 1.6)
               : null,
-          boxShadow:
-              filled && _enabled ? AppShadows.medium(fill) : null,
+          boxShadow: filled && _enabled ? AppShadows.medium(fill) : null,
         ),
-        child: Row(
-          mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // AnimatedSwitcher para transicionar entre loading y contenido.
-            AnimatedSwitcher(
-              duration: AppMotion.base,
-              switchInCurve: AppMotion.standard,
-              switchOutCurve: AppMotion.standard,
-              child: isLoading
-                  ? SizedBox(
-                      key: const ValueKey('loading'),
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        valueColor: AlwaysStoppedAnimation(foreground),
-                      ),
-                    )
-                  : Row(
-                      key: const ValueKey('content'),
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (icon != null) ...[
-                          Icon(icon, color: foreground, size: fontSize + 4),
-                          const SizedBox(width: AppSpacing.sm),
-                        ],
-                        Text(
-                          label,
-                          style: TextStyle(
-                            color: foreground,
-                            fontSize: fontSize,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.5,
-                          ),
+        child: AnimatedSwitcher(
+          duration: AppMotion.base,
+          switchInCurve: AppMotion.standard,
+          switchOutCurve: AppMotion.standard,
+          child: isLoading
+              ? SizedBox(
+                  key: const ValueKey('loading'),
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    valueColor: AlwaysStoppedAnimation(foreground),
+                  ),
+                )
+              : Row(
+                  key: const ValueKey('content'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, color: foreground, size: fontSize + 4),
+                      const SizedBox(width: AppSpacing.sm),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: foreground,
+                          fontSize: fontSize,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
                         ),
-                      ],
+                      ),
                     ),
-            ),
-          ],
+                  ],
+                ),
         ),
       ),
     );

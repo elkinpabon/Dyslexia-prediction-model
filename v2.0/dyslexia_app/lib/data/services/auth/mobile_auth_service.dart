@@ -5,6 +5,7 @@ import '../api_exception.dart';
 import '../db/database_service.dart';
 import '../db/storage_service.dart';
 import '../db/local_auth_exception.dart';
+import '../db/screening_progress_service.dart';
 import 'account_repository.dart';
 import 'mobile_api_client.dart';
 
@@ -40,13 +41,19 @@ class MobileAuthService {
       Map<String, dynamic>.from(data['profile'] as Map),
     );
     if (_api.userId != profile.id) {
-      throw const ApiException('La sesión cambió. Repite la operación.', statusCode: 401);
+      throw const ApiException(
+        'La sesión cambió. Repite la operación.',
+        statusCode: 401,
+      );
     }
     await _db.cacheServerAccount(profile, legacyId: legacyId);
     await _storage.initialize();
     final previous = _storage.getUserProfile();
     if (_api.userId != profile.id) {
-      throw const ApiException('La sesión cambió. Repite la operación.', statusCode: 401);
+      throw const ApiException(
+        'La sesión cambió. Repite la operación.',
+        statusCode: 401,
+      );
     }
     if (previous?.id != profile.id && previous?.id != legacyId) {
       await _storage.clearSelectedChild();
@@ -186,7 +193,10 @@ class MobileAuthService {
     final id = _api.userId;
     await _api.json('DELETE', '/auth/me');
     try {
-      if (id != null) await _db.deleteUserAccount(id);
+      if (id != null) {
+        await ScreeningProgressService(storage: _storage).clearFor(userId: id);
+        await _db.deleteUserAccount(id);
+      }
     } finally {
       await _api.clearSession();
       await _storage.clearSession();

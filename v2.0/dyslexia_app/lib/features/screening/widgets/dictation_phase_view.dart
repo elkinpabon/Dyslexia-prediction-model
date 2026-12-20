@@ -22,6 +22,7 @@ class DictationPhaseView extends StatelessWidget {
     final instruction = task['instruction'] as String;
     final options = task['options'] as List;
     final played = task['played'] == true;
+    final playing = task['playing'] == true;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -34,7 +35,8 @@ class DictationPhaseView extends StatelessWidget {
             label: played ? 'Escuchar de nuevo' : 'Escuchar palabra',
             icon: Icons.volume_up_rounded,
             color: phase.accent,
-            onPressed: controller.playDictationWord,
+            isLoading: playing,
+            onPressed: playing ? null : controller.playDictationWord,
           ),
         ),
         const SizedBox(height: AppSpacing.xxl),
@@ -53,7 +55,9 @@ class DictationPhaseView extends StatelessWidget {
                     accent: phase.accent,
                     fontSize: 30,
                     width: double.infinity,
-                    onTap: () => controller.handleDictationTap(option),
+                    onTap: played && !playing
+                        ? () => controller.handleDictationTap(option)
+                        : null,
                   ),
                 ),
             ],

@@ -20,6 +20,7 @@ class SoundLetterPhaseView extends StatelessWidget {
     final instruction = task['instruction'] as String;
     final options = task['options'] as List<String>;
     final played = task['played'] == true;
+    final playing = task['playing'] == true;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -32,7 +33,8 @@ class SoundLetterPhaseView extends StatelessWidget {
             label: played ? 'Reproducir de nuevo' : 'Reproducir sonido',
             icon: Icons.volume_up_rounded,
             color: phase.accent,
-            onPressed: controller.playAuditorySound,
+            isLoading: playing,
+            onPressed: playing ? null : controller.playAuditorySound,
           ),
         ),
         const SizedBox(height: AppSpacing.xxl),
@@ -51,7 +53,9 @@ class SoundLetterPhaseView extends StatelessWidget {
                   text: letter,
                   accent: phase.accent,
                   fontSize: 52,
-                  onTap: () => controller.handleAuditoryTap(letter),
+                  onTap: played && !playing
+                      ? () => controller.handleAuditoryTap(letter)
+                      : null,
                 ),
             ],
           ),

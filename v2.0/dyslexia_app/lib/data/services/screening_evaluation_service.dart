@@ -16,8 +16,8 @@ class ScreeningEvaluationService {
   ScreeningEvaluationService({
     required ApiService apiService,
     DatabaseService? databaseService,
-  })  : _api = apiService,
-        _db = databaseService ?? DatabaseService();
+  }) : _api = apiService,
+       _db = databaseService ?? DatabaseService();
 
   final ApiService _api;
   final DatabaseService _db;
@@ -35,8 +35,10 @@ class ScreeningEvaluationService {
     String? pendingId,
   }) async {
     final child = await _db.getChildById(childId);
-    if (child == null) {
-      throw Exception('No se encontró el perfil del niño');
+    if (child == null || child.tutorId != userId) {
+      throw const ApiException(
+        'No se encontró el perfil del niño de esta cuenta.',
+      );
     }
 
     final tutor = await _db.getUserById(child.tutorId);

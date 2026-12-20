@@ -44,7 +44,7 @@ class AuthHeader extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'Detección temprana de dislexia',
+          'Cribado orientativo y práctica',
           textAlign: TextAlign.center,
           style: textTheme.bodyLarge?.copyWith(
             color: colors.textSecondary,
@@ -83,12 +83,15 @@ class _AudienceChip extends StatelessWidget {
             color: AppColors.primary,
           ),
           const SizedBox(width: AppSpacing.sm),
-          Text(
-            'Acceso para Padres/Tutores',
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                ),
+          Flexible(
+            child: Text(
+              'Para docentes y tutores',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),

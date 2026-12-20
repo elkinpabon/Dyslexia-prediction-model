@@ -129,6 +129,10 @@ class ScreeningTestController extends ChangeNotifier {
     _sessionStartTime = DateTime.now().subtract(
       Duration(seconds: resume?.elapsedSeconds ?? 0),
     );
+    if (_completedRounds.length == totalTasks) {
+      _finishTest();
+      return;
+    }
     _taskStartTime = DateTime.now();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       elapsedSeconds.value = DateTime.now()
@@ -249,15 +253,10 @@ class ScreeningTestController extends ChangeNotifier {
     _taskState['options'] = options;
   }
 
-  Future<void> playAuditorySound() async {
-    // Se puede reproducir cada vez que se presione el botón.
-    _taskState['played'] = true;
-    notifyListeners();
-    await _audio.speak(_taskState['sound'] as String);
-  }
+  Future<void> playAuditorySound() => _playStimulus('sound');
 
   Future<void> handleAuditoryTap(String selected) async {
-    if (_isProcessing) return;
+    if (!_canAnswerAudioTask) return;
     _registerClick(selected == _taskState['target']);
     await _completeTask();
   }
@@ -351,15 +350,30 @@ class ScreeningTestController extends ChangeNotifier {
     _taskState['played'] = false;
   }
 
-  Future<void> playDictationWord() async {
-    if (_taskState['played'] == true) return;
-    _taskState['played'] = true;
+  Future<void> playDictationWord() => _playStimulus('audio');
+
+  bool get _canAnswerAudioTask =>
+      !_isProcessing &&
+      !_taskAnswered &&
+      _taskState['played'] == true &&
+      _taskState['playing'] != true;
+
+  Future<void> _playStimulus(String key) async {
+    final task = _taskState;
+    if (_isProcessing || task['playing'] == true) return;
+    final text = task[key];
+    if (text is! String) return;
+    task['playing'] = true;
     notifyListeners();
-    await _audio.speak(_taskState['audio'] as String);
+    final played = await _audio.speak(text);
+    if (_disposed || !identical(task, _taskState)) return;
+    task['playing'] = false;
+    task['played'] = task['played'] == true || played;
+    notifyListeners();
   }
 
   Future<void> handleDictationTap(String selected) async {
-    if (_isProcessing || _taskAnswered) return;
+    if (!_canAnswerAudioTask) return;
     _registerClick(selected == _taskState['word']);
     await _completeTask();
   }

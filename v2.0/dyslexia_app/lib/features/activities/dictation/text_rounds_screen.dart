@@ -370,9 +370,11 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
                         ),
                         isSuccess: _feedbackCorrect,
                       )
-                    : Row(
+                    : Wrap(
                         key: const ValueKey('actions'),
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        alignment: WrapAlignment.center,
+                        spacing: AppSpacing.md,
+                        runSpacing: AppSpacing.sm,
                         children: [
                           AppButton(
                             label: 'Enviar',
@@ -431,11 +433,14 @@ class _DictationBanner extends StatelessWidget {
         children: [
           const Icon(Icons.headset_rounded, size: _iconSize, color: accent),
           const SizedBox(width: AppSpacing.md),
-          Text(
-            '¡Escucha la palabra y escríbela!',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: accent,
-              fontWeight: FontWeight.w800,
+          Flexible(
+            child: Text(
+              'Escucha y escribe',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: accent,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],

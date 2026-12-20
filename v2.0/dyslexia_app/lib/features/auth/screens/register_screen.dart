@@ -11,6 +11,7 @@ import '../widgets/auth_form_message.dart';
 import '../widgets/auth_header.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/auth_link_row.dart';
+import 'terms_screen.dart';
 
 /// Pantalla de registro de cuenta para padres/tutores.
 class RegisterScreen extends StatefulWidget {
@@ -32,7 +33,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool _isLoading = false;
   String? _errorMessage;
-  String? _successMessage;
 
   @override
   void dispose() {
@@ -47,17 +47,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _register() async {
     if (_isLoading) return;
-    if (!_formKey.currentState!.validate()) return;
-
-    if (_passwordController.text != _confirmPasswordController.text) {
-      setState(() => _errorMessage = 'Las contraseñas no coinciden');
+    if (!_formKey.currentState!.validate()) {
+      setState(
+        () => _errorMessage = 'Revisa los campos marcados antes de continuar.',
+      );
       return;
     }
+    FocusScope.of(context).unfocus();
 
     setState(() {
       _isLoading = true;
       _errorMessage = null;
-      _successMessage = null;
     });
 
     try {
@@ -66,7 +66,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         password: _passwordController.text,
         email: _emailController.text.trim(),
         name: _nameController.text.trim(),
-        age: int.parse(_ageController.text),
+        age: int.parse(_ageController.text.trim()),
       );
 
       if (mounted) {
@@ -107,9 +107,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               AuthCard(
-                title: 'Crear Cuenta',
-                subtitle:
-                    'Datos del Tutor/Padre — completa todos los campos para crear tu cuenta',
+                title: 'Crear cuenta',
+                subtitle: 'Cuenta para docentes y responsables adultos',
                 child: _RegisterForm(
                   formKey: _formKey,
                   nameController: _nameController,
@@ -120,7 +119,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   confirmPasswordController: _confirmPasswordController,
                   isLoading: _isLoading,
                   errorMessage: _errorMessage,
-                  successMessage: _successMessage,
                   onSubmit: _register,
                 ),
               ),
@@ -149,7 +147,6 @@ class _RegisterForm extends StatelessWidget {
   final TextEditingController confirmPasswordController;
   final bool isLoading;
   final String? errorMessage;
-  final String? successMessage;
   final VoidCallback onSubmit;
 
   const _RegisterForm({
@@ -162,7 +159,6 @@ class _RegisterForm extends StatelessWidget {
     required this.confirmPasswordController,
     required this.isLoading,
     required this.errorMessage,
-    required this.successMessage,
     required this.onSubmit,
   });
 
@@ -170,6 +166,7 @@ class _RegisterForm extends StatelessWidget {
   Widget build(BuildContext context) {
     return Form(
       key: formKey,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -183,9 +180,11 @@ class _RegisterForm extends StatelessWidget {
             textInputAction: TextInputAction.next,
             textCapitalization: TextCapitalization.words,
             validator: (value) {
-              if (value?.isEmpty ?? true) {
+              final length = value?.trim().runes.length ?? 0;
+              if (length == 0) {
                 return 'El nombre es requerido';
               }
+              if (length > 100) return 'Usa como máximo 100 caracteres';
               return null;
             },
           ),
@@ -202,9 +201,9 @@ class _RegisterForm extends StatelessWidget {
               if (value?.isEmpty ?? true) {
                 return 'La edad es requerida';
               }
-              final age = int.tryParse(value!);
-              if (age == null || age < 1 || age > 120) {
-                return 'Ingresa una edad válida (1-120)';
+              final age = int.tryParse(value!.trim());
+              if (age == null || age < 18 || age > 120) {
+                return 'Ingresa tu edad en años (18 a 120)';
               }
               return null;
             },
@@ -220,11 +219,9 @@ class _RegisterForm extends StatelessWidget {
             prefixIcon: Icons.account_circle_outlined,
             textInputAction: TextInputAction.next,
             validator: (value) {
-              if (value?.isEmpty ?? true) {
-                return 'El usuario es requerido';
-              }
-              if (value!.length < 3) {
-                return 'El usuario debe tener al menos 3 caracteres';
+              final length = value?.trim().runes.length ?? 0;
+              if (length < 3 || length > 64) {
+                return 'Usa entre 3 y 64 caracteres';
               }
               return null;
             },
@@ -245,7 +242,8 @@ class _RegisterForm extends StatelessWidget {
                 return 'El email es requerido';
               }
               final emailPattern = RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
-              if (!emailPattern.hasMatch(value!.trim())) {
+              if (value!.trim().runes.length > 254 ||
+                  !emailPattern.hasMatch(value.trim())) {
                 return 'Ingresa un email válido (ej: nombre@dominio.com)';
               }
               return null;
@@ -268,6 +266,9 @@ class _RegisterForm extends StatelessWidget {
               if (value!.length < 8) {
                 return 'La contraseña debe tener al menos 8 caracteres';
               }
+              if (value.runes.length > 256) {
+                return 'Usa como máximo 256 caracteres';
+              }
               if (!value.contains(RegExp(r'[A-Za-z]')) ||
                   !value.contains(RegExp(r'[0-9]'))) {
                 return 'Debe combinar letras y números';
@@ -289,15 +290,51 @@ class _RegisterForm extends StatelessWidget {
               if (value?.isEmpty ?? true) {
                 return 'Confirma tu contraseña';
               }
-              return null;
+              return value == passwordController.text
+                  ? null
+                  : 'Las contraseñas no coinciden';
             },
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          OutlinedButton.icon(
+            onPressed: isLoading
+                ? null
+                : () => context.pushScreen(const TermsScreen()),
+            icon: const Icon(Icons.description_outlined),
+            label: const Text('Leer términos y condiciones'),
+          ),
+          FormField<bool>(
+            initialValue: false,
+            validator: (accepted) => accepted == true
+                ? null
+                : 'Acepta los términos para crear tu cuenta.',
+            builder: (field) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text(
+                    'He leído y acepto los términos y condiciones',
+                  ),
+                  value: field.value ?? false,
+                  onChanged: isLoading ? null : field.didChange,
+                ),
+                if (field.hasError)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      field.errorText!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.xxl),
           AuthFormMessage(message: errorMessage),
-          AuthFormMessage(
-            message: successMessage,
-            type: StatusBannerType.success,
-          ),
           AppButton.primary(
             label: isLoading ? 'Registrando...' : 'Crear Cuenta',
             icon: Icons.app_registration,

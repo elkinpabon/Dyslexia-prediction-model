@@ -12,13 +12,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final logger = Logger();
 
-  // Orientación horizontal fija (experiencia de juego en tablet).
+  // Las actividades se usan en horizontal tanto en celulares como en tablets.
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
-
-  // Pantalla completa inmersiva.
   await SystemChrome.setEnabledSystemUIMode(
     SystemUiMode.immersiveSticky,
     overlays: [],

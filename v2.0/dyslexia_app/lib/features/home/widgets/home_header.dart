@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/router/app_router.dart';
 import '../../../data/models/child_profile.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../../shared/widgets/feedback/teacher_help_button.dart';
 
 /// Cabecera del Home: branding de la app + selector de niño + acceso a
 /// perfiles, en una sola barra superior pensada para landscape.
@@ -12,6 +14,7 @@ class HomeHeader extends StatelessWidget {
   final VoidCallback onSelectChild;
   final VoidCallback onOpenProfiles;
   final VoidCallback? onLogout;
+  final Widget connectionStatus;
 
   const HomeHeader({
     super.key,
@@ -20,6 +23,7 @@ class HomeHeader extends StatelessWidget {
     required this.onSelectChild,
     required this.onOpenProfiles,
     this.onLogout,
+    required this.connectionStatus,
   });
 
   @override
@@ -27,7 +31,7 @@ class HomeHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = context.colors;
 
-    return Row(
+    final branding = Row(
       children: [
         // Branding
         Container(
@@ -66,24 +70,59 @@ class HomeHeader extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: AppSpacing.lg),
+      ],
+    );
+    final controls = Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
         _ChildChip(
           selectedChild: selectedChild,
           hasChildren: hasChildren,
           onTap: onSelectChild,
         ),
-        const SizedBox(width: AppSpacing.md),
         _ProfilesButton(onTap: onOpenProfiles),
-        const SizedBox(width: AppSpacing.sm),
-        Tooltip(
-          message: 'Cerrar sesión',
-          child: IconButton(
-            onPressed: onLogout,
-            icon: const Icon(Icons.logout_rounded),
-            color: colors.textSecondary,
-          ),
+        const TeacherHelpButton(topic: TeacherHelp.menu),
+        connectionStatus,
+        PopupMenuButton<String>(
+          tooltip: 'Opciones de cuenta',
+          icon: const Icon(Icons.account_circle_outlined),
+          onSelected: (value) {
+            if (value == 'profile') {
+              Navigator.pushNamed(context, AppRoutes.parentProfile);
+            } else {
+              onLogout?.call();
+            }
+          },
+          itemBuilder: (_) => [
+            const PopupMenuItem(value: 'profile', child: Text('Mi perfil')),
+            PopupMenuItem(
+              value: 'logout',
+              enabled: onLogout != null,
+              child: const Text('Cerrar sesión'),
+            ),
+          ],
         ),
       ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth >= 820
+          ? Row(
+              children: [
+                Expanded(child: branding),
+                const SizedBox(width: AppSpacing.lg),
+                Flexible(flex: 2, child: controls),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                branding,
+                const SizedBox(height: AppSpacing.md),
+                controls,
+              ],
+            ),
     );
   }
 }
@@ -133,9 +172,7 @@ class _ChildChip extends StatelessWidget {
               alignment: Alignment.center,
               child: child != null
                   ? Text(
-                      child.name.isNotEmpty
-                          ? child.name[0].toUpperCase()
-                          : '?',
+                      child.name.isNotEmpty ? child.name[0].toUpperCase() : '?',
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: accent,
                         fontWeight: FontWeight.w700,

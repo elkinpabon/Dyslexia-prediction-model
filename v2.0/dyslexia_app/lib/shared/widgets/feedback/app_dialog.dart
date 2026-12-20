@@ -30,7 +30,7 @@ class AppDialog extends StatelessWidget {
     return Dialog(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xxxl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -66,13 +66,12 @@ class AppDialog extends StatelessWidget {
               ],
               if (actions.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.xxl),
-                Row(
-                  children: [
-                    for (var i = 0; i < actions.length; i++) ...[
-                      if (i > 0) const SizedBox(width: AppSpacing.md),
-                      Expanded(child: actions[i]),
-                    ],
-                  ],
+                OverflowBar(
+                  alignment: MainAxisAlignment.center,
+                  overflowAlignment: OverflowBarAlignment.center,
+                  spacing: AppSpacing.md,
+                  overflowSpacing: AppSpacing.sm,
+                  children: actions,
                 ),
               ],
             ],
@@ -96,10 +95,12 @@ Future<T?> showAppDialog<T>({
     barrierLabel: 'dialog',
     barrierColor: Colors.black.withValues(alpha: 0.45),
     transitionDuration: AppMotion.base,
-    pageBuilder: (context, _, __) => builder(context),
+    pageBuilder: (context, _, __) => SafeArea(child: builder(context)),
     transitionBuilder: (context, animation, _, child) {
-      final curved =
-          CurvedAnimation(parent: animation, curve: AppMotion.playful);
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: AppMotion.playful,
+      );
       return BackdropFilter(
         filter: ImageFilter.blur(
           sigmaX: 3 * animation.value,
@@ -142,8 +143,9 @@ Future<bool> showAppConfirmDialog(
         ),
         AppButton(
           label: confirmLabel,
-          variant:
-              destructive ? AppButtonVariant.danger : AppButtonVariant.primary,
+          variant: destructive
+              ? AppButtonVariant.danger
+              : AppButtonVariant.primary,
           onPressed: () => Navigator.pop(context, true),
         ),
       ],

@@ -266,12 +266,14 @@ class _VisualDiscriminationActivityScreenState
                 // Panel izquierdo: letra objetivo + métricas en vivo.
                 Expanded(
                   flex: 2,
-                  child: TargetLetterPanel(
-                    targetLetter: spec.targetLetter,
-                    accent: _accent,
-                    clicks: _clicks,
-                    hits: _hits,
-                    misses: _misses,
+                  child: SingleChildScrollView(
+                    child: TargetLetterPanel(
+                      targetLetter: spec.targetLetter,
+                      accent: _accent,
+                      clicks: _clicks,
+                      hits: _hits,
+                      misses: _misses,
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xxl),

@@ -37,10 +37,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _sendCode() async {
     if (_loading) return;
-    if (!_email.text.trim().contains('@')) {
-      setState(() => _error = 'Ingresa tu correo registrado.');
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     setState(() {
       _loading = true;
       _error = null;
@@ -56,6 +54,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       }
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'No se pudo solicitar el código. Inténtalo de nuevo.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -78,6 +82,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       }
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () =>
+              _error = 'No se pudo cambiar la contraseña. Inténtalo de nuevo.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -108,6 +119,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
                   onSubmitted: (_) => _sendCode(),
+                  validator: (value) {
+                    final email = value?.trim() ?? '';
+                    return email.runes.length <= 254 &&
+                            RegExp(r'^[^\s@]+@[^\s@]+$').hasMatch(email)
+                        ? null
+                        : 'Ingresa tu correo registrado.';
+                  },
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 AppButton.primary(

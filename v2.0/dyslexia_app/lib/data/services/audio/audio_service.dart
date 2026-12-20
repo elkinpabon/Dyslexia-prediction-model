@@ -14,7 +14,7 @@ class _SpeechRequest {
   final double speed;
   final Object? owner;
   final cancelled = Completer<void>();
-  Future<void>? work;
+  Future<bool>? work;
   _SpeechRequest(this.text, this.speed, this.owner);
   void cancel() {
     if (!cancelled.isCompleted) cancelled.complete();
@@ -74,14 +74,15 @@ class AudioService {
     return work;
   }
 
-  Future<void> speak(
+  /// Devuelve true si la frase llegó a reproducirse completa.
+  Future<bool> speak(
     String text, {
     double? rate,
     double? pitch,
     Object? owner,
   }) {
     text = text.trim();
-    if (text.isEmpty) return Future.value();
+    if (text.isEmpty) return Future.value(false);
     final speed = _speed(rate);
     final active = _current;
     if (active != null &&
@@ -92,7 +93,7 @@ class AudioService {
     }
     active?.cancel();
     final request = _SpeechRequest(text, speed, owner);
-    final completion = Completer<void>();
+    final completion = Completer<bool>();
     request.work = completion.future;
     _current = request;
     lastError.value = null;
@@ -100,12 +101,12 @@ class AudioService {
     unawaited(
       _run(
         request,
-      ).then((_) => completion.complete(), onError: completion.completeError),
+      ).then(completion.complete, onError: completion.completeError),
     );
     return completion.future;
   }
 
-  Future<void> _run(_SpeechRequest request) async {
+  Future<bool> _run(_SpeechRequest request) async {
     try {
       // Preparar red y detener la locución anterior en paralelo.
       final ready = Future.wait<Object>([
@@ -116,9 +117,10 @@ class AudioService {
         ready,
         request.cancelled.future.then<Uint8List?>((_) => null),
       ]);
-      if (bytes == null || !identical(_current, request)) return;
+      if (bytes == null || !identical(_current, request)) return false;
       state.value = SpeechState.playing;
       await Future.any<void>([_playback.play(bytes), request.cancelled.future]);
+      return !request.cancelled.isCompleted && identical(_current, request);
     } catch (error) {
       if (identical(_current, request)) {
         lastError.value = error is ApiException
@@ -126,6 +128,7 @@ class AudioService {
             : 'No se pudo reproducir la voz. Comprueba la conexión.';
         _logger.e('No se pudo reproducir la voz: $error');
       }
+      return false;
     } finally {
       if (identical(_current, request)) {
         _current = null;

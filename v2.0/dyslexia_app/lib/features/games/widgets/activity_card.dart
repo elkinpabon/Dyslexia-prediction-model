@@ -47,6 +47,7 @@ class ActivityCard extends StatelessWidget {
           const SizedBox(width: AppSpacing.lg),
           Expanded(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -56,8 +57,6 @@ class ActivityCard extends StatelessWidget {
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
@@ -66,8 +65,6 @@ class ActivityCard extends StatelessWidget {
                     color: Colors.white.withValues(alpha: 0.85),
                     fontWeight: FontWeight.w600,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
@@ -75,8 +72,6 @@ class ActivityCard extends StatelessWidget {
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: Colors.white.withValues(alpha: 0.7),
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

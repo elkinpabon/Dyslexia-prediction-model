@@ -76,17 +76,19 @@ class StorageService {
 
   /// Obtener ID del niño seleccionado
   String? getSelectedChildId() {
-    return prefs.getString('selected_child_id');
+    return prefs.getString(AppConstants.keySelectedChildId);
   }
 
   /// Guardar ID del niño seleccionado
   Future<void> setSelectedChildId(String childId) async {
-    await prefs.setString('selected_child_id', childId);
+    if (!await prefs.setString(AppConstants.keySelectedChildId, childId)) {
+      throw StateError('No se pudo guardar la selección.');
+    }
   }
 
   /// Limpiar selección de niño
   Future<void> clearSelectedChild() async {
-    await prefs.remove('selected_child_id');
+    await prefs.remove(AppConstants.keySelectedChildId);
   }
 
   // ==================== CLEAR ALL ====================

@@ -257,7 +257,19 @@ class _SequenceRoundsActivityScreenState
                 // Panel izquierdo: escuchar / repetir el sonido.
                 Expanded(
                   flex: 2,
-                  child: ListenPanel(accent: _accent, onRepeat: _onRepeatAudio),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight,
+                        ),
+                        child: ListenPanel(
+                          accent: _accent,
+                          onRepeat: _onRepeatAudio,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.xxl),
                 // Área de juego: opciones grandes + feedback.
@@ -269,18 +281,20 @@ class _SequenceRoundsActivityScreenState
                         duration: AppMotion.slow,
                         switchInCurve: AppMotion.standard,
                         switchOutCurve: AppMotion.standard,
-                        child: _RoundOptions(
+                        child: SingleChildScrollView(
                           key: ValueKey(_currentRound),
-                          options: _optionLetters,
-                          stateFor: _stateFor,
-                          onLetterTap: _onLetterTap,
-                          banner: _showFeedback
-                              ? SelectionResultBanner(
-                                  correct: _selectedLetter == _targetLetter,
-                                  selectedLetter: _selectedLetter ?? '',
-                                  targetLetter: _targetLetter,
-                                )
-                              : null,
+                          child: _RoundOptions(
+                            options: _optionLetters,
+                            stateFor: _stateFor,
+                            onLetterTap: _onLetterTap,
+                            banner: _showFeedback
+                                ? SelectionResultBanner(
+                                    correct: _selectedLetter == _targetLetter,
+                                    selectedLetter: _selectedLetter ?? '',
+                                    targetLetter: _targetLetter,
+                                  )
+                                : null,
+                          ),
                         ),
                       ),
                       AnswerFeedbackOverlay(
@@ -305,7 +319,6 @@ class _RoundOptions extends StatelessWidget {
   final Widget? banner;
 
   const _RoundOptions({
-    super.key,
     required this.options,
     required this.stateFor,
     required this.onLetterTap,

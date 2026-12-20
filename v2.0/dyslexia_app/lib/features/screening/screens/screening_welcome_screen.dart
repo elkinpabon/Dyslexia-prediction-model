@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../../shared/widgets/feedback/teacher_help_button.dart';
 import 'screening_test_screen.dart';
 
 /// Pantalla de bienvenida que aparece ANTES de iniciar el test de cribado.
@@ -34,14 +35,17 @@ class ScreeningWelcomeScreen extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 720),
             child: Column(
               children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppButton.ghost(
-                    label: 'Volver',
-                    icon: Icons.arrow_back_rounded,
-                    color: AppColors.screening,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    AppButton.ghost(
+                      label: 'Volver',
+                      icon: Icons.arrow_back_rounded,
+                      color: AppColors.screening,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                    const TeacherHelpButton(topic: TeacherHelp.screening),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 // Héroe con la identidad del test de cribado.
@@ -83,12 +87,11 @@ class ScreeningWelcomeScreen extends StatelessWidget {
                               const SizedBox(height: AppSpacing.xs),
                               Text(
                                 'Evaluación de habilidades de lectura y audición',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyLarge
+                                style: Theme.of(context).textTheme.bodyLarge
                                     ?.copyWith(
-                                      color: Colors.white
-                                          .withValues(alpha: 0.9),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.9,
+                                      ),
                                     ),
                               ),
                             ],
@@ -150,14 +153,14 @@ class _StepData {
 const List<_StepData> _steps = [
   _StepData(
     Icons.timer_rounded,
-    '32 Actividades',
+    '32 tareas breves',
     'Aproximadamente 15 minutos',
     AppColors.info,
   ),
   _StepData(
     Icons.check_circle_rounded,
     'Sin presión',
-    'No hay respuestas correctas o incorrectas',
+    'Responde por tu cuenta. Si una tarea es difícil, sigue intentándolo.',
     AppColors.success,
   ),
   _StepData(
@@ -203,15 +206,15 @@ class _InstructionStep extends StatelessWidget {
                 Text(
                   step.title,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   step.description,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: context.colors.textSecondary,
-                      ),
+                    color: context.colors.textSecondary,
+                  ),
                 ),
               ],
             ),

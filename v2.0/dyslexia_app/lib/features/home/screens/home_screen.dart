@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/child_profile.dart';
@@ -13,10 +12,11 @@ import '../../../data/services/db/database_service.dart';
 import '../../../data/services/db/storage_service.dart';
 import '../../../data/services/screening_evaluation_service.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../../shared/widgets/feedback/teacher_help_button.dart';
 import '../../games/screens/games_menu_screen.dart';
 import '../../screening/screens/screening_loading_screen.dart';
 import '../widgets/child_selector_dialog.dart';
-import '../widgets/connection_banner.dart';
+import '../widgets/connection_status_button.dart';
 import '../widgets/home_header.dart';
 import '../widgets/main_menu_card.dart';
 
@@ -33,7 +33,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _isConnected = false;
-  bool _isCheckingConnection = true;
+  bool _isCheckingConnection = false;
+  bool _syncing = false;
+  bool _openingScreening = false;
+  bool _loadingChildren = true;
+  bool _childrenError = false;
   final _db = DatabaseService();
   final _storage = StorageService();
   List<ChildProfile> _children = [];
@@ -45,7 +49,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final confirmed = await showAppConfirmDialog(
       context,
       title: 'Cerrar sesión',
-      message: '¿Deseas salir de tu cuenta? Tus perfiles e historial se conservarán.',
+      message:
+          '¿Deseas salir de tu cuenta? Tus perfiles e historial se conservarán.',
       confirmLabel: 'Cerrar sesión',
       icon: Icons.logout_rounded,
     );
@@ -55,9 +60,16 @@ class _HomeScreenState extends State<HomeScreen> {
       await AudioService().stopSpeaking();
       await MobileAuthService().logout();
       if (!mounted) return;
-      Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+      Navigator.of(
+        context,
+      ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
     } catch (_) {
-      if (mounted) AppSnackbar.error(context, 'No se pudo cerrar la sesión. Inténtalo de nuevo.');
+      if (mounted) {
+        AppSnackbar.error(
+          context,
+          'No se pudo cerrar la sesión. Inténtalo de nuevo.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _loggingOut = false);
     }
@@ -72,6 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Comprueba la salud del backend (modelo de predicción).
   Future<void> _checkConnection() async {
+    if (_isCheckingConnection) return;
     setState(() => _isCheckingConnection = true);
     final apiService = context.read<ApiService>();
     final connected = await apiService.checkHealth();
@@ -80,16 +93,30 @@ class _HomeScreenState extends State<HomeScreen> {
       _isConnected = connected;
       _isCheckingConnection = false;
     });
-    if (connected) {
+    if (connected && !_syncing && widget.userId != null) {
+      _syncing = true;
       try {
         await AccountRepository().synchronize();
+        if (!mounted) return;
         await _loadChildren();
         final warning = AccountRepository().lastSyncWarning;
         if (warning != null && mounted) AppSnackbar.warning(context, warning);
       } on ApiException catch (error) {
         if (mounted) AppSnackbar.warning(context, error.message);
+      } catch (_) {
+        if (mounted) {
+          AppSnackbar.warning(
+            context,
+            'No se pudieron sincronizar los perfiles. Puedes volver a intentarlo desde el estado de conexión.',
+          );
+        }
+      } finally {
+        try {
+          if (mounted) await _recoverPendingScreenings(apiService);
+        } finally {
+          _syncing = false;
+        }
       }
-      await _recoverPendingScreenings(apiService);
     }
   }
 
@@ -123,46 +150,29 @@ class _HomeScreenState extends State<HomeScreen> {
       // Asegurar que StorageService esté inicializado.
       await _storage.initialize();
 
-      _children = await _db.getChildrenByTutor(widget.userId!);
+      final children = await _db.getChildrenByTutor(widget.userId!);
 
-      // Restaurar el niño seleccionado guardado o seleccionar el primero.
-      final savedChildId = _storage.prefs.getString(
-        AppConstants.keySelectedChildId,
-      );
-      if (savedChildId != null && _children.isNotEmpty) {
-        try {
-          _selectedChild = _children.firstWhere(
-            (child) => child.id == savedChildId,
-          );
-        } catch (_) {
-          // Si no se encuentra el niño guardado, seleccionar el primero.
-          _selectedChild = _children.first;
-          await _storage.prefs.setString(
-            AppConstants.keySelectedChildId,
-            _selectedChild!.id,
-          );
-        }
-      } else if (_children.isNotEmpty) {
-        _selectedChild = _children.first;
-        await _storage.prefs.setString(
-          AppConstants.keySelectedChildId,
-          _selectedChild!.id,
-        );
-      } else {
-        _selectedChild = null;
-      }
-
-      if (mounted) setState(() {});
+      // Restaurar únicamente la selección que hizo el docente.
+      final savedChildId = _storage.getSelectedChildId();
+      if (!mounted) return;
+      setState(() {
+        _children = children;
+        _selectedChild = children
+            .where((child) => child.id == savedChildId)
+            .firstOrNull;
+        _childrenError = false;
+      });
     } catch (_) {
-      // Manejar error silenciosamente.
-      if (mounted) setState(() {});
+      if (mounted) setState(() => _childrenError = true);
+    } finally {
+      if (mounted) setState(() => _loadingChildren = false);
     }
   }
 
   /// Abre el diálogo de selección de niño y persiste la elección.
   Future<void> _selectChild() async {
     if (_children.isEmpty) {
-      AppSnackbar.warning(context, 'Primero debes crear un perfil de niño');
+      _openProfiles();
       return;
     }
 
@@ -172,14 +182,17 @@ class _HomeScreenState extends State<HomeScreen> {
       selectedChildId: _selectedChild?.id,
     );
 
-    if (selected != null) {
+    if (selected != null && mounted) {
       setState(() => _selectedChild = selected);
-      await _storage.prefs.setString(
-        AppConstants.keySelectedChildId,
-        selected.id,
-      );
-      if (mounted) {
-        AppSnackbar.success(context, 'Niño seleccionado: ${selected.name}');
+      try {
+        await _storage.setSelectedChildId(selected.id);
+      } catch (_) {
+        if (mounted) {
+          AppSnackbar.warning(
+            context,
+            'La selección solo se conservará mientras tengas abierta esta pantalla.',
+          );
+        }
       }
     }
   }
@@ -199,22 +212,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Validación estricta antes de cualquier actividad: debe haber niños
   /// creados Y uno seleccionado. Si no, diálogo que lleva a perfiles.
-  void _checkChildProfileBeforeActivity(VoidCallback onProceed) {
-    if (_children.isEmpty || _selectedChild == null) {
+  Future<ChildProfile?> _childForActivity() async {
+    if (_loadingChildren || _childrenError) {
+      AppSnackbar.warning(
+        context,
+        _childrenError
+            ? 'No se pudieron cargar los perfiles. Abre Perfiles para reintentar.'
+            : 'Espera mientras se cargan los perfiles.',
+      );
+      return null;
+    }
+    if (_children.isEmpty) {
       showAppDialog(
         context: context,
         dismissible: false, // No permitir cerrar tocando fuera.
         builder: (dialogContext) => AppDialog(
           icon: Icons.warning_amber_rounded,
           iconColor: AppColors.warning,
-          title: 'Perfil de Niño Requerido',
-          message: _children.isEmpty
-              ? 'No tienes ningún perfil de niño creado.\n\nDebes crear al '
-                    'menos un perfil de niño antes de iniciar cualquier '
-                    'actividad. Los resultados se guardarán en el perfil del '
-                    'niño seleccionado.'
-              : 'No hay ningún niño seleccionado.\n\nDebes seleccionar un '
-                    'perfil de niño antes de iniciar las actividades.',
+          title: 'Crea un perfil para comenzar',
+          message: 'Así podrás guardar y consultar los resultados del niño.',
           actions: [
             AppButton.outline(
               label: 'Cancelar',
@@ -230,72 +246,87 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       );
-      return; // Importante: detener ejecución aquí.
+      return null;
     }
-
-    onProceed();
+    if (_selectedChild == null) await _selectChild();
+    return mounted ? _selectedChild : null;
   }
 
-  void _startScreening() {
-    _checkChildProfileBeforeActivity(() {
-      if (!_isConnected) {
-        AppSnackbar.error(
+  Future<void> _startScreening() async {
+    if (_openingScreening) return;
+    _openingScreening = true;
+    try {
+      final child = await _childForActivity();
+      if (child == null || !mounted) return;
+      if (!child.consent) {
+        AppSnackbar.warning(
           context,
-          'Servidor no disponible. Verifica la conexión.',
+          'Abre Perfiles y confirma la autorización del niño antes de iniciar la prueba.',
         );
         return;
       }
-      context.pushScreen(
-        ScreeningTestLoadingScreen(
-          userId: widget.userId!,
-          childId: _selectedChild!.id,
-        ),
+      if (!_isConnected) {
+        AppSnackbar.error(
+          context,
+          _isCheckingConnection
+              ? 'Estamos comprobando la conexión. Inténtalo en unos segundos.'
+              : 'Toca el indicador de conexión y elige «Comprobar de nuevo».',
+        );
+        return;
+      }
+      final confirmed = await showAppConfirmDialog(
+        context,
+        title: 'Comenzar la prueba',
+        message: 'Las respuestas se guardarán en el perfil de ${child.name}.',
+        confirmLabel: 'Comenzar',
       );
-    });
+      if (!confirmed || !mounted) return;
+      await context.pushScreen(
+        ScreeningTestLoadingScreen(userId: widget.userId!, childId: child.id),
+      );
+    } finally {
+      _openingScreening = false;
+    }
   }
 
-  void _openGames() {
-    _checkChildProfileBeforeActivity(() {
-      context.pushScreen(
-        GamesMenuScreen(userId: widget.userId!, childId: _selectedChild!.id),
-      );
-    });
+  Future<void> _openGames() async {
+    final child = await _childForActivity();
+    if (child == null || !mounted) return;
+    context.pushScreen(
+      GamesMenuScreen(userId: widget.userId!, childId: child.id),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      body: Padding(
+      body: SingleChildScrollView(
         padding: AppSpacing.screen,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            FadeSlideIn(
-              child: HomeHeader(
-                selectedChild: _selectedChild,
-                hasChildren: _children.isNotEmpty,
-                onSelectChild: _selectChild,
-                onOpenProfiles: _openProfiles,
-                onLogout: _loggingOut ? null : _logout,
-              ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FadeSlideIn(
+                  child: HomeHeader(
+                    selectedChild: _selectedChild,
+                    hasChildren: _children.isNotEmpty,
+                    onSelectChild: _selectChild,
+                    onOpenProfiles: _openProfiles,
+                    onLogout: _loggingOut ? null : _logout,
+                    connectionStatus: ConnectionStatusButton(
+                      isChecking: _isCheckingConnection,
+                      isConnected: _isConnected,
+                      onRetry: _checkConnection,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                _MainMenu(onScreening: _startScreening, onGames: _openGames),
+              ],
             ),
-            const SizedBox(height: AppSpacing.lg),
-            FadeSlideIn.staggered(
-              index: 1,
-              child: ConnectionBanner(
-                isChecking: _isCheckingConnection,
-                isConnected: _isConnected,
-                onRetry: _checkConnection,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            Expanded(
-              child: _MainMenu(
-                onScreening: _startScreening,
-                onGames: _openGames,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -315,24 +346,27 @@ class _MainMenu extends StatelessWidget {
     final theme = Theme.of(context);
 
     final screeningCard = MainMenuCard(
-      title: 'Test de Cribado',
-      subtitle: '32 mini-tareas • ~15 minutos',
-      description: 'Detección temprana de dislexia con ayuda de la IA',
+      title: 'Prueba de cribado',
+      subtitle: '32 tareas · unos 15 minutos',
+      description:
+          'Identifica señales que pueden requerir una consulta profesional.',
       icon: Icons.assignment_turned_in_rounded,
       gradient: AppColors.screeningGradient,
       shadowColor: AppColors.screening,
-      actionLabel: 'Comenzar test',
+      actionLabel: 'Comenzar prueba',
+      helpTopic: TeacherHelp.screening,
       onTap: onScreening,
     );
 
     final gamesCard = MainMenuCard(
-      title: 'Juegos Educativos',
+      title: 'Juegos de práctica',
       subtitle: '5 actividades interactivas',
       description: 'Practica letras, sonidos y palabras jugando',
       icon: Icons.sports_esports_rounded,
       gradient: AppColors.gamesGradient,
       shadowColor: AppColors.info,
-      actionLabel: 'A jugar',
+      actionLabel: 'Elegir juego',
+      helpTopic: TeacherHelp.practice,
       onTap: onGames,
     );
 
@@ -345,45 +379,21 @@ class _MainMenu extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: AppSpacing.xl),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final sideBySide = constraints.maxWidth >= 640;
-              if (sideBySide) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: FadeSlideIn.staggered(
-                        index: 2,
-                        child: screeningCard,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.xl),
-                    Expanded(
-                      child: FadeSlideIn.staggered(index: 3, child: gamesCard),
-                    ),
-                  ],
-                );
-              }
-              // Fallback vertical (p. ej. ventana estrecha): altura fija
-              // por tarjeta para conservar la composición del contenido.
-              const cardHeight = 220.0;
-              return ListView(
-                children: [
-                  FadeSlideIn.staggered(
-                    index: 2,
-                    child: SizedBox(height: cardHeight, child: screeningCard),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  FadeSlideIn.staggered(
-                    index: 3,
-                    child: SizedBox(height: cardHeight, child: gamesCard),
-                  ),
-                ],
-              );
-            },
-          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final cardWidth = width >= 600
+                ? (width - AppSpacing.xl) / 2
+                : width;
+            return Wrap(
+              spacing: AppSpacing.xl,
+              runSpacing: AppSpacing.xl,
+              children: [
+                SizedBox(width: cardWidth, child: screeningCard),
+                SizedBox(width: cardWidth, child: gamesCard),
+              ],
+            );
+          },
         ),
       ],
     );

@@ -30,19 +30,18 @@ class ListenAgainButton extends StatelessWidget {
         child: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.volume_up_rounded,
-              color: Colors.white,
-              size: _iconSize,
-            ),
+            Icon(Icons.volume_up_rounded, color: Colors.white, size: _iconSize),
             SizedBox(width: AppSpacing.md),
-            Text(
-              'Escuchar de nuevo',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: _fontSize,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.5,
+            Flexible(
+              child: Text(
+                'Escuchar de nuevo',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: _fontSize,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.5,
+                ),
               ),
             ),
           ],

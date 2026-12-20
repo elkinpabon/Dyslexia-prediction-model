@@ -41,6 +41,7 @@ class ScreeningTestScreen extends StatefulWidget {
 class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
   final _progressService = ScreeningProgressService();
   ScreeningTestController? _controller;
+  bool _showingExitDialog = false;
 
   @override
   void initState() {
@@ -51,7 +52,10 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
   }
 
   Future<void> _initTest() async {
-    var resume = await _progressService.loadFor(childId: widget.childId);
+    var resume = await _progressService.loadFor(
+      userId: widget.userId,
+      childId: widget.childId,
+    );
 
     if (resume != null && mounted) {
       final continueTest = await ScreeningModals.confirmResume(
@@ -59,8 +63,12 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
         completedTasks: resume.rounds.length,
         totalTasks: ScreeningTestController.totalTasks,
       );
+      if (!mounted) return;
       if (!continueTest) {
-        await _progressService.clear();
+        await _progressService.clearFor(
+          userId: widget.userId,
+          childId: widget.childId,
+        );
         resume = null;
       }
     }
@@ -101,8 +109,6 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
 
   void _goToResults(ActivityRoundResult result) {
     if (!mounted) return;
-    // Test terminado: el progreso reanudable ya no aplica.
-    _progressService.clear();
     context.replaceScreen(
       RoundResultsScreen(
         result: result,
@@ -115,9 +121,15 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
   }
 
   Future<void> _confirmExit() async {
-    final shouldExit = await ScreeningModals.confirmExit(context);
-    if (shouldExit && mounted) {
-      Navigator.of(context).pop();
+    if (_showingExitDialog) return;
+    _showingExitDialog = true;
+    try {
+      final shouldExit = await ScreeningModals.confirmExit(context);
+      if (shouldExit && mounted) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      _showingExitDialog = false;
     }
   }
 

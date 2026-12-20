@@ -230,7 +230,6 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
   @override
   Widget build(BuildContext context) {
     final sentence = _sentence;
-    final theme = Theme.of(context);
 
     return ActivityShell(
       title: 'Errores Ortográficos',
@@ -243,31 +242,11 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Stack(
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.spellcheck_rounded,
-                          color: _accent,
-                          size: 28,
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Text(
-                          'Toca las palabras que estén mal escritas',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: _accent,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    // Frase de la ronda con transición entre rondas.
-                    Expanded(
-                      child: AnimatedSwitcher(
+                SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AnimatedSwitcher(
                         duration: AppMotion.slow,
                         switchInCurve: AppMotion.standard,
                         switchOutCurve: AppMotion.standard,
@@ -280,10 +259,10 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
                           onWordTap: _onWordTap,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _buildBottomBar(),
-                  ],
+                      const SizedBox(height: AppSpacing.lg),
+                      _buildBottomBar(),
+                    ],
+                  ),
                 ),
                 AnswerFeedbackOverlay(
                   show: _hasSubmitted && _evaluation != null,
@@ -306,9 +285,11 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
               key: const ValueKey('result'),
               child: RoundResultCard(evaluation: evaluation),
             )
-          : Row(
+          : Wrap(
               key: const ValueKey('actions'),
-              mainAxisAlignment: MainAxisAlignment.center,
+              alignment: WrapAlignment.center,
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
               children: [
                 AppButton(
                   label: 'Enviar respuesta',
@@ -317,7 +298,6 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
                   size: AppButtonSize.large,
                   onPressed: _tappedIndices.isEmpty ? null : _onSubmit,
                 ),
-                const SizedBox(width: AppSpacing.xl),
                 AppButton.outline(
                   label: 'Saltar',
                   icon: Icons.skip_next_rounded,

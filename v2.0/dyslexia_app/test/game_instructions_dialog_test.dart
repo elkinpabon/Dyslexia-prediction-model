@@ -15,12 +15,16 @@ class _Audio implements AudioService {
   @override
   Future<void> prepare(String text, {double? rate}) async {}
   @override
-  Future<void> speak(
+  Future<bool> speak(
     String text, {
     double? rate,
     double? pitch,
     Object? owner,
-  }) async => spoken.add(text);
+  }) async {
+    spoken.add(text);
+    return true;
+  }
+
   @override
   Future<void> speakWithPause(
     String text, {

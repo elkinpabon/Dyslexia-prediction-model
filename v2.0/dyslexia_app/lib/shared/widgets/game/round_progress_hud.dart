@@ -22,25 +22,42 @@ class RoundProgressHud extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        HudChip(
-          icon: Icons.flag_rounded,
-          label: 'Ronda $currentRound/$totalRounds',
-          color: accent,
-        ),
-        const SizedBox(width: AppSpacing.lg),
-        Expanded(
-          child: AnimatedProgressBar(
-            value: totalRounds == 0 ? 0 : currentRound / totalRounds,
-            color: accent,
-          ),
-        ),
-        for (final chip in trailing) ...[
-          const SizedBox(width: AppSpacing.lg),
-          chip,
-        ],
-      ],
+    final round = HudChip(
+      icon: Icons.flag_rounded,
+      label: 'Ronda $currentRound/$totalRounds',
+      color: accent,
+    );
+    final progress = AnimatedProgressBar(
+      value: totalRounds == 0 ? 0 : currentRound / totalRounds,
+      color: accent,
+      height: 8,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 680) {
+          return Row(
+            spacing: AppSpacing.lg,
+            children: [
+              round,
+              Expanded(child: progress),
+              ...trailing,
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [round, ...trailing],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            progress,
+          ],
+        );
+      },
     );
   }
 }
@@ -78,9 +95,9 @@ class HudChip extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w700,
-                ),
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),

@@ -10,18 +10,20 @@ import 'package:dyslexia_app/features/screening/models/screening_phase.dart';
 /// TTS silencioso: en los tests no hay plataforma, y los futures del
 /// plugin real se completarían fuera de la zona de fakeAsync.
 class _SilentAudio implements AudioService {
+  bool playbackWorks = true;
+
   @override
   Future<void> initializeTts() async {}
   @override
   Future<void> prepare(String text, {double? rate}) async {}
 
   @override
-  Future<void> speak(
+  Future<bool> speak(
     String text, {
     double? rate,
     double? pitch,
     Object? owner,
-  }) async {}
+  }) async => playbackWorks;
 
   @override
   Future<void> speakWithPause(
@@ -57,6 +59,8 @@ void main() {
       case ScreeningPhase.visual:
         controller.handleVisualTap(state['target'] as String);
       case ScreeningPhase.auditory:
+        controller.playAuditorySound();
+        async.flushMicrotasks();
         controller.handleAuditoryTap(state['target'] as String);
       case ScreeningPhase.memory:
         // Esperar a que termine la presentación de la secuencia.
@@ -76,6 +80,8 @@ void main() {
           async.elapse(const Duration(milliseconds: 50));
         }
       case ScreeningPhase.dictation:
+        controller.playDictationWord();
+        async.flushMicrotasks();
         controller.handleDictationTap(state['word'] as String);
       case ScreeningPhase.speed:
         // Correcto = decir "está bien" solo cuando NO hay error.
@@ -90,6 +96,50 @@ void main() {
   }
 
   group('Flujo completo del test de cribado', () {
+    test('una carga de audio fallida no registra una respuesta', () {
+      fakeAsync((async) {
+        final audio = _SilentAudio()..playbackWorks = false;
+        final taskIndex = ScreeningPhases.of(ScreeningPhase.auditory).firstTask;
+        final controller = ScreeningTestController(
+          userId: 'tutor-1',
+          childId: 'nino-1',
+          audioService: audio,
+          resumeFrom: ScreeningProgress(
+            userId: 'tutor-1',
+            childId: 'nino-1',
+            nextTask: taskIndex,
+            rounds: List.generate(
+              taskIndex,
+              (index) => RoundData.calculate(
+                roundNumber: index + 1,
+                clicks: 1,
+                hits: 1,
+                misses: 0,
+              ),
+            ),
+            elapsedSeconds: 60,
+            savedAt: DateTime.now(),
+          ),
+        )..onShowPhaseIntro = (_, __, ___) async {};
+        controller.start();
+        async.flushMicrotasks();
+        final letter = controller.taskState['target'] as String;
+        controller.playAuditorySound();
+        async.flushMicrotasks();
+        controller.handleAuditoryTap(letter);
+        async.elapse(const Duration(milliseconds: 400));
+        expect(controller.currentTask, taskIndex);
+
+        audio.playbackWorks = true;
+        controller.playAuditorySound();
+        async.flushMicrotasks();
+        controller.handleAuditoryTap(letter);
+        async.elapse(const Duration(milliseconds: 400));
+        expect(controller.currentTask, taskIndex + 1);
+        controller.dispose();
+      });
+    });
+
     test('recorre las 32 tareas y produce el contrato del modelo', () {
       fakeAsync((async) {
         final controller = ScreeningTestController(

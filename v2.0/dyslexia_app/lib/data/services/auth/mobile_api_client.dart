@@ -125,9 +125,17 @@ class MobileApiClient {
         response.statusCode >= 300 ||
         value?['success'] != true) {
       throw ApiException(
-        value?['message'] as String? ?? 'No se pudo completar la solicitud.',
+        response.statusCode >= 500
+            ? 'El servicio no está disponible en este momento. Inténtalo de nuevo.'
+            : switch (value?['message']) {
+                final String message => message,
+                _ => 'No se pudo completar la solicitud.',
+              },
         statusCode: response.statusCode,
-        errorCode: value?['error_code'] as String?,
+        errorCode: switch (value?['error_code']) {
+          final String code => code,
+          _ => null,
+        },
       );
     }
     return value?['data'];
@@ -194,21 +202,38 @@ class MobileApiClient {
     if (_session == null) {
       throw const ApiException('Inicia sesión de nuevo.', statusCode: 401);
     }
-    if (_session!.userId != owner) throw const ApiException('La cuenta activa cambió. Repite la operación.', statusCode: 401);
+    if (_session!.userId != owner) {
+      throw const ApiException(
+        'La cuenta activa cambió. Repite la operación.',
+        statusCode: 401,
+      );
+    }
     final sentToken = _session!.accessToken;
     var response = await _send(method, path, data, sentToken);
     if (response.statusCode == 401) {
-      if (_session == null || _session!.userId != owner) throw const ApiException('La sesión cambió. Inicia sesión de nuevo.', statusCode: 401);
+      if (_session == null || _session!.userId != owner) {
+        throw const ApiException(
+          'La sesión cambió. Inicia sesión de nuevo.',
+          statusCode: 401,
+        );
+      }
       // Otra solicitud puede haber renovado ya el token que usamos. No volver
       // a rotarlo: invalidaría la respuesta que esa solicitud está usando.
       if (_session!.accessToken == sentToken) await _refresh();
       if (_session == null) {
         throw const ApiException('Inicia sesión de nuevo.', statusCode: 401);
       }
-      if (_session!.userId != owner) throw const ApiException('La cuenta activa cambió. Repite la operación.', statusCode: 401);
+      if (_session!.userId != owner) {
+        throw const ApiException(
+          'La cuenta activa cambió. Repite la operación.',
+          statusCode: 401,
+        );
+      }
       final retryToken = _session!.accessToken;
       response = await _send(method, path, data, retryToken);
-      if (response.statusCode == 401 && _session?.accessToken == retryToken) await clearSession(expired: true);
+      if (response.statusCode == 401 && _session?.accessToken == retryToken) {
+        await clearSession(expired: true);
+      }
     }
     return response;
   }

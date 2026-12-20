@@ -41,7 +41,7 @@ class ApiService {
             Uri.parse('${AppConstants.apiBaseUrl}/health'),
             headers: _headers,
           )
-          .timeout(const Duration(seconds: 3));
+          .timeout(AppConstants.apiTimeout);
 
       _isConnected = response.statusCode == 200;
       _logger.i('Backend health check: $_isConnected');
@@ -137,6 +137,8 @@ class ApiService {
         '/activities/rounds/evaluate',
         data: requestData,
       );
+    } on ApiException {
+      rethrow;
     } catch (e) {
       _logger.e('Error de red evaluando actividades: $e');
       throw const ApiException(
@@ -145,31 +147,13 @@ class ApiService {
       );
     }
 
-    final Map<String, dynamic>? body = _tryDecode(response.body);
-
-    if (response.statusCode == 200 && body?['data'] != null) {
-      _logger.i('Evaluación completada: ${body!['data']['risk_level']}');
-      return body['data'] as Map<String, dynamic>;
+    final data = MobileApiClient.decode(response);
+    if (data is Map<String, dynamic>) {
+      return data;
     }
-
-    final serverMessage = body?['message'] as String?;
-    _logger.e(
-      'Error del servidor (${response.statusCode}): '
-      '${serverMessage ?? response.body}',
+    throw const ApiException(
+      'No se pudo leer el resultado de la evaluación. Inténtalo de nuevo.',
     );
-    throw ApiException(
-      serverMessage ?? 'Error del servidor al evaluar (${response.statusCode})',
-      statusCode: response.statusCode,
-    );
-  }
-
-  Map<String, dynamic>? _tryDecode(String source) {
-    try {
-      final decoded = jsonDecode(source);
-      return decoded is Map<String, dynamic> ? decoded : null;
-    } catch (_) {
-      return null;
-    }
   }
 
   /// Sincronizar nuevo usuario (tutor) con el backend.

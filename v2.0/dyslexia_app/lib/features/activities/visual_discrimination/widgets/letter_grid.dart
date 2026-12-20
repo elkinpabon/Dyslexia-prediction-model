@@ -46,20 +46,24 @@ class LetterGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final fontSize = _fontSizeFor(spec.gridSize);
 
-    // Área cuadrada centrada: en landscape la altura manda y el grid
-    // completo queda visible sin scroll.
-    return Center(
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: _buildGrid(fontSize),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = spec.gridSize;
+        final minWidth = columns * 48 + (columns - 1) * AppSpacing.sm;
+        final width = constraints.maxHeight.clamp(
+          minWidth.clamp(0, constraints.maxWidth),
+          constraints.maxWidth,
+        );
+        return Center(
+          child: SizedBox(width: width.toDouble(), child: _buildGrid(fontSize)),
+        );
+      },
     );
   }
 
   Widget _buildGrid(double fontSize) {
     return GridView.builder(
-      // El grid completo cabe en pantalla: sin scroll para no confundir.
-      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: spec.gridSize,
         mainAxisSpacing: AppSpacing.sm,

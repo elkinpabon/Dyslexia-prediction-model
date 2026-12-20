@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'core/router/app_router.dart';
@@ -42,6 +43,8 @@ class DyslexiaApp extends StatelessWidget {
         scaffoldMessengerKey: _messengerKey,
         navigatorKey: _navigatorKey,
         title: 'DyslexiaApp',
+        supportedLocales: const [Locale('es')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,

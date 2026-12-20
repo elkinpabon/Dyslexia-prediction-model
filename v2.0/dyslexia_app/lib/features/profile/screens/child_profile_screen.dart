@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/child_profile.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../data/services/db/database_service.dart';
+import '../../../data/services/db/screening_progress_service.dart';
 import '../../../data/services/db/storage_service.dart';
 import '../../../data/services/auth/account_repository.dart';
 import '../../../data/services/api_exception.dart';
@@ -35,6 +36,8 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
   List<ChildProfile> _children = [];
   ChildProfile? _selectedChild;
   bool _isLoading = true;
+  bool _loadError = false;
+  bool _deleting = false;
 
   @override
   void initState() {
@@ -42,9 +45,12 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     _loadData();
   }
 
-  Future<void> _loadData() async {
+  Future<void> _loadData({bool synchronize = true}) async {
     try {
-      setState(() => _isLoading = true);
+      setState(() {
+        _isLoading = true;
+        _loadError = false;
+      });
 
       // Obtener perfil del padre actualmente logueado.
       final parentProfile = _storageService.getUserProfile();
@@ -55,10 +61,12 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
       }
 
       setState(() => _parentProfile = parentProfile);
-      try {
-        await AccountRepository().synchronize();
-      } on ApiException catch (error) {
-        if (mounted) AppSnackbar.warning(context, error.message);
+      if (synchronize) {
+        try {
+          await AccountRepository().synchronize();
+        } on ApiException catch (error) {
+          if (mounted) AppSnackbar.warning(context, error.message);
+        }
       }
 
       // Obtener niños del padre.
@@ -78,6 +86,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         }
       }
 
+      if (!mounted) return;
       setState(() {
         _children = children;
         _selectedChild = selected;
@@ -86,7 +95,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
       _logger.i('Niños cargados: ${children.length}');
     } catch (e) {
       _logger.e('Error cargando datos: $e');
-      if (mounted) AppSnackbar.error(context, 'Error al cargar los datos');
+      if (mounted) setState(() => _loadError = true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -94,18 +103,24 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
 
   Future<void> _selectChild(ChildProfile child) async {
     setState(() => _selectedChild = child);
-    await _storageService.setSelectedChildId(child.id);
+    try {
+      await _storageService.setSelectedChildId(child.id);
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.error(context, 'No se pudo guardar la selección.');
+      }
+    }
   }
 
-  Future<void> _createNewChild(ChildFormData data) async {
-    try {
-      if (_parentProfile == null) {
-        AppSnackbar.error(context, 'No hay perfil de padre cargado');
-        return;
-      }
-
-      final newChild = await AccountRepository().createChild(
-        tutorId: _parentProfile!.id,
+  Future<void> _saveChild(ChildFormData data, ChildProfile? child) async {
+    final account = _parentProfile;
+    if (account == null) {
+      throw const ApiException('Inicia sesión para poder guardar perfiles.');
+    }
+    final repository = AccountRepository();
+    if (child == null) {
+      final created = await repository.createChild(
+        tutorId: account.id,
         name: data.name,
         age: data.age,
         gender: data.gender,
@@ -116,40 +131,14 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         notes: data.notes,
       );
 
-      if (!mounted) return;
-      if (newChild != null) {
-        setState(() {
-          _children.add(newChild);
-          _selectedChild = newChild;
-        });
-        await _storageService.setSelectedChildId(newChild.id);
-        if (mounted) AppSnackbar.success(context, 'Niño creado exitosamente');
-      } else {
-        AppSnackbar.error(context, 'Error al crear el niño');
-      }
-    } catch (e) {
-      _logger.e('Error creando niño: $e');
-      if (mounted) {
-        AppSnackbar.error(
-          context,
-          e is ApiException ? e.message : 'Error al crear el niño',
+      if (created == null) {
+        throw const ApiException(
+          'No se pudo cargar el perfil creado. Reintenta.',
         );
       }
-    }
-  }
-
-  Future<void> _showCreateChildSheet() async {
-    final data = await ChildFormSheet.show(context);
-    if (data == null) return;
-    await _createNewChild(data);
-  }
-
-  Future<void> _editChild(ChildProfile child) async {
-    final data = await ChildFormSheet.show(context, child: child);
-    if (data == null || !mounted) return;
-
-    try {
-      final success = await AccountRepository().updateChild(
+      if (mounted) await _selectChild(created);
+    } else {
+      final success = await repository.updateChild(
         childId: child.id,
         name: data.name,
         age: data.age,
@@ -161,25 +150,30 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         notes: data.notes,
       );
 
-      if (!mounted) return;
-      if (success) {
-        await _loadData();
-        if (mounted) AppSnackbar.success(context, 'Perfil actualizado');
-      } else {
-        AppSnackbar.error(context, 'Error al actualizar');
-      }
-    } catch (e) {
-      _logger.e('Error actualizando niño: $e');
-      if (mounted) {
-        AppSnackbar.error(
-          context,
-          e is ApiException ? e.message : 'Error al actualizar',
-        );
+      if (!success) {
+        throw const ApiException('No se pudo actualizar el perfil.');
       }
     }
   }
 
+  Future<void> _showChildForm([ChildProfile? child]) async {
+    final saved = await ChildFormSheet.show(
+      context,
+      child: child,
+      onSave: (data) => _saveChild(data, child),
+    );
+    if (saved == null || !mounted) return;
+    await _loadData(synchronize: false);
+    if (mounted) {
+      AppSnackbar.success(
+        context,
+        child == null ? 'Perfil creado' : 'Perfil actualizado',
+      );
+    }
+  }
+
   Future<void> _deleteChild(ChildProfile child) async {
+    if (_deleting) return;
     final confirmed = await showAppConfirmDialog(
       context,
       title: 'Eliminar perfil',
@@ -190,25 +184,34 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
       icon: Icons.delete_forever_rounded,
       destructive: true,
     );
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !mounted || _deleting) return;
 
-    bool success;
+    _deleting = true;
     try {
-      success = await AccountRepository().deleteChild(child.id);
-    } on ApiException catch (error) {
-      if (mounted) AppSnackbar.error(context, error.message);
-      return;
-    }
-    if (!mounted) return;
-
-    if (success) {
+      final success = await AccountRepository().deleteChild(child.id);
+      if (!mounted) return;
+      if (!success) throw const ApiException('No se pudo eliminar el perfil.');
+      await ScreeningProgressService().clearFor(
+        userId: child.tutorId,
+        childId: child.id,
+      );
+      if (!mounted) return;
       if (_selectedChild?.id == child.id) {
         await _storageService.clearSelectedChild();
       }
-      await _loadData();
+      if (mounted) await _loadData(synchronize: false);
       if (mounted) AppSnackbar.success(context, 'Perfil eliminado');
-    } else {
-      AppSnackbar.error(context, 'Error al eliminar');
+    } catch (error) {
+      if (mounted) {
+        AppSnackbar.error(
+          context,
+          error is ApiException
+              ? error.message
+              : 'No se pudo eliminar el perfil.',
+        );
+      }
+    } finally {
+      _deleting = false;
     }
   }
 
@@ -231,7 +234,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                 : AppButton(
                     label: 'Nuevo perfil',
                     icon: Icons.add_rounded,
-                    onPressed: _showCreateChildSheet,
+                    onPressed: _showChildForm,
                   ),
           ),
           Expanded(child: _buildContent()),
@@ -244,13 +247,20 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     if (_isLoading) {
       return const SkeletonList(itemCount: 3);
     }
+    if (_loadError) {
+      return ErrorState(
+        title: 'No se pudieron cargar los perfiles',
+        message: 'Inténtalo de nuevo.',
+        onRetry: _loadData,
+      );
+    }
     if (_children.isEmpty) {
       return EmptyState(
         icon: Icons.child_care_rounded,
         title: 'No hay perfiles de niños',
-        message: 'Crea el primer perfil de tu niño para empezar',
+        message: 'Crea un perfil para el niño que va a usar la aplicación.',
         actionLabel: 'Crear perfil',
-        onAction: _showCreateChildSheet,
+        onAction: _showChildForm,
       );
     }
     return _ChildrenList(
@@ -259,7 +269,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
       selectedChildId: _selectedChild?.id,
       onSelect: _selectChild,
       onViewResults: _showChildResults,
-      onEdit: _editChild,
+      onEdit: _showChildForm,
       onDelete: _deleteChild,
     );
   }

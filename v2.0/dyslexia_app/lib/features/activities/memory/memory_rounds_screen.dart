@@ -339,10 +339,13 @@ class _MemoryRoundsActivityScreenState
       case _MemoryPhase.showing:
         return Center(
           key: const ValueKey('showing'),
-          child: SequenceRevealCard(
-            element: _targetSequence[_showingIndex],
-            position: _showingIndex + 1,
-            total: _targetSequence.length,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SequenceRevealCard(
+              element: _targetSequence[_showingIndex],
+              position: _showingIndex + 1,
+              total: _targetSequence.length,
+            ),
           ),
         );
       case _MemoryPhase.input:

@@ -6,6 +6,7 @@ import '../../../data/models/activity_result.dart';
 import '../../../data/models/round_data.dart';
 import '../../../data/services/api_service.dart';
 import '../../../data/services/db/database_service.dart';
+import '../../../data/services/db/screening_progress_service.dart';
 import '../../../data/services/report/screening_report_service.dart';
 import '../../../data/services/screening_evaluation_service.dart';
 import '../../../shared/widgets/widgets.dart';
@@ -50,6 +51,7 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
   static const double _leftPanelWidth = 340;
 
   bool _isEvaluating = false;
+  bool _practiceSaveFailed = false;
   ActivityResult? _mlResult;
 
   /// Mensaje de error de la evaluación (estado error con reintento).
@@ -58,11 +60,9 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
   /// Id del cribado guardado offline; se elimina al evaluar con éxito.
   String? _pendingId;
 
-  /// Aclaración para el tutor: aunque la evaluación falle, el cribado
-  /// quedó guardado y se recuperará solo.
   String get _savedOfflineNote => _pendingId != null
-      ? '\n\nTranquilo: el test quedó guardado en el dispositivo y se '
-          'evaluará automáticamente cuando vuelva la conexión.'
+      ? '\n\nLas respuestas quedaron guardadas en este dispositivo. '
+            'Puedes reintentar aquí o volver al inicio y comprobar la conexión.'
       : '';
 
   @override
@@ -71,7 +71,7 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
     // Solo el cribado completo se evalúa con el modelo; la práctica se
     // guarda localmente sin predicción para el historial del niño.
     if (widget.isScreening) {
-      _persistAndEvaluate();
+      _evaluateWithML();
     } else {
       _persistPracticeResult();
     }
@@ -94,14 +94,16 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
         'totalHits': widget.result.totalHits,
         'totalMisses': widget.result.totalMisses,
         'rounds': widget.result.rounds
-            .map((round) => {
-                  'roundNumber': round.roundNumber,
-                  'clicks': round.clicks,
-                  'hits': round.hits,
-                  'misses': round.misses,
-                  'accuracy': round.accuracy,
-                  'avgReactionMs': round.avgReactionMs,
-                })
+            .map(
+              (round) => {
+                'roundNumber': round.roundNumber,
+                'clicks': round.clicks,
+                'hits': round.hits,
+                'misses': round.misses,
+                'accuracy': round.accuracy,
+                'avgReactionMs': round.avgReactionMs,
+              },
+            )
             .toList(),
       },
       duration: widget.result.totalDuration,
@@ -112,34 +114,38 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
       childId: widget.childId,
       result: practiceResult,
     );
-    if (!saved) {
-      debugPrint('No se pudo guardar el resultado de práctica');
-    }
-  }
-
-  /// Guarda las rondas crudas ANTES de evaluar: si el backend no responde
-  /// o el tutor sale de la pantalla, el cribado no se pierde y se recupera
-  /// automáticamente cuando vuelve la conexión.
-  Future<void> _persistAndEvaluate() async {
-    _pendingId = await DatabaseService().savePendingScreening(
-      userId: widget.userId,
-      childId: widget.childId,
-      result: widget.result,
-    );
-    await _evaluateWithML();
+    if (mounted) setState(() => _practiceSaveFailed = !saved);
   }
 
   /// Envía las rondas al backend, construye el [ActivityResult] con la
   /// predicción del modelo y lo guarda en la base de datos local.
   Future<void> _evaluateWithML() async {
+    if (_isEvaluating) return;
+    final apiService = context.read<ApiService>();
     setState(() {
       _isEvaluating = true;
       _evaluationError = null;
     });
 
     try {
+      if (_pendingId == null) {
+        _pendingId = await DatabaseService().savePendingScreening(
+          userId: widget.userId,
+          childId: widget.childId,
+          result: widget.result,
+        );
+        if (_pendingId == null) {
+          throw const ApiException(
+            'No se pudo guardar la prueba en el dispositivo. Libera espacio si es necesario y vuelve a intentarlo.',
+          );
+        }
+        await ScreeningProgressService().clearFor(
+          userId: widget.userId,
+          childId: widget.childId,
+        );
+      }
       final evaluationService = ScreeningEvaluationService(
-        apiService: context.read<ApiService>(),
+        apiService: apiService,
       );
 
       // Evalúa con la demografía real del perfil, guarda el resultado en
@@ -168,7 +174,7 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
       if (mounted) {
         setState(
           () => _evaluationError =
-              'Ocurrió un error al evaluar los resultados: $e'
+              'No se pudieron preparar los resultados. Inténtalo de nuevo.'
               '$_savedOfflineNote',
         );
       }
@@ -215,13 +221,30 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
     return AppScaffold(
       body: LoadingOverlay(
         isLoading: _isEvaluating,
-        message: 'Evaluando con IA...',
+        message: 'Preparando el resultado...',
         child: Column(
           children: [
             ScreenHeader(
               title: 'Resultados finales',
               subtitle: '${widget.result.rounds.length} tareas completadas',
             ),
+            if (_practiceSaveFailed)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+                child: StatusBanner(
+                  type: StatusBannerType.error,
+                  message:
+                      'El resultado de práctica no se guardó en el historial.',
+                  trailing: IconButton(
+                    tooltip: 'Reintentar guardado',
+                    onPressed: () {
+                      setState(() => _practiceSaveFailed = false);
+                      _persistPracticeResult();
+                    },
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+                ),
+              ),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -397,10 +420,7 @@ class _DetailsColumn extends StatelessWidget {
         ),
         if (!isScreening) ...[
           const SizedBox(height: AppSpacing.lg),
-          FadeSlideIn.staggered(
-            index: 3,
-            child: const _PracticeModeBanner(),
-          ),
+          FadeSlideIn.staggered(index: 3, child: const _PracticeModeBanner()),
         ] else if (mlResult != null) ...[
           const SizedBox(height: AppSpacing.lg),
           FadeSlideIn.staggered(

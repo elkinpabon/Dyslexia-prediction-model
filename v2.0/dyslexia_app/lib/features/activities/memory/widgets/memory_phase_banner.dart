@@ -8,11 +8,7 @@ class MemoryPhaseBanner extends StatelessWidget {
   final IconData icon;
   final String text;
 
-  const MemoryPhaseBanner({
-    super.key,
-    required this.icon,
-    required this.text,
-  });
+  const MemoryPhaseBanner({super.key, required this.icon, required this.text});
 
   static const double _iconSize = 32;
   static const double _borderAlpha = 0.35;
@@ -41,17 +37,20 @@ class MemoryPhaseBanner extends StatelessWidget {
         children: [
           Icon(icon, size: _iconSize, color: accent),
           const SizedBox(width: AppSpacing.md),
-          AnimatedSwitcher(
-            duration: AppMotion.base,
-            switchInCurve: AppMotion.standard,
-            switchOutCurve: AppMotion.standard,
-            child: Text(
-              text,
-              key: ValueKey(text),
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: accent,
-                    fontWeight: FontWeight.w800,
-                  ),
+          Flexible(
+            child: AnimatedSwitcher(
+              duration: AppMotion.base,
+              switchInCurve: AppMotion.standard,
+              switchOutCurve: AppMotion.standard,
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                key: ValueKey(text),
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: accent,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
           ),
         ],

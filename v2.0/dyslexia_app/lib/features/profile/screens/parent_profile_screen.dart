@@ -8,6 +8,7 @@ import '../../../data/services/db/storage_service.dart';
 import '../../../data/services/auth/mobile_auth_service.dart';
 import '../../../data/services/api_exception.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../auth/screens/terms_screen.dart';
 import '../widgets/profile_header.dart';
 
 /// Pantalla del perfil del padre/tutor.
@@ -29,6 +30,8 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
   UserProfile? _userProfile;
   bool _isLoading = true;
   bool _isEditing = false;
+  bool _saving = false;
+  bool _deleting = false;
 
   @override
   void initState() {
@@ -71,22 +74,20 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
   }
 
   Future<void> _updateProfile() async {
+    if (_saving) return;
+    final name = _nameController.text.trim();
+    final age = int.tryParse(_ageController.text.trim());
+    if (name.isEmpty || name.runes.length > 100) {
+      AppSnackbar.error(context, 'Ingresa un nombre de hasta 100 caracteres.');
+      return;
+    }
+    if (age == null || age < 18 || age > 120) {
+      AppSnackbar.error(context, 'Ingresa tu edad en años (18 a 120).');
+      return;
+    }
+    setState(() => _saving = true);
     try {
-      if (_nameController.text.isEmpty || _ageController.text.isEmpty) {
-        AppSnackbar.error(context, 'Por favor completa todos los campos');
-        return;
-      }
-
-      final age = int.tryParse(_ageController.text);
-      if (age == null || age <= 0) {
-        AppSnackbar.error(context, 'La edad debe ser un número válido');
-        return;
-      }
-
-      final updatedProfile = await MobileAuthService().updateProfile(
-        _nameController.text.trim(),
-        age,
-      );
+      final updatedProfile = await MobileAuthService().updateProfile(name, age);
       if (!mounted) return;
       setState(() {
         _userProfile = updatedProfile;
@@ -101,6 +102,8 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
           e is ApiException ? e.message : 'Error al actualizar el perfil',
         );
       }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -128,7 +131,17 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
   Future<void> _logout() async {
     // Cerrar sesión de verdad: eliminar el perfil guardado y la selección
     // de niño (si no, el auto-login volvería a entrar solo).
-    await MobileAuthService().logout();
+    try {
+      await MobileAuthService().logout();
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.error(
+          context,
+          'No se pudo cerrar sesión. Inténtalo de nuevo.',
+        );
+      }
+      return;
+    }
     if (!mounted) return;
     AppSnackbar.info(context, 'Sesión cerrada');
     Navigator.of(
@@ -140,7 +153,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
   /// de niños, resultados y cribados pendientes. Irreversible.
   Future<void> _confirmDeleteAccount() async {
     final profile = _userProfile;
-    if (profile == null) return;
+    if (profile == null || _deleting) return;
 
     final confirmed = await showAppConfirmDialog(
       context,
@@ -154,18 +167,26 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
       icon: Icons.delete_forever_rounded,
       destructive: true,
     );
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !mounted || _deleting) return;
 
+    _deleting = true;
     try {
       await MobileAuthService().deleteAccount();
-    } on ApiException catch (error) {
-      if (mounted) AppSnackbar.error(context, error.message);
+    } catch (error) {
+      if (mounted) {
+        AppSnackbar.error(
+          context,
+          error is ApiException
+              ? error.message
+              : 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
+        );
+      }
       return;
+    } finally {
+      _deleting = false;
     }
     if (!mounted) return;
 
-    await _storageService.clearSession();
-    if (!mounted) return;
     AppSnackbar.info(context, 'Cuenta y datos eliminados');
     Navigator.of(
       context,
@@ -220,12 +241,13 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
         AppButton.ghost(
           label: 'Cancelar',
           icon: Icons.close_rounded,
-          onPressed: _cancelEditing,
+          onPressed: _saving ? null : _cancelEditing,
         ),
         const SizedBox(width: AppSpacing.md),
         AppButton(
           label: 'Guardar',
           icon: Icons.check_rounded,
+          isLoading: _saving,
           onPressed: _updateProfile,
         ),
       ],
@@ -278,7 +300,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                       controller: _nameController,
                       label: 'Nombre completo',
                       prefixIcon: Icons.person_rounded,
-                      enabled: _isEditing,
+                      enabled: _isEditing && !_saving,
                       textCapitalization: TextCapitalization.words,
                     ),
                     const SizedBox(height: AppSpacing.lg),
@@ -286,7 +308,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                       controller: _ageController,
                       label: 'Edad',
                       prefixIcon: Icons.calendar_today_rounded,
-                      enabled: _isEditing,
+                      enabled: _isEditing && !_saving,
                       keyboardType: TextInputType.number,
                     ),
                     const SizedBox(height: AppSpacing.lg),
@@ -340,6 +362,13 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                       expanded: true,
                       onPressed: () =>
                           Navigator.of(context).pushNamed(AppRoutes.about),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppButton.outline(
+                      label: 'Términos y condiciones',
+                      icon: Icons.description_outlined,
+                      expanded: true,
+                      onPressed: () => context.pushScreen(const TermsScreen()),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppButton(
