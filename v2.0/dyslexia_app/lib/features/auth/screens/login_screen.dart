@@ -7,6 +7,7 @@ import '../../../data/services/auth/mobile_auth_service.dart';
 import '../../../data/services/db/local_auth_exception.dart';
 import '../../../data/services/api_exception.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../updates/widgets/apk_update_notice.dart';
 import '../widgets/auth_card.dart';
 import '../widgets/auth_form_message.dart';
 import '../widgets/auth_header.dart';
@@ -91,6 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const ApkUpdateNotice(),
               AuthCard(
                 title: 'Inicia Sesión',
                 subtitle: 'Accede con tu cuenta',

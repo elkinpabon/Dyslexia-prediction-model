@@ -15,6 +15,7 @@ import '../../../shared/widgets/widgets.dart';
 import '../../../shared/widgets/feedback/teacher_help_button.dart';
 import '../../games/screens/games_menu_screen.dart';
 import '../../screening/screens/screening_loading_screen.dart';
+import '../../updates/widgets/apk_update_notice.dart';
 import '../widgets/child_selector_dialog.dart';
 import '../widgets/connection_status_button.dart';
 import '../widgets/home_header.dart';
@@ -333,6 +334,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
+                const ApkUpdateNotice(),
                 _MainMenu(onScreening: _startScreening, onGames: _openGames),
               ],
             ),

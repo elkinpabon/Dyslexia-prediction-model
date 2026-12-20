@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/services/api_service.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../updates/widgets/apk_update_notice.dart';
 
 /// Acerca de: versión de la app y del modelo, disclaimer clínico completo,
 /// privacidad y citación del dataset. Transparencia exigible en un sistema
@@ -67,6 +68,7 @@ class _AboutScreenState extends State<AboutScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const ApkUpdateNotice(showCheckButton: true),
                 FadeSlideIn(
                   child: AppCard(
                     child: Column(
@@ -85,8 +87,10 @@ class _AboutScreenState extends State<AboutScreen> {
                           ),
                         ),
                         const SizedBox(height: AppSpacing.md),
-                        Text('DyslexiaApp',
-                            style: theme.textTheme.headlineSmall),
+                        Text(
+                          'DyslexiaApp',
+                          style: theme.textTheme.headlineSmall,
+                        ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           'Cribado orientativo de dislexia infantil',
