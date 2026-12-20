@@ -93,7 +93,11 @@ La relación entre autorización y sesión admite ausencia **solo para registros
 
 El [SQL del modelo físico](../web/backend/migraciones/001_modelo_escolar.sql) instala las 20 tablas, 162 columnas y 29 claves foráneas en un esquema vacío. Se verificó en `dyslexiapp_pruebas_mer` sobre TiDB Cloud v8.5.3: se aceptó una matrícula del mismo espacio y se rechazó una matrícula entre dos espacios distintos. La prueba usó registros ficticios y revirtió las inserciones.
 
-El backend de producción aún consulta el esquema vigente de 18 tablas. Antes del corte deben integrarse las 20 tablas en los flujos existentes y cubrir las operaciones que el diagrama no describe: asignaciones en curso, códigos temporales y sesiones de alumnos, y publicación de APK. También deben publicarse los textos aprobados de términos y privacidad y definirse cómo se registra una autorización verificable para una actividad nueva.
+El [complemento para los flujos existentes](../web/backend/migraciones/002_flujos_existentes.sql) añade siete tablas en español al modelo base. `asignaciones_actividad` y `rondas_asignacion` conservan el progreso antes de entregar una actividad; `codigos_acceso_alumno`, `sesiones_acceso_alumno` y `limites_codigo_alumno` conservan el acceso temporal y su limitación de intentos; `publicaciones_apk` y `canales_apk` relacionan cada canal con una versión existente. Una asignación solo puede enlazarse con una sesión de su mismo espacio, alumno y versión de actividad.
+
+Las dos migraciones están instaladas en el esquema de pruebas. La [suite de integración con TiDB](../web/backend/tests/test_modelo_escolar_tidb.py) valida las 27 tablas, el enlace de una entrega y sus rondas con el acceso temporal, el rechazo de solicitudes duplicadas y de sesiones de otro alumno, y el vínculo entre canal y versión de APK. Se ejecuta con `DB_ESQUEMA_PRUEBAS_MER` apuntando al esquema aislado y revierte sus datos ficticios.
+
+El backend de producción aún consulta el esquema vigente de 18 tablas. Antes del corte deben adaptarse sus lecturas y escrituras, migrar y cotejar los datos existentes, y probar los flujos completos desde Flutter y el panel. Una actividad nueva también requiere los textos vigentes de términos y privacidad y una autorización verificable. La configuración de conexión de producción no cambia al instalar los archivos SQL en un esquema separado.
 
 ### Correspondencia de tablas de origen
 
