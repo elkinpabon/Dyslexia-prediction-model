@@ -8,6 +8,7 @@ class UserProfile {
   final Map<String, int> activityCounts;
   final String? username;
   final String? email;
+  final bool isTeacher;
 
   UserProfile({
     required this.id,
@@ -18,6 +19,7 @@ class UserProfile {
     Map<String, int>? activityCounts,
     this.username,
     this.email,
+    this.isTeacher = false,
   }) : activityCounts = activityCounts ?? {};
 
   Map<String, dynamic> toJson() => {
@@ -29,6 +31,7 @@ class UserProfile {
     'activityCounts': activityCounts,
     'username': username,
     'email': email,
+    'isTeacher': isTeacher,
   };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
@@ -40,6 +43,7 @@ class UserProfile {
     activityCounts: Map<String, int>.from(json['activityCounts'] ?? {}),
     username: json['username'] as String?,
     email: json['email'] as String?,
+    isTeacher: json['isTeacher'] == true,
   );
 
   factory UserProfile.fromServer(Map<String, dynamic> json) => UserProfile(
@@ -53,6 +57,7 @@ class UserProfile {
     ),
     username: json['username'] as String?,
     email: json['email'] as String?,
+    isTeacher: json['is_teacher'] == true,
   );
 
   UserProfile copyWith({
@@ -60,6 +65,7 @@ class UserProfile {
     int? age,
     int? totalActivitiesCompleted,
     Map<String, int>? activityCounts,
+    bool? isTeacher,
   }) => UserProfile(
     id: id,
     name: name ?? this.name,
@@ -70,5 +76,6 @@ class UserProfile {
     activityCounts: activityCounts ?? this.activityCounts,
     username: username,
     email: email,
+    isTeacher: isTeacher ?? this.isTeacher,
   );
 }

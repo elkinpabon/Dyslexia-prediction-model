@@ -35,6 +35,8 @@ def rounds(count):
 
 def test_classroom_and_assignment_permissions(client):
     teacher, family = register(client, 'docente', is_teacher=True), register(client, 'familia')
+    assert teacher['profile']['is_teacher'] is True
+    assert family['profile']['is_teacher'] is False
     student = child(client, teacher)
     assert client.post('/api/learning/classrooms', json={'name': 'Lectura'}, headers=auth(family)).status_code == 403
     room = client.post('/api/learning/classrooms', json={'name': 'Lectura'}, headers=auth(teacher)).json['data']
@@ -49,6 +51,9 @@ def test_classroom_and_assignment_permissions(client):
     assert roster[0]['classroom_id'] == room['id']
     assert roster[0]['assignment']['status'] == 'assigned'
     assert client.get('/api/admin/learning/dashboard', headers=auth(teacher)).status_code == 401
+    assert client.put('/api/learning/role', json={'is_teacher': True},
+                      headers=auth(family)).json['data']['is_teacher'] is True
+    assert client.get('/api/auth/me', headers=auth(family)).json['data']['is_teacher'] is True
 
 
 def test_code_is_single_use_and_transfer_revokes_previous_device(client, app):

@@ -127,6 +127,113 @@ void main() {
     expect(find.text('Actualización disponible · 1.1.2'), findsOneWidget);
   });
 
+  testWidgets(
+    'avisa antes de instalar si falta habilitar apps desconocidas',
+    (tester) async {
+      const channel = MethodChannel('dyslexia_app/apk_installer');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(channel, (request) async {
+        calls.add(request.method);
+        if (request.method == 'canInstall') return false;
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final service = ApkUpdateService(
+        client: MockClient((_) async => http.Response(manifest, 200)),
+        installedVersion: () async => 11,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: ApkUpdateNotice(service: service)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ver actualización'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Instalación desde esta app no habilitada'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Aún no has habilitado'), findsOneWidget);
+      expect(find.text('Descargar e instalar'), findsNothing);
+      expect(find.text('Instalar'), findsNothing);
+
+      await tester.tap(find.text('Abrir ajustes'));
+      await tester.pumpAndSettle();
+      expect(calls, contains('settings'));
+    },
+  );
+
+  testWidgets(
+    'al iniciar la instalación cierra el panel y muestra solo Instalando…',
+    (tester) async {
+      final cache = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('apk-flow-'),
+      ))!;
+      addTearDown(() async {
+        if (await cache.exists()) await cache.delete(recursive: true);
+      });
+      const channel = MethodChannel('dyslexia_app/apk_installer');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(channel, (request) async {
+        calls.add(request.method);
+        if (request.method == 'canInstall') return true;
+        if (request.method == 'install') return true;
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final client = MockClient((request) async {
+        if (request.url.path.endsWith('/download')) {
+          return http.Response(
+            '',
+            302,
+            headers: {
+              'location': 'https://storage.example.test/verified/file?read=1',
+            },
+          );
+        }
+        if (request.url.host == 'storage.example.test') {
+          return http.Response.bytes(bytes, 200);
+        }
+        return http.Response(manifest, 200);
+      });
+      final service = ApkUpdateService(
+        client: client,
+        cacheDirectory: () async => cache,
+        installedVersion: () async => 11,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: ApkUpdateNotice(service: service)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ver actualización'));
+      await tester.pumpAndSettle();
+      expect(find.text('Descargar e instalar'), findsOneWidget);
+
+      await tester.tap(find.text('Descargar e instalar'));
+      for (var i = 0; i < 40; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        if (find.text('Instalando…').evaluate().isNotEmpty) break;
+      }
+
+      expect(find.text('Instalando…'), findsOneWidget);
+      expect(find.text('Descargar e instalar'), findsNothing);
+      expect(find.text('Actualizar a 1.1.2'), findsNothing);
+      expect(calls, containsAllInOrder(['canInstall', 'install']));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test(
     'descarta un archivo del tamaño correcto con contenido alterado',
     () async {

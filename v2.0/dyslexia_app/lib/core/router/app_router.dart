@@ -11,6 +11,8 @@ abstract final class AppRoutes {
   static const String parentProfile = '/parent-profile';
   static const String childProfile = '/child-profile';
   static const String about = '/about';
+  static const String settings = '/settings';
+  static const String teacherProfile = '/perfil-docente';
   static const String student = '/estudiante';
   static const String learning = '/seguimiento';
 }

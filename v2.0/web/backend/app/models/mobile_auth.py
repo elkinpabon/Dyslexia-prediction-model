@@ -16,9 +16,28 @@ class MobileAccount(db.Model):
     password_hash = db.Column(db.String(512), nullable=False)
     created_at = db.Column(timestamp_type, default=datetime.utcnow, nullable=False)
     user = db.relationship(User, backref=db.backref('mobile_account', uselist=False, cascade='all, delete-orphan'))
+    learning_profile = db.relationship(
+        'AdultLearningProfile',
+        primaryjoin='MobileAccount.id == foreign(AdultLearningProfile.account_id)',
+        uselist=False,
+        viewonly=True,
+    )
+
+    def is_teacher(self):
+        from sqlalchemy import inspect
+
+        if 'learning_profile' not in inspect(self).unloaded:
+            return bool(self.learning_profile and self.learning_profile.is_teacher)
+        from app.services.learning_service import adult_role
+        return adult_role(self.id)
 
     def profile(self):
-        return {**self.user.to_dict(), 'username': self.username, 'email': self.email}
+        return {
+            **self.user.to_dict(),
+            'username': self.username,
+            'email': self.email,
+            'is_teacher': self.is_teacher(),
+        }
 
 
 class MobileSession(db.Model):

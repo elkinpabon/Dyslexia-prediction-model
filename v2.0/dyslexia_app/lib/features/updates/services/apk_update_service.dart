@@ -189,6 +189,18 @@ class ApkUpdateService {
     }
   }
 
+  Future<bool> canInstall() async {
+    try {
+      return await _installer.invokeMethod<bool>('canInstall') ?? true;
+    } on MissingPluginException {
+      return true;
+    } on PlatformException catch (error) {
+      throw ApiException(
+        error.message ?? 'No se pudo comprobar el permiso de instalación.',
+      );
+    }
+  }
+
   Future<void> openInstallSettings() async {
     try {
       await _installer.invokeMethod<void>('settings');

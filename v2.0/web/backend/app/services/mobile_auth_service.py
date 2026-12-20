@@ -127,7 +127,8 @@ def access_session(token):
     # Una sola consulta: voz y perfiles no necesitan tres viajes a TiDB
     # para resolver sesión → cuenta → tutor en cada solicitud.
     session = db.session.scalar(select(MobileSession).options(
-        joinedload(MobileSession.account).joinedload(MobileAccount.user)
+        joinedload(MobileSession.account).joinedload(MobileAccount.user),
+        joinedload(MobileSession.account).joinedload(MobileAccount.learning_profile),
     ).where(MobileSession.access_hash == token_hash(token)))
     if not session or session.revoked_at or session.access_expires_at <= datetime.utcnow():
         return None

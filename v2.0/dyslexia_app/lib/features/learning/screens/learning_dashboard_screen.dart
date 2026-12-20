@@ -59,6 +59,7 @@ class _LearningDashboardScreenState extends State<LearningDashboardScreen> {
           _error = null;
         });
       }
+      unawaited(MobileAuthService().cacheTeacherRole(dashboard.isTeacher));
     } catch (error) {
       if (mounted) setState(() => _error = _message(error));
     } finally {
@@ -298,7 +299,11 @@ class _LearningDashboardScreenState extends State<LearningDashboardScreen> {
                               label: 'Activar modo docente',
                               onPressed: _saving
                                   ? null
-                                  : () => _change(_repository.enableTeacher),
+                                  : () => _change(() async {
+                                      await _repository.enableTeacher();
+                                      await MobileAuthService()
+                                          .cacheTeacherRole(true);
+                                    }),
                             ),
                         ],
                       ),

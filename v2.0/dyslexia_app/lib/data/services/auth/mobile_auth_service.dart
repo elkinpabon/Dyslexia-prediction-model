@@ -180,6 +180,19 @@ class MobileAuthService {
     return _cache({'profile': data});
   }
 
+  /// Mantiene sincronizado el rol docente en la caché local para que el
+  /// menú de Inicio muestre «Perfil docente» sin esperar otra consulta.
+  Future<void> cacheTeacherRole(bool isTeacher) async {
+    try {
+      await _storage.initialize();
+      final profile = _storage.getUserProfile();
+      if (profile == null || profile.isTeacher == isTeacher) return;
+      await _storage.saveUserProfile(profile.copyWith(isTeacher: isTeacher));
+    } catch (_) {
+      // El panel volverá a consultar el rol en la siguiente apertura.
+    }
+  }
+
   Future<void> logout() async {
     try {
       if (_api.hasSession) await _api.json('POST', '/auth/logout');

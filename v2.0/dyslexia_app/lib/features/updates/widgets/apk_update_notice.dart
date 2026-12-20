@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_motion.dart';
 import '../../../data/services/api_exception.dart';
 import '../models/apk_release.dart';
 import '../services/apk_update_service.dart';
@@ -80,6 +81,25 @@ class _ApkUpdateNoticeState extends State<ApkUpdateNotice>
     }
   }
 
+  Future<void> _openUpdate(ApkRelease release) async {
+    final launched = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _ApkInstallDialog(release: release, service: _service),
+    );
+    if (launched == true && mounted) {
+      // Espera a que termine la animación de cierre del panel de detalles
+      // para mostrar únicamente el estado de instalación.
+      await Future<void>.delayed(AppMotion.base);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const _InstallingDialog(),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_supported) return const SizedBox.shrink();
@@ -98,12 +118,7 @@ class _ApkUpdateNoticeState extends State<ApkUpdateNotice>
                 const Icon(Icons.system_update_outlined),
                 Text('Actualización disponible · ${release.versionName}'),
                 FilledButton(
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    barrierDismissible: false,
-                    builder: (_) =>
-                        _ApkInstallDialog(release: release, service: _service),
-                  ),
+                  onPressed: () => _openUpdate(release),
                   child: const Text('Ver actualización'),
                 ),
               ],
@@ -137,22 +152,81 @@ class _ApkInstallDialog extends StatefulWidget {
   State<_ApkInstallDialog> createState() => _ApkInstallDialogState();
 }
 
-class _ApkInstallDialogState extends State<_ApkInstallDialog> {
+class _ApkInstallDialogState extends State<_ApkInstallDialog>
+    with WidgetsBindingObserver {
+  static const _permissionMessage =
+      'Aún no has habilitado la instalación desde DyslexiaApp. Actívala en '
+      'Ajustes para continuar.';
+
   File? _apk;
   bool _working = false;
+  bool _checkingPermission = true;
   bool _needsPermission = false;
   double _progress = 0;
   String? _message;
   String? _error;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_refreshPermission());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_working) {
+      unawaited(_refreshPermission(fromSettings: _needsPermission));
+    }
+  }
+
+  Future<bool> _canInstall() async {
+    try {
+      return await widget.service.canInstall();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _refreshPermission({bool fromSettings = false}) async {
+    final allowed = await _canInstall();
+    if (!mounted) return;
+    setState(() {
+      _checkingPermission = false;
+      final wasNeeded = _needsPermission;
+      _needsPermission = !allowed;
+      if (allowed && (fromSettings || wasNeeded)) {
+        _error = null;
+        _message = 'Permiso habilitado. Ya puedes instalar la actualización.';
+      }
+    });
+  }
+
   Future<void> _install() async {
-    if (_working) return;
+    if (_working || _checkingPermission) return;
     setState(() {
       _working = true;
       _error = null;
       _message = null;
     });
     try {
+      if (!await _canInstall()) {
+        if (mounted) {
+          setState(() {
+            _needsPermission = true;
+            _message = null;
+          });
+        }
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _needsPermission = false);
       final apk =
           _apk ??
           await widget.service.download(widget.release, (progress) {
@@ -162,12 +236,17 @@ class _ApkInstallDialogState extends State<_ApkInstallDialog> {
       setState(() => _apk = apk);
       final opened = await widget.service.install(apk, widget.release);
       if (!mounted) return;
-      setState(() {
-        _needsPermission = !opened;
-        _message = opened
-            ? 'Confirma la instalación en Android. Si cancelas, puedes volver a intentarlo aquí.'
-            : 'Autoriza la instalación desde DyslexiaApp en Ajustes. Luego vuelve y toca Instalar.';
-      });
+      if (!opened) {
+        setState(() {
+          _needsPermission = true;
+          _message = null;
+        });
+        return;
+      }
+      if (mounted) {
+        setState(() => _working = false);
+        Navigator.of(context).pop(true);
+      }
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -178,11 +257,12 @@ class _ApkInstallDialogState extends State<_ApkInstallDialog> {
         });
       }
     } finally {
-      if (mounted) setState(() => _working = false);
+      if (mounted && _working) setState(() => _working = false);
     }
   }
 
   Future<void> _settings() async {
+    setState(() => _error = null);
     try {
       await widget.service.openInstallSettings();
     } catch (error) {
@@ -199,6 +279,7 @@ class _ApkInstallDialogState extends State<_ApkInstallDialog> {
   @override
   Widget build(BuildContext context) {
     final release = widget.release;
+    final colors = Theme.of(context).colorScheme;
     return PopScope(
       canPop: !_working,
       child: AlertDialog(
@@ -215,6 +296,40 @@ class _ApkInstallDialogState extends State<_ApkInstallDialog> {
               const SizedBox(height: 12),
               Text(release.notes),
             ],
+            if (_needsPermission) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colors.errorContainer.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: colors.error.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.lock_outline_rounded, color: colors.error),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Instalación desde esta app no habilitada',
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(_permissionMessage),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (_working) ...[
               const SizedBox(height: 16),
               LinearProgressIndicator(
@@ -226,7 +341,15 @@ class _ApkInstallDialogState extends State<_ApkInstallDialog> {
             ],
             if (_message != null || _error != null) ...[
               const SizedBox(height: 12),
-              Semantics(liveRegion: true, child: Text(_error ?? _message!)),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _error ?? _message!,
+                  style: _error == null
+                      ? null
+                      : TextStyle(color: colors.error),
+                ),
+              ),
             ],
           ],
         ),
@@ -236,15 +359,88 @@ class _ApkInstallDialogState extends State<_ApkInstallDialog> {
             child: const Text('Después'),
           ),
           if (_needsPermission)
-            TextButton(
+            FilledButton.icon(
               onPressed: _working ? null : _settings,
-              child: const Text('Abrir ajustes'),
+              icon: const Icon(Icons.settings_rounded),
+              label: const Text('Abrir ajustes'),
+            )
+          else
+            FilledButton(
+              onPressed: _working || _checkingPermission ? null : _install,
+              child: Text(_apk == null ? 'Descargar e instalar' : 'Instalar'),
             ),
-          FilledButton(
-            onPressed: _working ? null : _install,
-            child: Text(_apk == null ? 'Descargar e instalar' : 'Instalar'),
-          ),
         ],
+      ),
+    );
+  }
+}
+
+class _InstallingDialog extends StatefulWidget {
+  const _InstallingDialog();
+
+  @override
+  State<_InstallingDialog> createState() => _InstallingDialogState();
+}
+
+class _InstallingDialogState extends State<_InstallingDialog>
+    with WidgetsBindingObserver {
+  bool _leftApp = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _leftApp = true;
+    } else if (state == AppLifecycleState.resumed && _leftApp && mounted) {
+      _leftApp = false;
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return PopScope(
+      canPop: false,
+      child: AlertDialog(
+        scrollable: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 56,
+              height: 56,
+              child: CircularProgressIndicator(strokeWidth: 5),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Instalando…',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Sigue las indicaciones de Android. La app se cerrará '
+              'automáticamente al finalizar.',
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }

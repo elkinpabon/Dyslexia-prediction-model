@@ -18,6 +18,7 @@ import '../../screening/screens/screening_loading_screen.dart';
 import '../../updates/widgets/apk_update_notice.dart';
 import '../widgets/child_selector_dialog.dart';
 import '../widgets/connection_status_button.dart';
+import '../widgets/floating_home_nav.dart';
 import '../widgets/home_header.dart';
 import '../widgets/main_menu_card.dart';
 
@@ -39,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _openingScreening = false;
   bool _loadingChildren = true;
   bool _childrenError = false;
+  bool _isTeacher = false;
   final _db = DatabaseService();
   final _storage = StorageService();
   List<ChildProfile> _children = [];
@@ -80,7 +82,22 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _checkConnection();
+    _loadRole();
     _loadChildren();
+  }
+
+  /// Recupera el rol docente guardado en el perfil local para mostrar u
+  /// ocultar el acceso «Perfil docente» del menú inferior.
+  Future<void> _loadRole() async {
+    try {
+      await _storage.initialize();
+      final teacher = _storage.getUserProfile()?.isTeacher ?? false;
+      if (mounted && teacher != _isTeacher) {
+        setState(() => _isTeacher = teacher);
+      }
+    } catch (_) {
+      // Sin almacenamiento disponible se mantiene el modo familia.
+    }
   }
 
   /// Comprueba la salud del backend (modelo de predicción).
@@ -208,7 +225,45 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       AppRoutes.childProfile,
       arguments: widget.userId,
-    ).then((_) => _loadChildren());
+    ).then((_) {
+      if (!mounted) return;
+      _loadRole();
+      _loadChildren();
+    });
+  }
+
+  Future<void> _openSettings() async {
+    await openHomeSection(
+      context,
+      HomeSection.settings,
+      current: HomeSection.home,
+    );
+    if (mounted) await _loadRole();
+  }
+
+  Future<void> _openTeacherProfile() async {
+    await openHomeSection(
+      context,
+      HomeSection.teacher,
+      current: HomeSection.home,
+    );
+    if (mounted) {
+      await _loadRole();
+      await _loadChildren();
+    }
+  }
+
+  void _onHomeSection(HomeSection section) {
+    switch (section) {
+      case HomeSection.home:
+        return;
+      case HomeSection.profiles:
+        _openProfiles();
+      case HomeSection.teacher:
+        _openTeacherProfile();
+      case HomeSection.settings:
+        _openSettings();
+    }
   }
 
   /// Validación estricta antes de cualquier actividad: debe haber niños
@@ -301,45 +356,58 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      body: SingleChildScrollView(
-        padding: AppSpacing.screen,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1080),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FadeSlideIn(
-                  child: HomeHeader(
-                    selectedChild: _selectedChild,
-                    hasChildren: _children.isNotEmpty,
-                    onSelectChild: _selectChild,
-                    onOpenProfiles: _openProfiles,
-                    onLogout: _loggingOut ? null : _logout,
-                    connectionStatus: ConnectionStatusButton(
-                      isChecking: _isCheckingConnection,
-                      isConnected: _isConnected,
-                      onRetry: _checkConnection,
-                    ),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xxl,
+                AppSpacing.lg,
+                AppSpacing.xxl,
+                104,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1080),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FadeSlideIn(
+                        child: HomeHeader(
+                          selectedChild: _selectedChild,
+                          hasChildren: _children.isNotEmpty,
+                          onSelectChild: _selectChild,
+                          onLogout: _loggingOut ? null : _logout,
+                          connectionStatus: ConnectionStatusButton(
+                            isChecking: _isCheckingConnection,
+                            isConnected: _isConnected,
+                            onRetry: _checkConnection,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+                      const ApkUpdateNotice(),
+                      _MainMenu(
+                        onScreening: _startScreening,
+                        onGames: _openGames,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xl),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppButton.outline(
-                    label: 'Seguimiento de estudiantes',
-                    icon: Icons.fact_check_outlined,
-                    onPressed: () =>
-                        Navigator.pushNamed(context, AppRoutes.learning),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                const ApkUpdateNotice(),
-                _MainMenu(onScreening: _startScreening, onGames: _openGames),
-              ],
+              ),
             ),
           ),
-        ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: AppSpacing.md,
+            child: FloatingHomeNav(
+              selected: HomeSection.home,
+              isTeacher: _isTeacher,
+              onSelected: _onHomeSection,
+            ),
+          ),
+        ],
       ),
     );
   }

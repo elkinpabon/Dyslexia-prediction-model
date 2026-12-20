@@ -1,5 +1,6 @@
 package ec.espe.edu.dyslexia_app
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -22,10 +23,9 @@ class MainActivity : FlutterActivity() {
                         "install" -> result.success(
                             install(call.argument<String>("path"), call.argument<Int>("versionCode"))
                         )
+                        "canInstall" -> result.success(canInstall())
                         "settings" -> {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-                            }
+                            openInstallSettings()
                             result.success(null)
                         }
                         else -> result.notImplemented()
@@ -36,6 +36,24 @@ class MainActivity : FlutterActivity() {
                     result.error("INSTALL_UNAVAILABLE", "Android no pudo abrir la instalación.", null)
                 }
             }
+    }
+
+    private fun canInstall(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()
+
+    private fun openInstallSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                startActivity(Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:$packageName"),
+                ))
+                return
+            } catch (_: ActivityNotFoundException) {
+                // Algunos fabricantes no exponen la pantalla directa por paquete.
+            }
+        }
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
     }
 
     @Suppress("DEPRECATION")
@@ -61,7 +79,7 @@ class MainActivity : FlutterActivity() {
         require(installedSigners.isNotEmpty() && signersOf(update) == installedSigners) {
             "La actualización no tiene la misma firma que la app instalada."
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+        if (!canInstall()) {
             return false
         }
         val uri = FileProvider.getUriForFile(this, "$packageName.apk_updates", file)

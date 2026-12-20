@@ -16,12 +16,14 @@ import 'features/home/screens/home_screen.dart';
 import 'features/profile/screens/child_profile_screen.dart';
 import 'features/profile/screens/parent_profile_screen.dart';
 import 'features/settings/screens/about_screen.dart';
+import 'features/settings/screens/settings_screen.dart';
 import 'shared/widgets/speech_error_listener.dart';
 import 'shared/widgets/auth_session_listener.dart';
 import 'data/services/auth/mobile_api_client.dart';
 import 'data/services/auth/student_session_client.dart';
 import 'features/learning/screens/learning_dashboard_screen.dart';
 import 'features/learning/screens/student_access_screen.dart';
+import 'features/learning/screens/teacher_profile_screen.dart';
 
 final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 final _navigatorKey = GlobalKey<NavigatorState>();
@@ -120,6 +122,8 @@ class DyslexiaApp extends StatelessWidget {
       AppRoutes.parentProfile => (_) => const ParentProfileScreen(),
       AppRoutes.childProfile => (_) => const ChildProfileScreen(),
       AppRoutes.about => (_) => const AboutScreen(),
+      AppRoutes.settings => (_) => const SettingsScreen(),
+      AppRoutes.teacherProfile => (_) => const TeacherProfileScreen(),
       AppRoutes.student => (_) => StudentAccessScreen(
         initialCode: settings.arguments as String?,
       ),
