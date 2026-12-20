@@ -9,6 +9,7 @@ import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/game_instructions_dialog.dart';
+import '../shared/assigned_activity_scope.dart';
 import 'logic/memory_round_generator.dart';
 import 'widgets/memory_element_grid.dart';
 import 'widgets/memory_phase_banner.dart';
@@ -102,7 +103,13 @@ class _MemoryRoundsActivityScreenState
       Navigator.pop(context);
       return;
     }
-    _activityStartTime = DateTime.now();
+    final assigned = AssignedActivityScope.of(context);
+    _completedRounds.addAll(assigned?.rounds ?? []);
+    _currentRound = _completedRounds.length + 1;
+    _totalSeconds = assigned?.elapsedSeconds ?? 0;
+    _activityStartTime = DateTime.now().subtract(
+      Duration(seconds: _totalSeconds),
+    );
     _startGlobalTimer();
     _startRound();
   }
@@ -183,6 +190,9 @@ class _MemoryRoundsActivityScreenState
     );
 
     _completedRounds.add(roundData);
+    AssignedActivityScope.of(
+      context,
+    )?.onProgress(_completedRounds, _totalSeconds);
 
     final accuracy = evaluation.hits / _targetSequence.length;
     final isSuccess = accuracy >= MemoryRoundGenerator.successThreshold;
@@ -237,6 +247,11 @@ class _MemoryRoundsActivityScreenState
     );
 
     if (mounted) {
+      final assigned = AssignedActivityScope.of(context);
+      if (assigned != null) {
+        assigned.onFinish(result);
+        return;
+      }
       context.replaceScreen(
         RoundResultsScreen(
           result: result,

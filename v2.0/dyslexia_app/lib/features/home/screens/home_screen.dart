@@ -323,6 +323,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: AppButton.outline(
+                    label: 'Seguimiento de estudiantes',
+                    icon: Icons.fact_check_outlined,
+                    onPressed: () =>
+                        Navigator.pushNamed(context, AppRoutes.learning),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
                 _MainMenu(onScreening: _startScreening, onGames: _openGames),
               ],
             ),

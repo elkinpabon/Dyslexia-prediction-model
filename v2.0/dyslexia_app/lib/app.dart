@@ -18,6 +18,9 @@ import 'features/settings/screens/about_screen.dart';
 import 'shared/widgets/speech_error_listener.dart';
 import 'shared/widgets/auth_session_listener.dart';
 import 'data/services/auth/mobile_api_client.dart';
+import 'data/services/auth/student_session_client.dart';
+import 'features/learning/screens/learning_dashboard_screen.dart';
+import 'features/learning/screens/student_access_screen.dart';
 
 final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 final _navigatorKey = GlobalKey<NavigatorState>();
@@ -79,6 +82,9 @@ class DyslexiaApp extends StatelessWidget {
   /// Sesión persistente: si hay un tutor con sesión iniciada se entra
   /// directo al inicio; el login solo aparece tras cerrar sesión.
   Widget _initialScreen() {
+    if (StudentSessionClient.shared.token != null) {
+      return const StudentAccessScreen();
+    }
     try {
       final profile = StorageService().getUserProfile();
       if (profile != null &&
@@ -105,6 +111,10 @@ class DyslexiaApp extends StatelessWidget {
       AppRoutes.parentProfile => (_) => const ParentProfileScreen(),
       AppRoutes.childProfile => (_) => const ChildProfileScreen(),
       AppRoutes.about => (_) => const AboutScreen(),
+      AppRoutes.student => (_) => StudentAccessScreen(
+        initialCode: settings.arguments as String?,
+      ),
+      AppRoutes.learning => (_) => const LearningDashboardScreen(),
       _ => null,
     };
     if (builder == null) return null;

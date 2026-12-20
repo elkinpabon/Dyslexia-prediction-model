@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../../../core/constants/app_constants.dart';
 import '../api_exception.dart';
 import '../auth/mobile_api_client.dart';
+import '../auth/student_session_client.dart';
 
 /// Solicita audio al backend: ninguna credencial de ElevenLabs llega a Flutter.
 class InstructionSpeechClient {
@@ -28,12 +29,16 @@ class InstructionSpeechClient {
       throw const ApiException('La instrucción de voz no es válida.');
     }
     speed = double.parse(speed.toStringAsFixed(2));
-    if (_client == null) {
+    final student = StudentSessionClient.shared;
+    final studentToken = _client == null && _authenticatedClient == null
+        ? student.token
+        : null;
+    if (_client == null && studentToken == null) {
       await (_authenticatedClient ?? MobileApiClient()).initialize();
     }
     final scope = _client != null
         ? 'injected-client'
-        : (_authenticatedClient ?? MobileApiClient()).userId;
+        : studentToken ?? (_authenticatedClient ?? MobileApiClient()).userId;
     final key = jsonEncode([scope, text, speed]);
     final cached = _cache.remove(key);
     if (cached != null) {
@@ -45,7 +50,7 @@ class InstructionSpeechClient {
     }
     final previous = _pending[key];
     if (previous != null) return previous;
-    final work = _download(text, speed: speed);
+    final work = _download(text, speed: speed, student: studentToken != null);
     _pending[key] = work;
     try {
       final bytes = await work;
@@ -62,13 +67,24 @@ class InstructionSpeechClient {
     }
   }
 
-  Future<Uint8List> _download(String text, {required double speed}) async {
+  Future<Uint8List> _download(
+    String text, {
+    required double speed,
+    required bool student,
+  }) async {
+    final body = {'text': text, 'speed': speed};
     final response =
-        await (_client == null
+        await (student
+                ? StudentSessionClient.shared.request(
+                    'POST',
+                    '/speech/synthesize',
+                    data: body,
+                  )
+                : _client == null
                 ? (_authenticatedClient ?? MobileApiClient()).request(
                     'POST',
                     '/speech/synthesize',
-                    data: {'text': text, 'speed': speed},
+                    data: body,
                   )
                 : _client.post(
                     Uri.parse('${AppConstants.apiBaseUrl}/speech/synthesize'),
@@ -76,7 +92,7 @@ class InstructionSpeechClient {
                       'Content-Type': 'application/json',
                       'X-Api-Key': AppConstants.apiKey,
                     },
-                    body: jsonEncode({'text': text, 'speed': speed}),
+                    body: jsonEncode(body),
                   ))
             .timeout(const Duration(seconds: 35));
 

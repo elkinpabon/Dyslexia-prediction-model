@@ -9,6 +9,7 @@ import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/game_instructions_dialog.dart';
+import '../shared/assigned_activity_scope.dart';
 import 'logic/dictation_evaluator.dart';
 import 'widgets/dictation_answer_field.dart';
 import 'widgets/dictation_result_card.dart';
@@ -104,7 +105,13 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
       Navigator.pop(context);
       return;
     }
-    _activityStartTime = DateTime.now();
+    final assigned = AssignedActivityScope.of(context);
+    _completedRounds.addAll(assigned?.rounds ?? []);
+    _currentRound = _completedRounds.length + 1;
+    _totalSeconds = assigned?.elapsedSeconds ?? 0;
+    _activityStartTime = DateTime.now().subtract(
+      Duration(seconds: _totalSeconds),
+    );
     setState(() => _started = true);
     _startGlobalTimer();
     _startRound();
@@ -174,6 +181,9 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     );
 
     _completedRounds.add(roundData);
+    AssignedActivityScope.of(
+      context,
+    )?.onProgress(_completedRounds, _totalSeconds);
 
     final accuracy = DictationEvaluator.accuracyFor(
       hits: _correctClicks,
@@ -222,6 +232,9 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     );
 
     _completedRounds.add(roundData);
+    AssignedActivityScope.of(
+      context,
+    )?.onProgress(_completedRounds, _totalSeconds);
 
     if (_currentRound < DictationEvaluator.totalRounds) {
       setState(() => _currentRound++);
@@ -251,6 +264,11 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     );
 
     if (mounted) {
+      final assigned = AssignedActivityScope.of(context);
+      if (assigned != null) {
+        assigned.onFinish(result);
+        return;
+      }
       context.replaceScreen(
         RoundResultsScreen(
           result: result,

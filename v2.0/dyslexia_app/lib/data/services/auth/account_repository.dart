@@ -149,18 +149,22 @@ class AccountRepository {
     bool consent = false,
     DateTime? dateOfBirth,
     String? notes,
+    String? classroomId,
   }) async {
     final owner = _owner(tutorId);
-    final data = _payload(
-      name: name,
-      age: age,
-      gender: gender,
-      nativeLang: nativeLang,
-      otherLang: otherLang,
-      consent: consent,
-      dateOfBirth: dateOfBirth,
-      notes: notes,
-    );
+    final data = {
+      ..._payload(
+        name: name,
+        age: age,
+        gender: gender,
+        nativeLang: nativeLang,
+        otherLang: otherLang,
+        consent: consent,
+        dateOfBirth: dateOfBirth,
+        notes: notes,
+      ),
+      if (classroomId != null) 'classroom_id': classroomId,
+    };
     final key = '$owner:${jsonEncode(data)}';
     final clientId = _pendingCreates.putIfAbsent(
       key,

@@ -32,6 +32,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
 
   bool _isLoading = false;
+  bool _isTeacher = false;
   String? _errorMessage;
 
   @override
@@ -67,6 +68,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: _emailController.text.trim(),
         name: _nameController.text.trim(),
         age: int.parse(_ageController.text.trim()),
+        isTeacher: _isTeacher,
       );
 
       if (mounted) {
@@ -118,6 +120,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   passwordController: _passwordController,
                   confirmPasswordController: _confirmPasswordController,
                   isLoading: _isLoading,
+                  isTeacher: _isTeacher,
+                  onRoleChanged: (value) => setState(() => _isTeacher = value),
                   errorMessage: _errorMessage,
                   onSubmit: _register,
                 ),
@@ -146,6 +150,8 @@ class _RegisterForm extends StatelessWidget {
   final TextEditingController passwordController;
   final TextEditingController confirmPasswordController;
   final bool isLoading;
+  final bool isTeacher;
+  final ValueChanged<bool> onRoleChanged;
   final String? errorMessage;
   final VoidCallback onSubmit;
 
@@ -158,6 +164,8 @@ class _RegisterForm extends StatelessWidget {
     required this.passwordController,
     required this.confirmPasswordController,
     required this.isLoading,
+    required this.isTeacher,
+    required this.onRoleChanged,
     required this.errorMessage,
     required this.onSubmit,
   });
@@ -171,6 +179,15 @@ class _RegisterForm extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Soy profesor/a'),
+            subtitle: const Text(
+              'Actívalo para crear aulas. En familia no es necesario.',
+            ),
+            value: isTeacher,
+            onChanged: isLoading ? null : onRoleChanged,
+          ),
           AppTextField(
             controller: nameController,
             enabled: !isLoading,

@@ -21,7 +21,8 @@ import '../widgets/profile_header.dart';
 /// Igual que la versión original: el padre/tutor se obtiene del
 /// [StorageService] (usuario logueado) y los niños del [DatabaseService].
 class ChildProfileScreen extends StatefulWidget {
-  const ChildProfileScreen({super.key});
+  final String? classroomId;
+  const ChildProfileScreen({super.key, this.classroomId});
 
   @override
   State<ChildProfileScreen> createState() => _ChildProfileScreenState();
@@ -121,6 +122,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     if (child == null) {
       final created = await repository.createChild(
         tutorId: account.id,
+        classroomId: widget.classroomId,
         name: data.name,
         age: data.age,
         gender: data.gender,

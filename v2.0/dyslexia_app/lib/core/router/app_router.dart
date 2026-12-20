@@ -11,6 +11,8 @@ abstract final class AppRoutes {
   static const String parentProfile = '/parent-profile';
   static const String childProfile = '/child-profile';
   static const String about = '/about';
+  static const String student = '/estudiante';
+  static const String learning = '/seguimiento';
 }
 
 /// Transición estándar de pantalla: fade + slide sutil hacia arriba.
@@ -19,27 +21,27 @@ abstract final class AppRoutes {
 /// FadeTransition/SlideTransition) y consistente con [AppMotion].
 class AppPageRoute<T> extends PageRouteBuilder<T> {
   AppPageRoute({required WidgetBuilder builder, super.settings})
-      : super(
-          transitionDuration: AppMotion.page,
-          reverseTransitionDuration: AppMotion.base,
-          pageBuilder: (context, _, __) => builder(context),
-          transitionsBuilder: (context, animation, _, child) {
-            final curved = CurvedAnimation(
-              parent: animation,
-              curve: AppMotion.emphasized,
-            );
-            return FadeTransition(
-              opacity: curved,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.03),
-                  end: Offset.zero,
-                ).animate(curved),
-                child: child,
-              ),
-            );
-          },
-        );
+    : super(
+        transitionDuration: AppMotion.page,
+        reverseTransitionDuration: AppMotion.base,
+        pageBuilder: (context, _, __) => builder(context),
+        transitionsBuilder: (context, animation, _, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: AppMotion.emphasized,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.03),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      );
 }
 
 /// Helper de navegación con la transición estándar.
@@ -47,6 +49,7 @@ extension AppNavigation on BuildContext {
   Future<T?> pushScreen<T>(Widget screen) =>
       Navigator.of(this).push<T>(AppPageRoute(builder: (_) => screen));
 
-  Future<T?> replaceScreen<T>(Widget screen) => Navigator.of(this)
-      .pushReplacement<T, void>(AppPageRoute(builder: (_) => screen));
+  Future<T?> replaceScreen<T>(Widget screen) => Navigator.of(
+    this,
+  ).pushReplacement<T, void>(AppPageRoute(builder: (_) => screen));
 }

@@ -110,6 +110,17 @@ class _LoginScreenState extends State<LoginScreen> {
                 onTap: _isLoading ? null : _goToForgotPassword,
               ),
               const SizedBox(height: AppSpacing.md),
+              AppButton.outline(
+                label: 'Soy estudiante',
+                icon: Icons.pin_outlined,
+                onPressed: _isLoading
+                    ? null
+                    : () => Navigator.of(context).pushNamedAndRemoveUntil(
+                        AppRoutes.student,
+                        (_) => false,
+                      ),
+              ),
+              const SizedBox(height: AppSpacing.md),
               AuthLinkRow(
                 question: '¿No tienes cuenta?',
                 actionLabel: 'Regístrate aquí',

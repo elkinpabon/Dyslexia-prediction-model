@@ -145,6 +145,7 @@ class MobileAuthService {
     required String email,
     required String name,
     required int age,
+    bool isTeacher = false,
     required String password,
   }) async {
     await _api.initialize();
@@ -155,6 +156,7 @@ class MobileAuthService {
             'email': email.trim(),
             'name': name.trim(),
             'age': age,
+            'is_teacher': isTeacher,
             'password': password,
           })
           as Map,

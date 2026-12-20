@@ -6,6 +6,8 @@ import '../../../data/models/round_data.dart';
 import '../../../data/services/db/screening_progress_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
+import '../../activities/shared/assigned_activity_scope.dart';
+import '../../../data/models/screening_progress.dart';
 import '../controllers/screening_flow_controller.dart';
 import '../controllers/screening_test_controller.dart';
 import '../models/screening_phase.dart';
@@ -52,6 +54,23 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
   }
 
   Future<void> _initTest() async {
+    if (!mounted) return;
+    final assigned = AssignedActivityScope.of(context);
+    if (assigned != null) {
+      _startController(
+        ScreeningProgress(
+          userId: widget.userId,
+          childId: widget.childId,
+          nextTask: assigned.rounds.length,
+          rounds: assigned.rounds,
+          elapsedSeconds: assigned.elapsedSeconds,
+          savedAt: DateTime.now(),
+        ),
+        (progress) =>
+            assigned.onProgress(progress.rounds, progress.elapsedSeconds),
+      );
+      return;
+    }
     var resume = await _progressService.loadFor(
       userId: widget.userId,
       childId: widget.childId,
@@ -73,7 +92,13 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
       }
     }
     if (!mounted) return;
+    _startController(resume, _progressService.save);
+  }
 
+  void _startController(
+    ScreeningProgress? resume,
+    void Function(ScreeningProgress) onProgress,
+  ) {
     final controller =
         ScreeningTestController(
             userId: widget.userId,
@@ -82,7 +107,7 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
           )
           ..onShowPhaseIntro = _showPhaseIntro
           ..onFinished = _goToResults
-          ..onProgressChanged = _progressService.save;
+          ..onProgressChanged = onProgress;
 
     setState(() => _controller = controller);
     controller.start();
@@ -109,6 +134,11 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
 
   void _goToResults(ActivityRoundResult result) {
     if (!mounted) return;
+    final assigned = AssignedActivityScope.of(context);
+    if (assigned != null) {
+      assigned.onFinish(result);
+      return;
+    }
     context.replaceScreen(
       RoundResultsScreen(
         result: result,

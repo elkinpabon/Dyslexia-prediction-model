@@ -5,6 +5,7 @@ import 'package:logger/logger.dart';
 import 'app.dart';
 import 'data/services/audio/audio_service.dart';
 import 'data/services/auth/mobile_auth_service.dart';
+import 'data/services/auth/student_session_client.dart';
 import 'data/services/db/database_service.dart';
 import 'data/services/db/storage_service.dart';
 
@@ -43,9 +44,12 @@ Future<void> main() async {
   }
 
   try {
-    await MobileAuthService().restoreSession().timeout(
-      const Duration(seconds: 6),
-    );
+    await StudentSessionClient.shared.restore();
+    if (StudentSessionClient.shared.token == null) {
+      await MobileAuthService().restoreSession().timeout(
+        const Duration(seconds: 6),
+      );
+    }
   } catch (error) {
     logger.w('No se pudo restaurar la sesión remota: $error');
   }
