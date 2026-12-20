@@ -21,8 +21,9 @@ _TOKEN_SALT = "admin-panel-token"
 
 
 def _serializer() -> URLSafeTimedSerializer:
+    revision = current_app.config['ADMIN_TOKEN_REVISION']
     return URLSafeTimedSerializer(
-        current_app.config["SECRET_KEY"], salt=_TOKEN_SALT
+        current_app.config['SECRET_KEY'], salt=f'{_TOKEN_SALT}:{revision}' if revision else _TOKEN_SALT,
     )
 
 
@@ -52,9 +53,11 @@ def admin_required(f):
                 error_code="ADMIN_REQUIRED",
             )
         try:
-            _serializer().loads(
+            data = _serializer().loads(
                 token, max_age=current_app.config["ADMIN_TOKEN_MAX_AGE"]
             )
+            if not isinstance(data, dict) or data.get('username') != current_app.config['ADMIN_USERNAME']:
+                raise BadSignature('El token no pertenece al administrador actual.')
         except SignatureExpired:
             return Response.error(
                 "La sesión ha expirado; inicia sesión de nuevo", 401,

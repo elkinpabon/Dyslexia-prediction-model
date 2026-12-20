@@ -85,6 +85,12 @@ def create_app(config_class=None):
             return None
         if request.path == '/api/health':
             return None
+        if app.config['DATOS_EN_MANTENIMIENTO']:
+            return jsonify({
+                'success': False,
+                'message': 'La base de datos está en mantenimiento. Intenta de nuevo en unos minutos.',
+                'error_code': 'MANTENIMIENTO',
+            }), 503
         if request.headers.get('X-Api-Key') != app.config['API_KEY']:
             return jsonify({
                 "success": False,

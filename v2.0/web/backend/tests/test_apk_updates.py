@@ -87,6 +87,12 @@ def test_only_admin_can_upload_and_publish(client, storage):
     assert client.get('/api/admin/apk-updates', headers=headers).status_code == 401
 
 
+def test_renovar_revision_del_panel_invalida_sesiones_anteriores(client, app, admin):
+    assert client.get('/api/admin/apk-updates', headers=admin).status_code == 200
+    app.config['ADMIN_TOKEN_REVISION'] = 'revision-nueva'
+    assert client.get('/api/admin/apk-updates', headers=admin).status_code == 401
+
+
 @pytest.mark.parametrize('esquema_escolar', [False, True])
 def test_published_release_is_downloadable_and_requires_newer_version(
         app, client, admin, storage, monkeypatch, esquema_escolar):

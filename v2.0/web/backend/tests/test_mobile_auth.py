@@ -70,6 +70,18 @@ def test_register_hashes_password_and_tokens_without_leaking_them(client, app):
     assert session['access_token'] not in response.get_data(as_text=True)
 
 
+def test_mantenimiento_bloquea_apis_sin_afectar_salud(client, app):
+    app.config['DATOS_EN_MANTENIMIENTO'] = True
+    assert client.get('/api/health').status_code == 200
+    for metodo, ruta in (
+        ('GET', '/api/mobile/children'), ('POST', '/api/auth/login'),
+        ('GET', '/api/app/updates/android'), ('DELETE', '/api/auth/me'),
+    ):
+        respuesta = client.open(ruta, method=metodo, headers=KEY)
+        assert respuesta.status_code == 503
+        assert respuesta.json['error_code'] == 'MANTENIMIENTO'
+
+
 def test_login_survives_a_new_client_and_normalizes_username(client, app):
     registered = register(client, 'Ángela')
     other_device = app.test_client()

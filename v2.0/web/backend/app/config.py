@@ -12,6 +12,7 @@ class Config:
     """Configuración base"""
     DEBUG = False
     TESTING = False
+    DATOS_EN_MANTENIMIENTO = os.getenv('DATOS_EN_MANTENIMIENTO', 'false').lower() == 'true'
 
     # La credencial se carga del entorno; el SDK la lee directamente.
     ELEVENLABS_VOICE_ID = os.getenv('ELEVENLABS_VOICE_ID', 'p7sm2zw5Us66lZr2brDW')
@@ -31,6 +32,7 @@ class Config:
     ADMIN_USERNAME = os.getenv('ADMIN_USERNAME', 'admin')
     ADMIN_PASSWORD = os.getenv('ADMIN_PASSWORD', 'admin-dev-password')
     ADMIN_TOKEN_MAX_AGE = int(os.getenv('ADMIN_TOKEN_MAX_AGE', 8 * 3600))
+    ADMIN_TOKEN_REVISION = os.getenv('ADMIN_TOKEN_REVISION', '')
     MOBILE_PASSWORD_ITERATIONS = 600000
     MOBILE_ACCESS_SECONDS = 15 * 60
     MOBILE_REFRESH_SECONDS = 30 * 24 * 3600
@@ -102,6 +104,7 @@ class TestingConfig(Config):
     """Configuración testing"""
     DEBUG = True
     TESTING = True
+    DATOS_EN_MANTENIMIENTO = False
     AUTENTICACION_ESQUEMA_ESCOLAR = False
     AUTENTICACION_PAUSADA = False
     APK_ESQUEMA_ESCOLAR = False
