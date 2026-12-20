@@ -50,6 +50,9 @@ v2.0/dyslexia_app/android/key.properties
 *.jks
 *.keystore
 
+# ---- APK generados para publicar (historial local, se sube manualmente desde el panel) ----
+publicaciones/
+
 # ---- Credenciales y configuración privada ----
 .env
 .env.*
