@@ -353,6 +353,54 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
               const SizedBox(height: AppSpacing.xxxl),
               FadeSlideIn.staggered(
                 index: 3,
+                child: AppCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.md,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          borderRadius: AppRadius.mdAll,
+                        ),
+                        child: const Icon(
+                          Icons.contrast_rounded,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Tema de la app',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              'Cambia entre claro y oscuro cuando quieras',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: context.colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      const ThemeToggleButton(),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+              FadeSlideIn.staggered(
+                index: 4,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

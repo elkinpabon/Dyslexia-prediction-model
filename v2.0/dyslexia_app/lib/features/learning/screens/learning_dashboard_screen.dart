@@ -257,10 +257,17 @@ class _LearningDashboardScreenState extends State<LearningDashboardScreen> {
         children: [
           ScreenHeader(
             title: 'Seguimiento de estudiantes',
-            trailing: IconButton(
-              tooltip: 'Actualizar progreso',
-              onPressed: _load,
-              icon: const Icon(Icons.refresh_rounded),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ThemeToggleButton(),
+                const SizedBox(width: AppSpacing.sm),
+                IconButton(
+                  tooltip: 'Actualizar progreso',
+                  onPressed: _load,
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
             ),
           ),
           Expanded(

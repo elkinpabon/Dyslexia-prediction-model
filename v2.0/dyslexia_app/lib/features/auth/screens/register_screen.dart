@@ -111,6 +111,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               AuthCard(
                 title: 'Crear cuenta',
                 subtitle: 'Cuenta para docentes y responsables adultos',
+                icon: Icons.person_add_alt_1_rounded,
                 child: _RegisterForm(
                   formKey: _formKey,
                   nameController: _nameController,

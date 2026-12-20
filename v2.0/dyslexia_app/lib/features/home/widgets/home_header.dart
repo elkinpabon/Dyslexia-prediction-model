@@ -83,6 +83,7 @@ class HomeHeader extends StatelessWidget {
           onTap: onSelectChild,
         ),
         _ProfilesButton(onTap: onOpenProfiles),
+        const ThemeToggleButton(),
         const TeacherHelpButton(topic: TeacherHelp.menu),
         connectionStatus,
         PopupMenuButton<String>(

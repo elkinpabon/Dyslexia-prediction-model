@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_controller.dart';
 import 'data/services/api_service.dart';
 import 'data/services/audio/audio_service.dart';
 import 'data/services/db/database_service.dart';
@@ -31,10 +32,13 @@ final _navigatorKey = GlobalKey<NavigatorState>();
 /// compone la app. Las rutas nombradas usan [AppPageRoute] para que todas
 /// las transiciones compartan el mismo lenguaje de motion.
 class DyslexiaApp extends StatelessWidget {
-  const DyslexiaApp({super.key});
+  final ThemeController? themeController;
+
+  const DyslexiaApp({super.key, this.themeController});
 
   @override
   Widget build(BuildContext context) {
+    final controller = themeController ?? ThemeController.instance;
     return MultiProvider(
       providers: [
         Provider<ApiService>(create: (_) => ApiService()),
@@ -42,39 +46,44 @@ class DyslexiaApp extends StatelessWidget {
         Provider<StorageService>(create: (_) => StorageService()),
         Provider<DatabaseService>(create: (_) => DatabaseService()),
       ],
-      child: MaterialApp(
-        scaffoldMessengerKey: _messengerKey,
-        navigatorKey: _navigatorKey,
-        title: 'DyslexiaApp',
-        supportedLocales: const [Locale('es')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: ThemeMode.system,
-        // Accesibilidad: se respeta la escala de texto del sistema hasta
-        // +30%; más allá, las cuadrículas de los juegos romperían su
-        // layout en tablets landscape (limitación declarada).
-        builder: (context, child) {
-          final media = MediaQuery.of(context);
-          return MediaQuery(
-            data: media.copyWith(
-              textScaler: media.textScaler.clamp(
-                minScaleFactor: 1.0,
-                maxScaleFactor: 1.3,
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => MaterialApp(
+          scaffoldMessengerKey: _messengerKey,
+          navigatorKey: _navigatorKey,
+          title: 'DyslexiaApp',
+          supportedLocales: const [Locale('es')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: controller.themeMode,
+          themeAnimationDuration: AppMotion.slow,
+          themeAnimationCurve: AppMotion.emphasized,
+          // Accesibilidad: se respeta la escala de texto del sistema hasta
+          // +30%; más allá, las cuadrículas de los juegos romperían su
+          // layout en tablets landscape (limitación declarada).
+          builder: (context, child) {
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(
+                textScaler: media.textScaler.clamp(
+                  minScaleFactor: 1.0,
+                  maxScaleFactor: 1.3,
+                ),
               ),
-            ),
-            child: AuthSessionListener(
-              navigatorKey: _navigatorKey,
-              child: SpeechErrorListener(
-                messengerKey: _messengerKey,
-                child: child!,
+              child: AuthSessionListener(
+                navigatorKey: _navigatorKey,
+                child: SpeechErrorListener(
+                  messengerKey: _messengerKey,
+                  child: child!,
+                ),
               ),
-            ),
-          );
-        },
-        home: _initialScreen(),
-        onGenerateRoute: _onGenerateRoute,
+            );
+          },
+          home: _initialScreen(),
+          onGenerateRoute: _onGenerateRoute,
+        ),
       ),
     );
   }

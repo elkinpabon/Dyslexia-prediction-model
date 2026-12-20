@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:logger/logger.dart';
 
 import 'app.dart';
+import 'core/theme/theme_controller.dart';
 import 'data/services/audio/audio_service.dart';
 import 'data/services/auth/mobile_auth_service.dart';
 import 'data/services/auth/student_session_client.dart';
@@ -29,6 +30,12 @@ Future<void> main() async {
     await StorageService().initialize();
   } catch (e) {
     logger.w('Error inicializando StorageService: $e');
+  }
+
+  try {
+    await ThemeController.instance.load();
+  } catch (e) {
+    logger.w('Error cargando el tema guardado: $e');
   }
 
   try {

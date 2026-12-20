@@ -260,87 +260,481 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
     final finished =
         activity != null && activity.rounds.length == activity.expectedRounds;
     return AppScaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: AppSpacing.screen,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
-            child: AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    _delivered
-                        ? '¡Terminaste!'
-                        : activity == null
-                        ? 'Soy estudiante'
-                        : 'Tu actividad',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  if (_delivered)
-                    const Text(
-                      'Entregaste la actividad. Devuelve el dispositivo al adulto.',
-                    )
-                  else if (activity == null) ...[
-                    const Text('Escribe el código que te dio el adulto.'),
-                    const SizedBox(height: AppSpacing.md),
-                    AppTextField(
-                      controller: _code,
-                      label: 'Código de 4 dígitos',
-                      enabled: !_working,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(4),
-                      ],
-                      onSubmitted: (_) => _enter(),
+      body: Stack(
+        children: [
+          const Positioned.fill(child: KidsBackground(intensity: 0.75)),
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  0,
+                ),
+                child: const Row(
+                  children: [_MiniBrand(), Spacer(), ThemeToggleButton()],
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.md,
+                      AppSpacing.xl,
+                      AppSpacing.xl,
                     ),
-                  ] else
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 540),
+                      child: _delivered
+                          ? _ActivityPanel(
+                              title: '¡Terminaste!',
+                              headerSubtitle: '¡Gran trabajo!',
+                              headerIcon: Icons.celebration_rounded,
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [Color(0xFF37C97C), Color(0xFF0E9F6E)],
+                              ),
+                              accent: AppColors.success,
+                              message:
+                                  'Entregaste la actividad. Devuelve el dispositivo al adulto.',
+                              primaryLabel: 'Salir',
+                              primaryIcon: Icons.done_rounded,
+                              primaryLoading: _working,
+                              onPrimary: _working
+                                  ? null
+                                  : () => _leave(returnToLogin: true),
+                              progress: 1,
+                            )
+                          : activity == null
+                          ? _CodePanel(
+                              code: _code,
+                              working: _working,
+                              error: _error,
+                              onEnter: _enter,
+                              onBack: () => _leave(returnToLogin: true),
+                            )
+                          : _ActivityPanel(
+                              title: 'Tu actividad',
+                              headerSubtitle: 'Sigue a tu ritmo',
+                              headerIcon: Icons.sports_esports_rounded,
+                              gradient: AppColors.primaryGradient,
+                              accent: AppColors.primary,
+                              message:
+                                  'Completaste ${activity.rounds.length} de ${activity.expectedRounds} rondas.',
+                              progress: activity.expectedRounds == 0
+                                  ? 0
+                                  : activity.rounds.length /
+                                        activity.expectedRounds,
+                              error: _error,
+                              primaryLabel: finished
+                                  ? 'Entregar actividad'
+                                  : 'Empezar o continuar',
+                              primaryIcon: finished
+                                  ? Icons.task_alt_rounded
+                                  : Icons.play_arrow_rounded,
+                              primaryLoading: _working,
+                              onPrimary: _working || _playing
+                                  ? null
+                                  : () => finished ? _run(_submit) : _play(),
+                              secondaryLabel: 'Usar otro código',
+                              onSecondary: _working
+                                  ? null
+                                  : () => _leave(returnToLogin: false),
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniBrand extends StatelessWidget {
+  const _MiniBrand();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            gradient: AppColors.primaryGradient,
+            borderRadius: BorderRadius.circular(11),
+            boxShadow: AppShadows.medium(AppColors.primary),
+          ),
+          child: const Icon(
+            Icons.auto_stories_rounded,
+            color: Colors.white,
+            size: 19,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Text(
+          'DyslexiaApp',
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tarjeta principal del acceso estudiantil.
+class _PanelShell extends StatelessWidget {
+  final Widget header;
+  final Widget child;
+  final Color accent;
+
+  const _PanelShell({
+    required this.header,
+    required this.child,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: AppRadius.xlAll,
+        border: Border.all(
+          color: accent.withValues(alpha: isDark ? 0.40 : 0.18),
+          width: 1.4,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: isDark ? 0.22 : 0.18),
+            blurRadius: 34,
+            offset: const Offset(0, 16),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          Padding(padding: const EdgeInsets.all(AppSpacing.xxl), child: child),
+        ],
+      ),
+    );
+  }
+}
+
+class _PanelHeader extends StatelessWidget {
+  final Gradient gradient;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _PanelHeader({
+    required this.gradient,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      decoration: BoxDecoration(gradient: gradient),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -8,
+            top: -14,
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              size: 78,
+              color: Colors.white.withValues(alpha: 0.16),
+            ),
+          ),
+          Positioned(
+            right: 52,
+            bottom: -18,
+            child: Icon(
+              Icons.toys_rounded,
+              size: 50,
+              color: Colors.white.withValues(alpha: 0.14),
+            ),
+          ),
+          Row(
+            children: [
+              Container(
+                width: 62,
+                height: 62,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.22),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.55),
+                    width: 2,
+                  ),
+                ),
+                child: Icon(icon, color: Colors.white, size: 34),
+              ),
+              const SizedBox(width: AppSpacing.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      'Completaste ${activity.rounds.length} de ${activity.expectedRounds} rondas.',
-                    ),
-                  if (_error != null) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    StatusBanner(
-                      type: StatusBannerType.warning,
-                      message: _error!,
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.lg),
-                  AppButton.primary(
-                    label: _delivered
-                        ? 'Salir'
-                        : activity == null
-                        ? 'Entrar'
-                        : finished
-                        ? 'Entregar actividad'
-                        : 'Empezar o continuar',
-                    isLoading: _working,
-                    onPressed: _working || _playing
-                        ? null
-                        : _delivered
-                        ? () => _leave(returnToLogin: true)
-                        : activity == null
-                        ? _enter
-                        : () => finished ? _run(_submit) : _play(),
-                  ),
-                  if (!_delivered)
-                    TextButton(
-                      onPressed: _working
-                          ? null
-                          : () => _leave(returnToLogin: activity == null),
-                      child: Text(
-                        activity == null
-                            ? 'Volver al acceso de adultos'
-                            : 'Usar otro código',
+                      title,
+                      style: textTheme.headlineSmall?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                ],
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      subtitle,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.94),
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Panel de ingreso del código temporal de 4 dígitos.
+class _CodePanel extends StatelessWidget {
+  final TextEditingController code;
+  final bool working;
+  final String? error;
+  final VoidCallback onEnter;
+  final VoidCallback onBack;
+
+  const _CodePanel({
+    required this.code,
+    required this.working,
+    required this.error,
+    required this.onEnter,
+    required this.onBack,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return _PanelShell(
+      accent: AppColors.primary,
+      header: const _PanelHeader(
+        gradient: AppColors.primaryGradient,
+        icon: Icons.pin_rounded,
+        title: 'Soy estudiante',
+        subtitle: 'Escribe el código que te dio el adulto.',
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppTextField(
+            controller: code,
+            label: 'Código de 4 dígitos',
+            enabled: !working,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: 12,
+              color: colors.textPrimary,
+            ),
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(4),
+            ],
+            onSubmitted: (_) => onEnter(),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _CodeProgressDots(controller: code),
+          if (error != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            StatusBanner(type: StatusBannerType.warning, message: error!),
+          ],
+          const SizedBox(height: AppSpacing.xl),
+          AppButton.primary(
+            label: 'Entrar',
+            icon: Icons.arrow_forward_rounded,
+            size: AppButtonSize.large,
+            isLoading: working,
+            expanded: true,
+            onPressed: working ? null : onEnter,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          TextButton(
+            onPressed: working ? null : onBack,
+            child: const Text('Volver al acceso de adultos'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Cuatro fichas que se iluminan conforme se escriben los dígitos.
+class _CodeProgressDots extends StatelessWidget {
+  final TextEditingController controller;
+
+  const _CodeProgressDots({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ExcludeSemantics(
+      child: AnimatedBuilder(
+        animation: controller,
+        builder: (context, _) {
+          final count = controller.text.length.clamp(0, 4);
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < 4; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: AnimatedContainer(
+                    duration: AppMotion.base,
+                    curve: AppMotion.playful,
+                    width: i < count ? 30 : 14,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      gradient: i < count ? AppColors.primaryGradient : null,
+                      color: i < count ? null : colors.border,
+                      borderRadius: AppRadius.pillAll,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Panel con el avance de la actividad asignada o el cierre al entregarla.
+class _ActivityPanel extends StatelessWidget {
+  final String title;
+  final String headerSubtitle;
+  final IconData headerIcon;
+  final Gradient gradient;
+  final Color accent;
+  final String message;
+  final double progress;
+  final String? error;
+  final String primaryLabel;
+  final IconData primaryIcon;
+  final bool primaryLoading;
+  final VoidCallback? onPrimary;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
+
+  const _ActivityPanel({
+    required this.title,
+    required this.headerSubtitle,
+    required this.headerIcon,
+    required this.gradient,
+    required this.accent,
+    required this.message,
+    required this.progress,
+    this.error,
+    required this.primaryLabel,
+    required this.primaryIcon,
+    required this.primaryLoading,
+    required this.onPrimary,
+    this.secondaryLabel,
+    this.onSecondary,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final theme = Theme.of(context);
+    final safeProgress = progress.clamp(0.0, 1.0);
+    return _PanelShell(
+      accent: accent,
+      header: _PanelHeader(
+        gradient: gradient,
+        icon: headerIcon,
+        title: title,
+        subtitle: headerSubtitle,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(height: 1.4),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: safeProgress),
+            duration: AppMotion.slow,
+            curve: AppMotion.standard,
+            builder: (context, value, _) => ClipRRect(
+              borderRadius: AppRadius.pillAll,
+              child: LinearProgressIndicator(
+                value: value,
+                minHeight: 12,
+                backgroundColor: colors.surfaceAlt,
+                valueColor: AlwaysStoppedAnimation(accent),
               ),
             ),
           ),
-        ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '${(safeProgress * 100).round()}% completado',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (error != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            StatusBanner(type: StatusBannerType.warning, message: error!),
+          ],
+          const SizedBox(height: AppSpacing.xl),
+          AppButton.primary(
+            label: primaryLabel,
+            icon: primaryIcon,
+            size: AppButtonSize.large,
+            isLoading: primaryLoading,
+            expanded: true,
+            color: accent,
+            onPressed: onPrimary,
+          ),
+          if (secondaryLabel != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
+          ],
+        ],
       ),
     );
   }

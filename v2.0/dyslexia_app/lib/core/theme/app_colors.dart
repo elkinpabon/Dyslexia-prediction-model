@@ -13,6 +13,9 @@ abstract final class AppColors {
   static const Color secondary = Color(0xFF00BFA6);
   static const Color secondaryDark = Color(0xFF00997F);
   static const Color accent = Color(0xFFFF7A59);
+  static const Color sunny = Color(0xFFFFC857);
+  static const Color sky = Color(0xFF5AB8FF);
+  static const Color grass = Color(0xFF65D6A6);
 
   // ---- Semánticos ----
   static const Color success = Color(0xFF2FBF71);
@@ -63,10 +66,10 @@ abstract final class AppColors {
 
   /// Gradiente estándar (claro → oscuro) derivado de un color base.
   static Gradient gradientOf(Color color) => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [color.withValues(alpha: 0.85), color],
-      );
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [color.withValues(alpha: 0.85), color],
+  );
 }
 
 /// Tokens semánticos que cambian según brightness (light/dark).

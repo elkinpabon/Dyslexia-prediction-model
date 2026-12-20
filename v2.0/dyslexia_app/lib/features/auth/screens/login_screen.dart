@@ -3,9 +3,9 @@ import 'package:logger/logger.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../data/services/api_exception.dart';
 import '../../../data/services/auth/mobile_auth_service.dart';
 import '../../../data/services/db/local_auth_exception.dart';
-import '../../../data/services/api_exception.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../updates/widgets/apk_update_notice.dart';
 import '../widgets/auth_card.dart';
@@ -14,7 +14,7 @@ import '../widgets/auth_header.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/auth_link_row.dart';
 
-/// Pantalla de inicio de sesión para padres/tutores.
+/// Pantalla de inicio de sesión para docentes, familias y tutores.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -79,13 +79,18 @@ class _LoginScreenState extends State<LoginScreen> {
   void _goToForgotPassword() =>
       Navigator.of(context).pushNamed(AppRoutes.forgotPassword);
 
+  void _goToStudent() => Navigator.of(
+    context,
+  ).pushNamedAndRemoveUntil(AppRoutes.student, (_) => false);
+
   @override
   Widget build(BuildContext context) {
+    final compactHeader = MediaQuery.sizeOf(context).height < 460;
     return AppScaffold(
       body: AuthLayout(
-        branding: const FadeSlideIn(
-          offset: Offset(-16, 0),
-          child: AuthHeader(),
+        branding: FadeSlideIn(
+          offset: const Offset(-16, 0),
+          child: AuthHeader(compact: compactHeader),
         ),
         form: FadeSlideIn(
           delay: AppMotion.fast,
@@ -95,7 +100,8 @@ class _LoginScreenState extends State<LoginScreen> {
               const ApkUpdateNotice(),
               AuthCard(
                 title: 'Inicia Sesión',
-                subtitle: 'Accede con tu cuenta',
+                subtitle: 'Accede con tu cuenta de docente o familia',
+                icon: Icons.waving_hand_rounded,
                 child: _LoginForm(
                   formKey: _formKey,
                   usernameController: _usernameController,
@@ -112,15 +118,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 onTap: _isLoading ? null : _goToForgotPassword,
               ),
               const SizedBox(height: AppSpacing.md),
-              AppButton.outline(
+              AppButton(
                 label: 'Soy estudiante',
-                icon: Icons.pin_outlined,
-                onPressed: _isLoading
-                    ? null
-                    : () => Navigator.of(context).pushNamedAndRemoveUntil(
-                        AppRoutes.student,
-                        (_) => false,
-                      ),
+                icon: Icons.pin_rounded,
+                variant: AppButtonVariant.secondary,
+                expanded: true,
+                onPressed: _isLoading ? null : _goToStudent,
               ),
               const SizedBox(height: AppSpacing.md),
               AuthLinkRow(
@@ -128,10 +131,42 @@ class _LoginScreenState extends State<LoginScreen> {
                 actionLabel: 'Regístrate aquí',
                 onTap: _isLoading ? null : _goToRegister,
               ),
+              const SizedBox(height: AppSpacing.lg),
+              const _ClinicalNote(),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Nota breve de transparencia visible antes de entrar.
+class _ClinicalNote extends StatelessWidget {
+  const _ClinicalNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          Icons.verified_user_outlined,
+          size: 16,
+          color: colors.textSecondary,
+        ),
+        const SizedBox(width: AppSpacing.xs + 2),
+        Flexible(
+          child: Text(
+            'El cribado es orientativo y no sustituye un diagnóstico.',
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: colors.textSecondary),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -200,7 +235,7 @@ class _LoginForm extends StatelessWidget {
           AuthFormMessage(message: errorMessage),
           AppButton.primary(
             label: isLoading ? 'Iniciando...' : 'Iniciar Sesión',
-            icon: Icons.login,
+            icon: Icons.login_rounded,
             isLoading: isLoading,
             expanded: true,
             size: AppButtonSize.large,

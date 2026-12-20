@@ -85,14 +85,43 @@ class _ChildStatisticsScreenState extends State<ChildStatisticsScreen>
   Widget build(BuildContext context) {
     return AppScaffold(
       appBar: AppBar(
-        title: Text('Estadísticas de ${widget.child.name}'),
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: const [
-            Tab(text: 'Resumen'),
-            Tab(text: 'Historial'),
-            Tab(text: 'Práctica'),
-          ],
+        title: Text(
+          'Estadísticas de ${widget.child.name}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(68),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xxl,
+                  0,
+                  AppSpacing.xxl,
+                  AppSpacing.md,
+                ),
+                child: KidsTabBar(
+                  controller: _tabController,
+                  tabs: const [
+                    KidsTabItem(
+                      label: 'Resumen',
+                      icon: Icons.dashboard_rounded,
+                    ),
+                    KidsTabItem(
+                      label: 'Historial',
+                      icon: Icons.history_rounded,
+                    ),
+                    KidsTabItem(
+                      label: 'Práctica',
+                      icon: Icons.sports_esports_rounded,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
       body: _buildBody(),
@@ -155,15 +184,33 @@ class _ClinicalDisclaimer extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.info.withValues(alpha: 0.08),
-        borderRadius: AppRadius.mdAll,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.info.withValues(alpha: 0.14),
+            AppColors.sky.withValues(alpha: 0.08),
+          ],
+        ),
+        borderRadius: AppRadius.lgAll,
         border: Border.all(color: AppColors.info.withValues(alpha: 0.35)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline_rounded,
-              color: AppColors.info, size: 20),
-          const SizedBox(width: AppSpacing.sm),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.info.withValues(alpha: 0.18),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.info_outline_rounded,
+              color: AppColors.info,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(
               'Los resultados del modelo son un cribado orientativo, '
@@ -171,6 +218,7 @@ class _ClinicalDisclaimer extends StatelessWidget {
               'especialista.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: context.colors.textSecondary,
+                height: 1.35,
               ),
             ),
           ),
@@ -196,7 +244,8 @@ class _SummaryTab extends StatelessWidget {
       return const EmptyState(
         icon: Icons.assignment_turned_in_rounded,
         title: 'Aún no hay tests de cribado',
-        message: 'Completa el Test de Cribado para ver la evaluación '
+        message:
+            'Completa el Test de Cribado para ver la evaluación '
             'del modelo aquí.',
       );
     }
@@ -204,7 +253,7 @@ class _SummaryTab extends StatelessWidget {
     final totalActivities = results.length;
     final averageAccuracy =
         results.fold<double>(0, (sum, r) => sum + r.probability) /
-            totalActivities;
+        totalActivities;
     final totalTime = results.fold<Duration>(
       Duration.zero,
       (sum, r) => sum + r.duration,
@@ -224,10 +273,8 @@ class _SummaryTab extends StatelessWidget {
     final divisor = results.any((r) => r.probability > 1) ? 100.0 : 1.0;
     final progressPoints = sorted
         .map(
-          (r) => ProgressPoint(
-            date: r.timestamp,
-            value: r.probability / divisor,
-          ),
+          (r) =>
+              ProgressPoint(date: r.timestamp, value: r.probability / divisor),
         )
         .toList();
 
@@ -353,7 +400,8 @@ class _PracticeTab extends StatelessWidget {
       return const EmptyState(
         icon: Icons.sports_esports_rounded,
         title: 'Aún no hay juegos de práctica',
-        message: 'Las sesiones de los juegos educativos aparecerán aquí. '
+        message:
+            'Las sesiones de los juegos educativos aparecerán aquí. '
             'La práctica no genera predicción del modelo.',
       );
     }
@@ -389,8 +437,9 @@ class _PracticeTile extends StatelessWidget {
     final colors = context.colors;
 
     final accuracyRaw = result.details['averageAccuracy'];
-    final accuracy =
-        accuracyRaw is num ? (accuracyRaw * 100).clamp(0, 100) : null;
+    final accuracy = accuracyRaw is num
+        ? (accuracyRaw * 100).clamp(0, 100)
+        : null;
     final date = result.timestamp;
 
     return AppCard(

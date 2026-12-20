@@ -20,8 +20,7 @@ abstract final class AppTheme {
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final semantic =
-        isDark ? AppSemanticColors.dark : AppSemanticColors.light;
+    final semantic = isDark ? AppSemanticColors.dark : AppSemanticColors.light;
 
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
@@ -32,8 +31,10 @@ abstract final class AppTheme {
       surface: semantic.surface,
     );
 
-    final textTheme =
-        AppTypography.textTheme(semantic.textPrimary, semantic.textPrimary);
+    final textTheme = AppTypography.textTheme(
+      semantic.textPrimary,
+      semantic.textPrimary,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -50,8 +51,9 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         backgroundColor: Colors.transparent,
         foregroundColor: semantic.textPrimary,
-        systemOverlayStyle:
-            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        systemOverlayStyle: isDark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         titleTextStyle: GoogleFonts.lexend(
           fontSize: 20,
           fontWeight: FontWeight.w600,
@@ -152,6 +154,8 @@ abstract final class AppTheme {
         hintStyle: TextStyle(
           color: semantic.textSecondary.withValues(alpha: 0.7),
         ),
+        prefixIconColor: semantic.textSecondary,
+        suffixIconColor: semantic.textSecondary,
       ),
 
       dialogTheme: DialogThemeData(
@@ -174,8 +178,9 @@ abstract final class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         elevation: 0,
-        backgroundColor:
-            isDark ? AppColors.surfaceAltDark : AppColors.textPrimaryLight,
+        backgroundColor: isDark
+            ? AppColors.surfaceAltDark
+            : AppColors.textPrimaryLight,
         contentTextStyle: GoogleFonts.lexend(
           fontSize: 14,
           fontWeight: FontWeight.w500,
@@ -197,6 +202,23 @@ abstract final class AppTheme {
         indicatorColor: AppColors.primary,
         indicatorSize: TabBarIndicatorSize.tab,
         dividerColor: Colors.transparent,
+      ),
+
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(64, 44),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xl,
+            vertical: AppSpacing.md,
+          ),
+          textStyle: GoogleFonts.lexend(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        ),
       ),
 
       floatingActionButtonTheme: FloatingActionButtonThemeData(

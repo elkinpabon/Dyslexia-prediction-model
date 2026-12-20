@@ -27,6 +27,8 @@ class AppTextField extends StatefulWidget {
   final TextCapitalization textCapitalization;
   final bool autocorrect;
   final Iterable<String>? autofillHints;
+  final TextAlign textAlign;
+  final TextStyle? style;
 
   const AppTextField({
     super.key,
@@ -48,6 +50,8 @@ class AppTextField extends StatefulWidget {
     this.textCapitalization = TextCapitalization.none,
     this.autocorrect = true,
     this.autofillHints,
+    this.textAlign = TextAlign.start,
+    this.style,
   });
 
   @override
@@ -71,6 +75,8 @@ class _AppTextFieldState extends State<AppTextField> {
       onFieldSubmitted: widget.onSubmitted,
       inputFormatters: widget.inputFormatters,
       maxLines: widget.obscure ? 1 : widget.maxLines,
+      textAlign: widget.textAlign,
+      style: widget.style,
       textCapitalization: widget.textCapitalization,
       autocorrect: !widget.obscure && widget.autocorrect,
       enableSuggestions: !widget.obscure && widget.autocorrect,

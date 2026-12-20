@@ -59,7 +59,15 @@ class _AboutScreenState extends State<AboutScreen> {
     final theme = Theme.of(context);
 
     return AppScaffold(
-      appBar: AppBar(title: const Text('Acerca de')),
+      appBar: AppBar(
+        title: const Text('Acerca de'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: AppSpacing.lg),
+            child: ThemeToggleButton(),
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         padding: AppSpacing.screen,
         child: Center(

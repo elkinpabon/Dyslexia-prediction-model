@@ -103,6 +103,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         subtitle: _codeRequested
             ? 'Pega el código que recibiste por correo'
             : 'Recibe un código en tu correo registrado',
+        icon: Icons.lock_reset_rounded,
         child: Form(
           key: _formKey,
           child: Column(
