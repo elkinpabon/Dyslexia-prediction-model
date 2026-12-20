@@ -10,7 +10,27 @@ permissions:
   contents: read
   id-token: write
 jobs:
+  mobile-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: v2.0/dyslexia_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.5'
+          channel: stable
+          cache: true
+      - name: Flutter analysis and tests
+        run: |
+          flutter pub get
+          flutter analyze --no-pub
+          flutter test --no-pub
   test-and-deploy:
+    needs: mobile-tests
     runs-on: ubuntu-latest
     defaults:
       run:
