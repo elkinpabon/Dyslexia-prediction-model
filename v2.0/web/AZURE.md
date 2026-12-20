@@ -27,3 +27,62 @@ La escala a cero reduce el consumo, pero puede causar arranques en frío. ACR,
 red, uso por encima de cuotas gratuitas y ElevenLabs pueden generar costes;
 revisar Azure Cost Management. El modelo es de cribado experimental, no es
 un diagnóstico ni está validado con las actividades móviles.
+
+## Actualizaciones Android desde el panel
+
+El panel **Actualizaciones Android** usa Azure Blob Storage privado. El
+navegador sube directamente a `staging/` mediante un enlace temporal de
+20 minutos; Flask verifica el paquete, la firma y la compilación antes
+de copiarlo a `verified/`. Confirmar **Publicar** cambia la versión
+ofrecida a los dispositivos; el APK se descarga desde Blob Storage, no
+desde el contenedor. No se necesita una réplica encendida todo el día.
+
+### Requisitos de Azure
+
+1. Crear o usar una cuenta **StorageV2 Standard_LRS**, con HTTPS obligatorio
+   y un contenedor **privado** (`android-updates` por defecto). La actividad
+   de Blob Storage y las descargas pueden consumir la cuota o el crédito.
+2. Configurar CORS **en el servicio Blob**, no solo en Flask. Autorizar el
+   origen HTTPS del panel, método `PUT` y cabeceras `Content-Type` y
+   `x-ms-blob-type`. Añadir un origen de desarrollo únicamente si hace falta.
+3. Inyectar estas variables en Container Apps:
+
+   | Variable | Valor |
+   |---|---|
+   | `APK_STORAGE_CONNECTION_STRING` | Secreto de la cuenta de almacenamiento dedicada. Se necesita una conexión con clave de cuenta para emitir enlaces SAS de blob; mantenerla en secretos de Azure. |
+   | `APK_STORAGE_CONTAINER` | Nombre del contenedor privado. Opcional si es `android-updates`. |
+   | `APK_SIGNER_SHA256` | Huella pública SHA-256 del **certificado de la versión instalada**, sin espacios; admite separadores `:`. No subir el keystore ni su contraseña a Azure. |
+
+4. Para limitar consumo, configurar una regla de ciclo de vida que elimine
+   objetos del prefijo `android-updates/staging/` tras un día. No aplicar
+   esta regla a `verified/`, porque allí vive la versión servida.
+
+El panel muestra un aviso si falta el almacenamiento o la huella. Estos
+secretos y la regla CORS no se crean al hacer push del repositorio. La
+imagen Azure incorpora `aapt` y `apksigner`. Para probar localmente se
+pueden configurar `APK_AAPT` y `APK_APKSIGNER` con las rutas del SDK.
+
+### Preparar y distribuir una versión
+
+1. Verificar el APK instalado antes de elegir el certificado de distribución:
+   `apksigner verify --print-certs APK_INSTALADO.apk`. Comparar la huella
+   pública con la del APK de release. Si no es la misma, Android no puede
+   actualizar esa instalación en el sitio.
+2. Cuando se autorice la compilación, firmar para distribución usando
+   `android/key.properties`, aumentar la compilación (`versionCode` o
+   número después de `+` en `pubspec.yaml`) y generar **un APK universal**
+   sin `--split-per-abi`. Debe incluir ARM de 32 y 64 bits y firma v2 o v3.
+3. Subir el APK desde el panel, escribir las novedades y esperar la
+   confirmación de **Borrador**. Pulsar **Publicar** cuando se quiera ofrecer
+   la actualización. La API no permite publicar una compilación inferior o
+   igual a la actual.
+4. El primer APK que incorpora el actualizador se instala manualmente
+   encima de la app, con la misma firma y un código de compilación
+   superior. Desde ahí, el aviso aparece en el acceso y en inicio, y se
+   puede buscar manualmente en **Acerca de**. Android solicita confirmar la
+   instalación y puede pedir autorizar a DyslexiaApp como origen la primera vez.
+
+Las pruebas usan Blob Storage simulado y no publican una versión. Para
+validar el despliegue completo en un equipo Android, probar primero una
+compilación firmada en un dispositivo de prueba y verificar que conserva
+la sesión e historial al actualizar desde el panel.

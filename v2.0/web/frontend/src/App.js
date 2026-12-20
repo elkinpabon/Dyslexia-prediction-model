@@ -8,12 +8,14 @@ import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import MenuRounded from '@mui/icons-material/MenuRounded';
 import MenuBookRounded from '@mui/icons-material/MenuBookRounded';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
+import SystemUpdateRounded from '@mui/icons-material/SystemUpdateRounded';
 import Dashboard from './components/Dashboard';
 import Users from './components/Users';
 import Results from './components/Results';
 import Login from './components/Login';
 import LearningDashboard from './features/learning/LearningDashboard';
 import { adultAuth } from './features/learning/learningApi';
+import ApkUpdates from './features/updates/ApkUpdates';
 import { authService } from './services/api';
 import theme from './theme';
 
@@ -23,6 +25,7 @@ const items = [
   { text: 'Usuarios y perfiles', icon: <PeopleAltRounded />, path: '/users', description: 'Tutores y niños' },
   { text: 'Resultados', icon: <AssessmentRounded />, path: '/results', description: 'Evaluaciones de cribado' },
   { text: 'Seguimiento', icon: <AssessmentRounded />, path: '/seguimiento', description: 'Actividades de estudiantes' },
+  { text: 'Actualizaciones Android', icon: <SystemUpdateRounded />, path: '/actualizaciones', description: 'Publicación de APK' },
 ];
 
 function RequireAuth({ children }) {
@@ -106,6 +109,7 @@ export default function App() {
       <Route path="/users" element={<Users />} />
       <Route path="/results" element={<Results />} />
       <Route path="/seguimiento" element={<LearningDashboard admin />} />
+      <Route path="/actualizaciones" element={<ApkUpdates />} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes></AdminLayout></RequireAuth>} />
   </Routes></BrowserRouter></ThemeProvider>;

@@ -55,6 +55,8 @@ def create_app(config_class=None):
     app.register_blueprint(mobile_bp)
     from app.routes.learning import learning_bp
     app.register_blueprint(learning_bp)
+    from app.routes.apk_updates import apk_updates_bp
+    app.register_blueprint(apk_updates_bp)
 
     # El panel empaquetado comparte origen HTTPS con /api en Azure.
     panel_dir = Path(os.getenv('PANEL_STATIC_DIR', ''))

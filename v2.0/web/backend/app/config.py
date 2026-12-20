@@ -35,6 +35,13 @@ class Config:
     MOBILE_ACCESS_SECONDS = 15 * 60
     MOBILE_REFRESH_SECONDS = 30 * 24 * 3600
     MOBILE_AUTH_MAX_REQUESTS = 30
+    APK_STORAGE_CONNECTION_STRING = os.getenv('APK_STORAGE_CONNECTION_STRING', '')
+    APK_STORAGE_CONTAINER = os.getenv('APK_STORAGE_CONTAINER', 'android-updates')
+    APK_SIGNER_SHA256 = os.getenv('APK_SIGNER_SHA256', '')
+    APK_PACKAGE_NAME = 'ec.espe.edu.dyslexia_app'
+    APK_MAX_BYTES = 150 * 1024 * 1024
+    APK_AAPT = os.getenv('APK_AAPT', 'aapt')
+    APK_APKSIGNER = os.getenv('APK_APKSIGNER', 'apksigner')
     SMTP_HOST = os.getenv('SMTP_HOST', '')
     SMTP_PORT = int(os.getenv('SMTP_PORT', '587'))
     SMTP_USER = os.getenv('SMTP_USER', '')

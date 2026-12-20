@@ -5,10 +5,13 @@ RUN npm ci
 COPY web/frontend/ ./
 RUN npm run build
 
-FROM python:3.10-slim
+FROM python:3.10-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 FLASK_ENV=production \
     PANEL_STATIC_DIR=/app/panel PORT=8080
 WORKDIR /app
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends aapt apksigner \
+    && rm -rf /var/lib/apt/lists/*
 COPY web/backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY web/backend/ ./
