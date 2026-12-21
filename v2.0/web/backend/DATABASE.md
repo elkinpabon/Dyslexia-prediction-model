@@ -50,14 +50,10 @@ python scripts/instalar_esquema.py
 python run.py
 ```
 
-El instalador prepara TiDB sin reemplazar las tablas existentes. En desarrollo
-local, el backend crea las tablas SQLite al arrancar.
+El instalador prepara una base TiDB con exactamente 27 tablas. No reemplaza
+tablas existentes ni importa cuentas o historiales. En desarrollo local, el
+backend crea las tablas SQLite al arrancar.
 `GET /api/health` comprueba también la base y devuelve 503 si no puede consultarla.
-
-Para una instalación previa que todavía tenga `perfiles_adultos`, el corte
-coordinado usa `scripts/consolidar_perfiles_adultos.py --preparar-en-mantenimiento`
-antes de desplegar la nueva revisión. Después de verificar los accesos se
-retira la tabla separada con `--retirar-tras-verificar-despliegue`.
 
 ```powershell
 python scripts/check_database.py
@@ -91,8 +87,8 @@ para el flujo, los permisos y la migración de cuentas locales.
 Cada aula pertenece a una cuenta docente y solo admite perfiles de esa cuenta.
 El flujo actual de seguimiento no comparte acceso entre docentes.
 
-- Una actividad asignada guarda el progreso en `tareas_asignadas` y
-  `rondas_tarea_asignada`. La entrega queda registrada aunque la inferencia esté
+- Una actividad asignada guarda el progreso en `asignaciones_actividad` y
+  `rondas_asignacion`. La entrega queda registrada aunque la inferencia esté
   caída. Desde el seguimiento, el adulto puede volver a solicitar el resultado.
 - Los códigos de cuatro dígitos se canjean una sola vez, caducan en diez
   minutos y se validan con un límite de intentos compartido por la API.

@@ -3,8 +3,9 @@ Servicio de base de datos para operaciones CRUD
 """
 import logging
 from datetime import datetime
-from app.models.database import db, User, Child, TestResult, ActivityRound
-from sqlalchemy.exc import SQLAlchemyError
+from uuid import uuid4
+from app.models.database import db, User, Child, TestResult, ActivityRound, SesionActividad, VersionModelo
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 logger = logging.getLogger(__name__)
 
@@ -106,9 +107,11 @@ class DatabaseService:
                 db.session.flush()
             
             # Preparar datos del niño con valores por defecto
-            child = Child(
+            from app.services.learning_service import personal_child
+
+            child = personal_child(
+                user_id,
                 id=child_data.get('id'),
-                user_id=user_id,
                 name=child_data.get('name', 'Sin nombre'),
                 age=child_data.get('age', 0),
                 gender=child_data.get('gender', 'M'),  # Por defecto 'M'
@@ -167,9 +170,9 @@ class DatabaseService:
             if not child:
                 return None
             
-            for key, value in child_data.items():
-                if hasattr(child, key):
-                    setattr(child, key, value)
+            for key in ('name', 'age', 'gender', 'birth_date'):
+                if key in child_data:
+                    setattr(child, key, child_data[key])
             
             child.updated_at = datetime.utcnow()
             db.session.commit()
@@ -218,9 +221,11 @@ class DatabaseService:
         """Obtener o crear niño si no existe"""
         child = Child.query.get(child_id)
         if not child and child_data:
-            child = Child(
+            from app.services.learning_service import personal_child
+
+            child = personal_child(
+                child_data['user_id'],
                 id=child_id,
-                user_id=child_data.get('user_id', 'unknown'),
                 name=child_data.get('name', f'Niño {child_id}'),
                 age=child_data.get('age', 0),
                 gender=child_data.get('gender', 'Unknown'),
@@ -234,13 +239,13 @@ class DatabaseService:
     # ============ TEST RESULTS ============
     
     @staticmethod
-    def create_test_result(result_data, *, commit=True):
+    def create_test_result(result_data, *, sesion=None, commit=True):
         """Crear un nuevo resultado de prueba"""
         try:
             # Asegurar que el usuario existe
             user_id = result_data['user_id']
             user_info = result_data.get('user_info', {})
-            DatabaseService.get_or_create_user(user_id, user_info)
+            account = DatabaseService.get_or_create_user(user_id, user_info)
             
             # Asegurar que el niño existe (si se proporciona)
             child_id = result_data.get('child_id')
@@ -248,10 +253,44 @@ class DatabaseService:
                 child_info = result_data.get('child_info', {})
                 child_info['user_id'] = user_id  # Vincular al padre
                 DatabaseService.get_or_create_child(child_id, child_info)
-            
+
+            from app.models.learning import MembresiaEspacio
+            from app.services.learning_service import set_adult_role
+
+            if not db.session.get(MembresiaEspacio, (user_id, user_id)):
+                set_adult_role(account)
+                db.session.flush()
+            detalles = result_data.get('details') or {}
+            version = detalles.get('model_version') or 'no-registrada'
+            modelo_id = 'cribado-' + version
+            if db.session.get(VersionModelo, modelo_id) is None:
+                try:
+                    with db.session.begin_nested():
+                        db.session.add(VersionModelo(
+                            id=modelo_id, codigo_modelo='cribado', version=version,
+                            referencia_artefacto='bundle de cribado',
+                        ))
+                except IntegrityError:
+                    if db.session.get(VersionModelo, modelo_id) is None:
+                        raise
+            nueva_sesion = sesion is None
+            if nueva_sesion:
+                duracion = result_data.get('duration_seconds')
+                sesion_id = uuid4().hex
+                sesion = SesionActividad(
+                    id=sesion_id, space_id=user_id, owner_id=user_id, child_id=child_id,
+                    version_id='screening_test', client_id=sesion_id,
+                    origen='movil' if child_id else 'administrativo',
+                    edad_durante_actividad=user_info.get('age'),
+                    genero_durante_actividad=user_info.get('gender'),
+                    espanol_materno_durante_actividad=user_info.get('native_lang'),
+                    otro_idioma_durante_actividad=user_info.get('other_lang'),
+                    duracion_ms=duracion * 1000 if duracion is not None else None,
+                )
+
             test_result = TestResult(
-                user_id=user_id,
-                child_id=child_id,
+                sesion=sesion,
+                model_id=modelo_id,
                 activity_id=result_data['activity_id'],
                 activity_name=result_data['activity_name'],
                 result=result_data['result'],
@@ -268,10 +307,10 @@ class DatabaseService:
             db.session.flush()  # Para obtener el ID
             
             # Crear rondas si existen
-            if 'rounds' in result_data and result_data['rounds']:
+            if nueva_sesion and result_data.get('rounds'):
                 for round_data in result_data['rounds']:
                     activity_round = ActivityRound(
-                        test_result_id=test_result.id,
+                        space_id=sesion.space_id, session_id=sesion.id, version_id=sesion.version_id,
                         round_number=round_data['round_number'],
                         clicks=round_data.get('clicks', 0),
                         hits=round_data.get('hits', 0),
@@ -331,6 +370,8 @@ class DatabaseService:
             
             # Calcular riesgo promedio
             avg_risk = db.session.query(db.func.avg(TestResult.probability)).scalar()
+            if avg_risk is not None:
+                avg_risk = float(avg_risk) * 100
             
             return {
                 'total_users': total_users,
@@ -348,4 +389,5 @@ class DatabaseService:
     @staticmethod
     def get_rounds_by_test(test_result_id):
         """Obtener rondas de un resultado de prueba"""
-        return ActivityRound.query.filter_by(test_result_id=test_result_id).order_by(ActivityRound.round_number).all()
+        result = db.session.get(TestResult, test_result_id)
+        return result.rounds if result else []

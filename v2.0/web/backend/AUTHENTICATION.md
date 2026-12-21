@@ -40,7 +40,7 @@ El registro devuelve `profile`, `access_token`, `refresh_token`,
 ## Persistencia de cuentas
 
 El backend usa `cuentas`, `sesiones_acceso`, `recuperaciones_contrasena` y
-`datos_movil_alumno`. La instalación se describe en [DATABASE.md](DATABASE.md).
+`alumnos`. La instalación se describe en [DATABASE.md](DATABASE.md).
 
 **No desinstales antes del primer login con la nueva versión.** Introduce el
 usuario y contraseña que tenías: se intenta primero el acceso remoto y, si aún

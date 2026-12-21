@@ -3,7 +3,7 @@
 import hmac
 import re
 import secrets
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from ipaddress import ip_address
 from uuid import uuid4
 
@@ -11,10 +11,10 @@ from flask import current_app
 from sqlalchemy import and_, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 
-from app.models.database import Child, TestResult, db
+from app.models.database import ActivityRound, Child, SesionActividad, TestResult, TrabajoCribado, db
 from app.models.learning import (
-    AdultLearningProfile, Classroom, ClassroomStudent, LearningAssignment, LearningRound,
-    StudentAccessCode, StudentCodeRate, StudentSession,
+    Classroom, ClassroomStudent, Espacio, LearningAssignment, LearningRound, MembresiaEspacio,
+    StudentAccessCode, StudentCodeRate, StudentSession, VersionActividad,
 )
 from app.services.mobile_auth_service import AccountError, token_hash
 
@@ -29,24 +29,60 @@ ACTIVITIES = {
 }
 
 
+def instalar_catalogo(conexion):
+    tabla = VersionActividad.__table__
+    existentes = set(conexion.scalars(select(VersionActividad.id)))
+    nuevas = [
+        dict(id_version_actividad=clave, codigo_actividad=clave, version='1',
+             tipo_actividad='cribado' if clave == 'screening_test' else 'practica',
+             nombre=nombre, rondas_esperadas=rondas)
+        for clave, (nombre, rondas) in ACTIVITIES.items() if clave not in existentes
+    ]
+    if nuevas:
+        conexion.execute(tabla.insert(), nuevas)
+
+
 def adult_role(account_id):
-    profile = db.session.get(AdultLearningProfile, account_id)
+    profile = db.session.get(MembresiaEspacio, (account_id, account_id))
     return bool(profile and profile.is_teacher)
 
 
-def set_adult_role(account, is_teacher):
+def personal_space(account_id):
+    espacio = db.session.get(Espacio, account_id)
+    if espacio is None:
+        espacio = Espacio(id=account_id, tipo='personal', nombre='Espacio personal')
+        db.session.add(espacio)
+        db.session.flush()
+    if espacio.tipo != 'personal' or espacio.estado != 'activo':
+        raise AccountError('El espacio personal no está disponible.', 403, 'ESPACIO_NO_DISPONIBLE')
+    return espacio
+
+
+def personal_child(owner_id, **fields):
+    return Child(
+        space_id=personal_space(owner_id).id, user_id=owner_id,
+        age_declared_on=date.today() if not fields.get('birth_date') else None,
+        **fields,
+    )
+
+
+def set_adult_role(account, is_teacher=False):
     if not isinstance(is_teacher, bool):
         raise AccountError('Indica si usarás una cuenta docente.')
-    profile = db.session.get(AdultLearningProfile, account.id)
+    personal_space(account.id)
+    profile = db.session.get(MembresiaEspacio, (account.id, account.id))
+    rol = 'docente' if is_teacher else 'responsable'
     if profile is None:
-        db.session.add(AdultLearningProfile(account_id=account.id, is_teacher=is_teacher))
+        db.session.add(MembresiaEspacio(espacio_id=account.id, account_id=account.id, rol=rol))
+    elif profile.desactivada_en is None:
+        profile.rol = rol
     else:
-        profile.is_teacher = is_teacher
+        raise AccountError('La membresía del espacio está desactivada.', 403, 'MEMBRESIA_DESACTIVADA')
 
 
 def classroom_for(owner_id, classroom_id):
     classroom = db.session.scalar(select(Classroom).where(
-        Classroom.id == classroom_id, Classroom.owner_id == owner_id))
+        Classroom.id == classroom_id, Classroom.owner_id == owner_id, Classroom.archivada_en.is_(None)))
     if classroom is None:
         raise AccountError('Aula no encontrada.', 404, 'CLASSROOM_NOT_FOUND')
     return classroom
@@ -79,21 +115,26 @@ def owned_child(owner_id, child_id, *, lock=False):
 
 def place_student(owner_id, child_id, classroom_id):
     child = owned_child(owner_id, child_id, lock=True)
-    placement = db.session.get(ClassroomStudent, child.id, with_for_update=True)
-    if classroom_id is None:
-        if placement:
-            db.session.delete(placement)
-    else:
-        classroom = classroom_for(owner_id, classroom_id)
-        if placement is None:
-            db.session.add(ClassroomStudent(child_id=child.id, classroom_id=classroom.id))
-        else:
-            placement.classroom_id = classroom.id
+    placement = db.session.scalar(select(ClassroomStudent).where(
+        ClassroomStudent.space_id == child.space_id, ClassroomStudent.child_id == child.id,
+        ClassroomStudent.finalizada_en.is_(None),
+    ).with_for_update())
+    if placement and placement.classroom_id == classroom_id:
+        return
+    if classroom_id is not None:
+        classroom_for(owner_id, classroom_id)
+    now = datetime.utcnow()
+    if placement:
+        placement.finalizada_en = now
+    if classroom_id is not None:
+        db.session.add(ClassroomStudent(
+            space_id=child.space_id, child_id=child.id, classroom_id=classroom_id, iniciada_en=now,
+        ))
     db.session.commit()
 
 
 def check_authorization(child):
-    if not child.mobile_profile or not child.mobile_profile.consent:
+    if not child.consent:
         raise AccountError('Confirma la autorización del niño antes de asignar una actividad.', 403,
                            'CONSENT_REQUIRED')
 
@@ -131,10 +172,13 @@ def assignment_data(attempt, code=None):
 
 
 def dashboard(owner_id, *, admin=False):
-    classes = select(Classroom).order_by(Classroom.name, Classroom.id)
+    classes = select(Classroom).where(Classroom.archivada_en.is_(None)).order_by(Classroom.name, Classroom.id)
     students = (
         select(Child, ClassroomStudent.classroom_id)
-        .outerjoin(ClassroomStudent, ClassroomStudent.child_id == Child.id)
+        .outerjoin(ClassroomStudent, and_(
+            ClassroomStudent.space_id == Child.space_id, ClassroomStudent.child_id == Child.id,
+            ClassroomStudent.finalizada_en.is_(None),
+        ))
         .order_by(Child.name, Child.id)
     )
     assignment_query = select(LearningAssignment, StudentAccessCode).outerjoin(
@@ -192,12 +236,11 @@ def create_assignment(owner_id, child_id, data):
     ).limit(1).with_for_update())
     if active:
         raise AccountError('Continúa o cancela primero la actividad asignada.', 409, 'ASSIGNMENT_ACTIVE')
-    profile = child.mobile_profile
     attempt = LearningAssignment(
-        id=uuid4().hex, owner_id=owner_id, child_id=child.id, client_id=client_id,
+        id=uuid4().hex, space_id=child.space_id, owner_id=owner_id, child_id=child.id, client_id=client_id,
         activity=activity, expected_rounds=ACTIVITIES[activity][1], created_at=datetime.utcnow(),
         demographics={'age': child.age, 'gender': child.gender,
-                      'native_lang': profile.native_lang, 'other_lang': profile.other_lang},
+                       'native_lang': child.native_lang, 'other_lang': child.other_lang},
     )
     db.session.add(attempt)
     db.session.commit()
@@ -383,8 +426,26 @@ def record_progress(attempt, data, *, finish=False):
     attempt.updated_at = now
     if finish:
         attempt.submitted_at = now
+        demographics = attempt.demographics
+        sesion = SesionActividad(
+            id=attempt.id, space_id=attempt.space_id, owner_id=attempt.owner_id,
+            child_id=attempt.child_id, version_id=attempt.activity, client_id=attempt.id,
+            origen='asignada', edad_durante_actividad=demographics['age'],
+            genero_durante_actividad=demographics['gender'],
+            espanol_materno_durante_actividad=demographics['native_lang'],
+            otro_idioma_durante_actividad=demographics['other_lang'],
+            finalizada_en=now, recibida_en=now, duracion_ms=attempt.elapsed_seconds * 1000,
+        )
+        db.session.add(sesion)
+        db.session.flush()
+        attempt.session_id = sesion.id
+        db.session.add_all(ActivityRound(
+            space_id=sesion.space_id, session_id=sesion.id, version_id=sesion.version_id, **round_data,
+        ) for round_data in rounds)
         if attempt.activity != 'screening_test':
             attempt.completed_at = now
+        else:
+            db.session.add(TrabajoCribado(space_id=sesion.space_id, session_id=sesion.id))
     db.session.commit()
 
 
@@ -427,7 +488,13 @@ def evaluate_assignment(attempt):
     }
     user, rounds = validate_evaluation_payload(payload)
     prediction = inference_service.predict(user, rounds)
-    result = db_service.create_test_result(_build_test_result(payload, user, prediction), commit=False)
+    sesion = db.session.get(SesionActividad, (attempt.space_id, attempt.session_id))
+    trabajo = db.session.get(TrabajoCribado, (attempt.space_id, attempt.session_id))
+    if sesion is None or trabajo is None:
+        raise AccountError('No consta la sesión entregada.', 409, 'SESION_NO_ENCONTRADA')
+    result = db_service.create_test_result(_build_test_result(payload, user, prediction), sesion=sesion, commit=False)
     attempt.result_id = result.id
     attempt.completed_at = datetime.utcnow()
+    trabajo.estado = 'completado'
+    trabajo.intentos_tecnicos += 1
     db.session.commit()

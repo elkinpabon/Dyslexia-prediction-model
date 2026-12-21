@@ -66,18 +66,25 @@ CREATE TABLE `membresias_espacio` (
 CREATE TABLE `alumnos` (
   `id_espacio` varchar(50) NOT NULL,
   `id_alumno` varchar(50) NOT NULL,
+  `id_titular_app` varchar(50),
+  `id_dispositivo` varchar(128),
   `nombre_uso` varchar(100) NOT NULL,
   `fecha_nacimiento` date COMMENT 'Usar fecha exacta o edad declarada, nunca ambas',
   `edad_declarada` tinyint unsigned,
   `edad_declarada_el` date,
   `genero_informado` varchar(16),
-  `espanol_lengua_materna` boolean,
-  `habla_otro_idioma` boolean,
+  `espanol_lengua_materna` boolean NOT NULL DEFAULT true,
+  `habla_otro_idioma` boolean NOT NULL DEFAULT false,
+  `consentimiento_historico` boolean NOT NULL DEFAULT false,
+  `notas` text,
   `estado` varchar(20) NOT NULL,
   `creado_en` datetime(6) NOT NULL,
   `actualizado_en` datetime(6) NOT NULL,
   PRIMARY KEY (`id_espacio`, `id_alumno`),
-  FOREIGN KEY (`id_espacio`) REFERENCES `espacios` (`id_espacio`)
+  UNIQUE KEY `identificador_alumno` (`id_alumno`),
+  UNIQUE KEY `dispositivo_por_titular` (`id_titular_app`, `id_dispositivo`),
+  FOREIGN KEY (`id_espacio`) REFERENCES `espacios` (`id_espacio`),
+  CONSTRAINT `titular_del_perfil` FOREIGN KEY (`id_titular_app`) REFERENCES `cuentas` (`id_cuenta`)
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE `aulas` (
@@ -88,6 +95,7 @@ CREATE TABLE `aulas` (
   `creada_en` datetime(6) NOT NULL,
   `archivada_en` datetime(6),
   PRIMARY KEY (`id_espacio`, `id_aula`),
+  UNIQUE KEY `identificador_aula` (`id_aula`),
   UNIQUE KEY `aulas_indice_3` (`id_espacio`, `periodo_escolar`, `nombre`),
   FOREIGN KEY (`id_espacio`) REFERENCES `espacios` (`id_espacio`)
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
@@ -100,8 +108,8 @@ CREATE TABLE `matriculas_aula` (
   `finalizada_en` datetime(6),
   PRIMARY KEY (`id_espacio`, `id_aula`, `id_alumno`, `iniciada_en`),
   KEY `matriculas_aula_indice_4` (`id_espacio`, `id_alumno`, `finalizada_en`),
-  FOREIGN KEY (`id_espacio`, `id_aula`) REFERENCES `aulas` (`id_espacio`, `id_aula`),
-  FOREIGN KEY (`id_espacio`, `id_alumno`) REFERENCES `alumnos` (`id_espacio`, `id_alumno`)
+  FOREIGN KEY (`id_espacio`, `id_aula`) REFERENCES `aulas` (`id_espacio`, `id_aula`) ON DELETE CASCADE,
+  FOREIGN KEY (`id_espacio`, `id_alumno`) REFERENCES `alumnos` (`id_espacio`, `id_alumno`) ON DELETE CASCADE
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE `permisos_alumno` (
@@ -185,13 +193,13 @@ CREATE TABLE `tareas_version_actividad` (
 CREATE TABLE `sesiones_actividad` (
   `id_espacio` varchar(50) NOT NULL,
   `id_sesion_actividad` varchar(50) NOT NULL,
-  `id_alumno` varchar(50) NOT NULL,
+  `id_alumno` varchar(50) COMMENT 'Nulo solo para registros administrativos sin perfil',
   `id_version_actividad` varchar(50) NOT NULL,
   `supervisada_por_cuenta` varchar(50) NOT NULL,
   `id_autorizacion` varchar(50) COMMENT 'Nulo solo en historico no verificable',
   `id_intento_dispositivo` varchar(128) NOT NULL,
   `id_resultado_legado` bigint UNIQUE,
-  `origen` varchar(16) NOT NULL COMMENT 'movil o historico',
+  `origen` varchar(16) NOT NULL COMMENT 'movil, asignada, administrativo o historico',
   `edad_durante_actividad` tinyint unsigned,
   `genero_durante_actividad` varchar(16),
   `espanol_materno_durante_actividad` boolean,
@@ -204,13 +212,14 @@ CREATE TABLE `sesiones_actividad` (
   UNIQUE KEY `sesiones_actividad_indice_9` (`id_espacio`, `id_intento_dispositivo`),
   UNIQUE KEY `sesiones_actividad_indice_10` (`id_espacio`, `id_sesion_actividad`, `id_version_actividad`),
   KEY `sesiones_actividad_indice_11` (`id_espacio`, `id_alumno`, `finalizada_en`, `id_sesion_actividad`),
-  FOREIGN KEY (`id_espacio`, `id_alumno`) REFERENCES `alumnos` (`id_espacio`, `id_alumno`),
-  FOREIGN KEY (`id_espacio`, `supervisada_por_cuenta`) REFERENCES `membresias_espacio` (`id_espacio`, `id_cuenta`),
+  FOREIGN KEY (`id_espacio`, `id_alumno`) REFERENCES `alumnos` (`id_espacio`, `id_alumno`) ON DELETE CASCADE,
+  FOREIGN KEY (`id_espacio`, `supervisada_por_cuenta`) REFERENCES `membresias_espacio` (`id_espacio`, `id_cuenta`) ON DELETE CASCADE,
   FOREIGN KEY (`id_espacio`, `id_alumno`, `id_autorizacion`) REFERENCES `autorizaciones_alumno` (`id_espacio`, `id_alumno`, `id_autorizacion`),
   FOREIGN KEY (`id_version_actividad`) REFERENCES `versiones_actividad` (`id_version_actividad`)
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE `rondas_sesion` (
+  `id_ronda_api` int NOT NULL AUTO_INCREMENT,
   `id_espacio` varchar(50) NOT NULL,
   `id_sesion_actividad` varchar(50) NOT NULL,
   `numero_ronda` smallint unsigned NOT NULL,
@@ -222,10 +231,12 @@ CREATE TABLE `rondas_sesion` (
   `puntuacion` double,
   `numero_intentos` smallint unsigned,
   `duracion_ms` int unsigned,
+  `duracion_segundos` double,
   `reaccion_media_ms` int unsigned,
   `registrada_en` datetime(6),
   PRIMARY KEY (`id_espacio`, `id_sesion_actividad`, `numero_ronda`),
-  FOREIGN KEY (`id_espacio`, `id_sesion_actividad`, `id_version_actividad`) REFERENCES `sesiones_actividad` (`id_espacio`, `id_sesion_actividad`, `id_version_actividad`),
+  UNIQUE KEY `identificador_ronda_api` (`id_ronda_api`),
+  FOREIGN KEY (`id_espacio`, `id_sesion_actividad`, `id_version_actividad`) REFERENCES `sesiones_actividad` (`id_espacio`, `id_sesion_actividad`, `id_version_actividad`) ON DELETE CASCADE,
   FOREIGN KEY (`id_version_actividad`, `numero_tarea`) REFERENCES `tareas_version_actividad` (`id_version_actividad`, `numero_tarea`)
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
@@ -241,7 +252,7 @@ CREATE TABLE `trabajos_cribado` (
   `actualizado_en` datetime(6) NOT NULL,
   PRIMARY KEY (`id_espacio`, `id_sesion_actividad`),
   KEY `trabajos_cribado_indice_12` (`estado`, `proximo_intento_en`),
-  FOREIGN KEY (`id_espacio`, `id_sesion_actividad`) REFERENCES `sesiones_actividad` (`id_espacio`, `id_sesion_actividad`)
+  FOREIGN KEY (`id_espacio`, `id_sesion_actividad`) REFERENCES `sesiones_actividad` (`id_espacio`, `id_sesion_actividad`) ON DELETE CASCADE
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE `versiones_modelo` (
@@ -254,6 +265,7 @@ CREATE TABLE `versiones_modelo` (
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE `resultados_cribado` (
+  `id_resultado_api` int NOT NULL AUTO_INCREMENT,
   `id_espacio` varchar(50) NOT NULL,
   `id_sesion_actividad` varchar(50) NOT NULL,
   `id_version_modelo` varchar(50) NOT NULL,
@@ -264,8 +276,18 @@ CREATE TABLE `resultados_cribado` (
   `recomendacion_emitida` text,
   `version_recomendacion` varchar(32),
   `evaluado_en` datetime(6) NOT NULL,
+  `id_actividad` varchar(50) NOT NULL,
+  `nombre_actividad` varchar(100) NOT NULL,
+  `confianza` double NOT NULL,
+  `duracion_segundos` int,
+  `total_toques` int,
+  `total_aciertos` int,
+  `total_errores` int,
+  `detalles` json,
+  `creado_en` datetime(6) NOT NULL,
   PRIMARY KEY (`id_espacio`, `id_sesion_actividad`),
-  FOREIGN KEY (`id_espacio`, `id_sesion_actividad`) REFERENCES `sesiones_actividad` (`id_espacio`, `id_sesion_actividad`),
+  UNIQUE KEY `identificador_resultado_api` (`id_resultado_api`),
+  FOREIGN KEY (`id_espacio`, `id_sesion_actividad`) REFERENCES `sesiones_actividad` (`id_espacio`, `id_sesion_actividad`) ON DELETE CASCADE,
   FOREIGN KEY (`id_version_modelo`) REFERENCES `versiones_modelo` (`id_version_modelo`)
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 

@@ -128,15 +128,16 @@ def create_app(config_class=None):
 
         if db.engine.dialect.name == 'sqlite':
             db.create_all()
+            from app.services.learning_service import instalar_catalogo
+
+            with db.engine.begin() as conexion:
+                instalar_catalogo(conexion)
         else:
             from sqlalchemy import inspect
 
             esquema = inspect(db.engine)
-            if not set(db.metadata.tables).issubset(esquema.get_table_names()):
-                raise RuntimeError('Faltan tablas. Ejecuta scripts/instalar_esquema.py antes de arrancar la API.')
-            if not {'genero', 'espanol_materno', 'otro_idioma'}.issubset(
-                columna['name'] for columna in esquema.get_columns('cuentas')
-            ):
-                raise RuntimeError('Falta consolidar el perfil adulto en cuentas.')
+            tablas = set(esquema.get_table_names())
+            if len(tablas) != 27 or not set(db.metadata.tables).issubset(tablas):
+                raise RuntimeError('La API requiere el esquema escolar de 27 tablas.')
 
     return app

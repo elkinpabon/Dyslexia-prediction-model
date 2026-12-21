@@ -8,6 +8,8 @@ import pytest
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.exc import IntegrityError
 
+from app import create_app
+from app.config import TestingConfig
 from app.database_config import database_settings
 
 
@@ -49,7 +51,7 @@ def test_todas_las_tablas_del_modelo_existen(conexion_mer):
     }
     esquema = inspect(conexion_mer)
     assert esperadas.issubset(esquema.get_table_names())
-    assert sum(len(esquema.get_foreign_keys(tabla)) for tabla in esperadas) == 37
+    assert sum(len(esquema.get_foreign_keys(tabla)) for tabla in esperadas) == 39
 
 
 def test_asignacion_ronda_codigo_y_sesion_respetan_su_alumno(conexion_mer):
@@ -147,3 +149,59 @@ def test_canal_apk_referencia_una_version_existente(conexion_mer):
         SELECT nombre_version FROM publicaciones_apk JOIN canales_apk USING (codigo_version)
         WHERE nombre = :canal
     """, canal=canal).scalar_one() == '1.0.0'
+
+
+def test_app_en_esquema_de_27_tablas(conexion_mer):
+    url = conexion_mer.engine.url
+    configuracion = database_settings(os.environ, Path(__file__).resolve().parents[1])
+
+    class ConfiguracionTiDB(TestingConfig):
+        SQLALCHEMY_DATABASE_URI = url
+        SQLALCHEMY_ENGINE_OPTIONS = configuracion.engine_options
+
+    app = create_app(ConfiguracionTiDB)
+    credencial = {'X-Api-Key': app.config['API_KEY']}
+    nombre = 'prueba-' + uuid4().hex
+    with app.test_client() as cliente:
+        def pedir(metodo, ruta, estado, datos=None, cabeceras=None):
+            respuesta = cliente.open('/api' + ruta, method=metodo, json=datos, headers=cabeceras or credencial)
+            assert respuesta.status_code == estado, (ruta, respuesta.status_code, respuesta.json.get('error_code'))
+            return respuesta.json['data']
+
+        cuenta = pedir('POST', '/auth/register', 201, {
+            'username': nombre, 'email': f'{nombre}@example.test', 'password': 'SoloPruebaFicticia42',
+            'name': 'Docente ficticio', 'age': 34, 'is_teacher': True,
+        })
+        docente = {**credencial, 'Authorization': 'Bearer ' + cuenta['access_token']}
+        try:
+            aula = pedir('POST', '/learning/classrooms', 201, {'name': 'Aula ficticia'}, docente)
+            perfil = pedir('POST', '/mobile/children', 201, {
+                'name': 'Alumno ficticio', 'age': 8, 'gender': 'M', 'consent': True, 'classroom_id': aula['id'],
+            }, docente)
+            alumno = perfil['id']
+            assert pedir('GET', '/learning/dashboard', 200, cabeceras=docente)['students'][0]['classroom_id'] == aula['id']
+
+            for actividad, cantidad in (('audio_dictation', 10), ('screening_test', 32)):
+                tarea = pedir('POST', f'/learning/students/{alumno}/assignments', 201, {
+                    'activity': actividad, 'client_id': uuid4().hex,
+                }, docente)
+                codigo = pedir('POST', f'/learning/assignments/{tarea["id"]}/code', 200, cabeceras=docente)['code']
+                sesion = pedir('POST', '/student/access', 200, {'code': codigo})
+                estudiante = {**credencial, 'Authorization': 'Student ' + sesion['token']}
+                pedir('POST', '/student/start', 200, cabeceras=estudiante)
+                rondas = [
+                    {'round_number': n, 'clicks': 1, 'hits': 1, 'misses': 0, 'score': 1}
+                    for n in range(1, cantidad + 1)
+                ]
+                pedir('PUT', '/student/progress', 200, {'rounds': rondas[:3], 'elapsed_seconds': 3}, estudiante)
+                assert len(pedir('GET', '/student/session', 200, cabeceras=estudiante)['rounds']) == 3
+                pedir('POST', '/student/submit', 200, {'rounds': rondas, 'elapsed_seconds': 10}, estudiante)
+                if actividad == 'screening_test':
+                    pedir('POST', f'/learning/assignments/{tarea["id"]}/evaluate', 200, cabeceras=docente)
+                else:
+                    assert pedir('GET', '/mobile/results', 200, cabeceras=docente) == []
+
+            resultados = pedir('GET', '/mobile/results', 200, cabeceras=docente)
+            assert len(resultados) == 1 and len(resultados[0]['details']['rounds']) == 32
+        finally:
+            pedir('DELETE', '/auth/me', 200, cabeceras=docente)

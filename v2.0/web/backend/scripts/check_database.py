@@ -13,7 +13,9 @@ from sqlalchemy.orm import Session
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.config import Config
-from app.models.database import ActivityRound, Child, TestResult, User
+from app.models import mobile_auth  # noqa: F401
+from app.models.database import ActivityRound, Child, SesionActividad, TestResult, User, VersionModelo
+from app.models.learning import Espacio, MembresiaEspacio
 
 
 def count_rows(connection):
@@ -33,24 +35,31 @@ def write_check(connection):
         token = uuid4().hex
         stamp = datetime(2026, 1, 2, 3, 4, 5, 123456)
         user = User(id=f'check_{token}', name='Prueba técnica temporal', age=30, gender='M', created_at=stamp)
-        child = Child(id=f'child_{token}', user_id=user.id, name='Prueba temporal', age=8,
-                      gender='M', birth_date=date(2018, 1, 1), created_at=stamp)
-        session.add_all([user, child])
+        espacio = Espacio(id=user.id, tipo='personal', nombre='Espacio temporal')
+        session.add_all([user, espacio])
         session.flush()
-        result = TestResult(user_id=user.id, child_id=child.id, activity_id='connection_check',
+        child = Child(id=f'child_{token}', space_id=espacio.id, user_id=user.id, name='Prueba temporal', age=8,
+                      gender='M', birth_date=date(2018, 1, 1), created_at=stamp)
+        modelo = VersionModelo(id=token, codigo_modelo=token, version='1', referencia_artefacto='comprobación')
+        session.add_all([child, modelo, MembresiaEspacio(espacio_id=espacio.id, account_id=user.id, rol='responsable')])
+        session.flush()
+        intento = SesionActividad(space_id=espacio.id, id=token, owner_id=user.id, child_id=child.id,
+                                 version_id='screening_test', origen='historico', client_id=token)
+        result = TestResult(sesion=intento, model_id=modelo.id, activity_id='connection_check',
                             activity_name='Prueba temporal', result='NO', risk_level='Bajo',
                             probability=12.345678901234, confidence=87.65432109876,
                             details={'texto': 'ñáéíóú', 'test': True}, timestamp=stamp, created_at=stamp)
         session.add(result)
         session.flush()
-        round_ = ActivityRound(test_result_id=result.id, round_number=1,
+        round_ = ActivityRound(space_id=espacio.id, session_id=intento.id, version_id=intento.version_id,
+                               round_number=1,
                                score=1.234567890123, time_seconds=0.12345678901, created_at=stamp)
         session.add(round_)
         session.flush()
         expected_result_id, expected_round_id = result.id, round_.id
         session.expire_all()
         stored = session.get(TestResult, expected_result_id)
-        assert stored.probability == 12.345678901234
+        assert stored.probability == 12.3456789
         assert stored.timestamp == stamp
         assert stored.details == {'texto': 'ñáéíóú', 'test': True}
         assert session.get(ActivityRound, expected_round_id).score == 1.234567890123

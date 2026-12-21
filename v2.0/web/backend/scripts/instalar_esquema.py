@@ -13,6 +13,7 @@ sys.path.insert(0, str(RAIZ))
 from app.config import Config
 from app.models import apk_updates, learning, mobile_auth  # noqa: F401
 from app.models.database import db
+from app.services.learning_service import instalar_catalogo
 
 
 def instalar_esquema(motor):
@@ -32,14 +33,13 @@ def instalar_esquema(motor):
         if not presentes:
             for sentencia in sentencias:
                 conexion.exec_driver_sql(sentencia)
-        db.metadata.create_all(conexion, tables=[
-            tabla for tabla in db.metadata.sorted_tables if tabla.name not in tablas_mer
-        ])
+        if len(tablas_mer) != 27 or not set(db.metadata.tables).issubset(tablas_mer):
+            raise ValueError('Los modelos de la API deben pertenecer al esquema de 27 tablas.')
+        instalar_catalogo(conexion)
         esquema = inspect(conexion)
-        vigentes = tablas_mer | set(db.metadata.tables)
-        if not vigentes.issubset(esquema.get_table_names()):
-            raise ValueError('Faltan tablas del esquema vigente.')
-    return {'tablas': len(vigentes)}
+        if tablas_mer != set(esquema.get_table_names()):
+            raise ValueError('La base no coincide con el esquema vigente de 27 tablas.')
+    return {'tablas': len(tablas_mer)}
 
 
 def main():

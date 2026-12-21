@@ -222,14 +222,14 @@ def evaluate_rounds():
         child = db.session.scalar(db.select(Child).where(Child.id == data.get('childId'), Child.user_id == g.mobile_user.id))
         if child is None:
             return Response.error('Perfil no encontrado.', 404)
-        if child.mobile_profile is None or not child.mobile_profile.consent:
+        if not child.consent:
             return Response.error('Confirma el consentimiento del tutor antes de evaluar.', 403)
         data = {**data, 'userId': g.mobile_user.id, 'userName': g.mobile_user.name,
                 'childName': child.name, 'childAge': child.age}
         if isinstance(data.get('user'), dict):
             data['user'] = {**data['user'], 'age': child.age, 'gender': child.gender,
-                            'native_lang': child.mobile_profile.native_lang,
-                            'other_lang': child.mobile_profile.other_lang}
+                            'native_lang': child.native_lang,
+                            'other_lang': child.other_lang}
 
     try:
         user, rounds = validate_evaluation_payload(data)

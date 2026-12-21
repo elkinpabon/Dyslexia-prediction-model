@@ -2,10 +2,12 @@
 Modelos de base de datos para el sistema de predicción de dislexia
 """
 from datetime import datetime
+from sqlalchemy.types import TypeDecorator
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.dialects.mysql import DATETIME, DOUBLE
+from sqlalchemy.orm import column_property
 
-from app.models.nombres_esquema import NINOS, RESULTADOS, RONDAS
+from app.models.nombres_esquema import RESULTADOS, RONDAS
 
 db = SQLAlchemy()
 
@@ -40,8 +42,15 @@ class User(db.Model):
     
     # Relaciones
     children = db.relationship('Child', backref='parent', lazy=True, cascade='all, delete-orphan')
-    test_results = db.relationship('TestResult', backref='user', lazy=True, cascade='all, delete-orphan')
-    learning_profile = db.relationship('AdultLearningProfile', uselist=False, viewonly=True)
+    membresias = db.relationship('MembresiaEspacio', cascade='all, delete-orphan')
+    espacio_personal = db.relationship(
+        'Espacio', uselist=False, cascade='all, delete-orphan',
+        primaryjoin="and_(User.id == foreign(Espacio.id), Espacio.tipo == 'personal')",
+    )
+    learning_profile = db.relationship(
+        'MembresiaEspacio', uselist=False, viewonly=True,
+        primaryjoin='and_(User.id == MembresiaEspacio.account_id, User.id == MembresiaEspacio.espacio_id)',
+    )
 
     def profile(self):
         from sqlalchemy import inspect
@@ -70,21 +79,30 @@ class User(db.Model):
 
 
 class Child(db.Model):
-    """Modelo de Niño/Hijo"""
-    __tablename__ = NINOS.nombre
-    __table_args__ = mysql_table_options.copy()
+    """Alumno y datos de sincronización del perfil móvil."""
+    __tablename__ = 'alumnos'
+    __table_args__ = (
+        db.UniqueConstraint('id_espacio', 'id_alumno', name='alumno_por_espacio'),
+        db.UniqueConstraint('id_titular_app', 'id_dispositivo', name='dispositivo_por_titular'),
+        mysql_table_options.copy(),
+    )
     
-    id = NINOS.columna('id', db.String(50), primary_key=True)
-    user_id = NINOS.columna('user_id', db.String(50), db.ForeignKey('cuentas.id_cuenta'), nullable=False)
-    name = NINOS.columna('name', db.String(100), nullable=False)
-    age = NINOS.columna('age', db.Integer, nullable=False)
-    gender = NINOS.columna('gender', db.String(10), nullable=False)
-    birth_date = NINOS.columna('birth_date', db.Date)
-    created_at = NINOS.columna('created_at', timestamp_type, default=datetime.utcnow, nullable=False)
-    updated_at = NINOS.columna('updated_at', timestamp_type, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    # Relaciones
-    test_results = db.relationship('TestResult', backref='child', lazy=True, cascade='all, delete-orphan')
+    id = db.Column('id_alumno', db.String(50), primary_key=True)
+    space_id = db.Column('id_espacio', db.String(50), db.ForeignKey('espacios.id_espacio'), nullable=False)
+    user_id = db.Column('id_titular_app', db.String(50), db.ForeignKey('cuentas.id_cuenta'))
+    name = db.Column('nombre_uso', db.String(100), nullable=False)
+    age = db.Column('edad_declarada', db.SmallInteger)
+    gender = db.Column('genero_informado', db.String(16))
+    birth_date = db.Column('fecha_nacimiento', db.Date)
+    age_declared_on = db.Column('edad_declarada_el', db.Date)
+    native_lang = db.Column('espanol_lengua_materna', db.Boolean, nullable=False, default=True)
+    other_lang = db.Column('habla_otro_idioma', db.Boolean, nullable=False, default=False)
+    consent = db.Column('consentimiento_historico', db.Boolean, nullable=False, default=False)
+    client_id = db.Column('id_dispositivo', db.String(128))
+    notes = db.Column('notas', db.Text)
+    status = db.Column('estado', db.String(20), nullable=False, default='activo')
+    created_at = db.Column('creado_en', timestamp_type, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column('actualizado_en', timestamp_type, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
     
     def to_dict(self):
         return {
@@ -98,23 +116,133 @@ class Child(db.Model):
             'updated_at': self.updated_at.isoformat() if self.updated_at else None,
         }
 
+    def profile(self):
+        return {
+            **self.to_dict(),
+            'client_id': self.client_id or self.id,
+            'native_lang': self.native_lang,
+            'other_lang': self.other_lang,
+            'consent': self.consent,
+            'notes': self.notes,
+        }
+
+
+class VersionModelo(db.Model):
+    __tablename__ = 'versiones_modelo'
+    __table_args__ = mysql_table_options.copy()
+
+    id = db.Column('id_version_modelo', db.String(50), primary_key=True)
+    codigo_modelo = db.Column(db.String(50), nullable=False)
+    version = db.Column(db.String(32), nullable=False)
+    referencia_artefacto = db.Column(db.String(255), nullable=False)
+    publicado_en = db.Column(timestamp_type, default=datetime.utcnow, nullable=False)
+
+
+class SesionActividad(db.Model):
+    __tablename__ = 'sesiones_actividad'
+    __table_args__ = (
+        db.ForeignKeyConstraint(['space_id', 'child_id'], ['alumnos.id_espacio', 'alumnos.id_alumno'], ondelete='CASCADE'),
+        db.ForeignKeyConstraint(
+            ['space_id', 'owner_id'], ['membresias_espacio.id_espacio', 'membresias_espacio.id_cuenta'],
+            ondelete='CASCADE',
+        ),
+        db.UniqueConstraint('space_id', 'id', 'version_id', name='sesion_por_version'),
+        db.UniqueConstraint('space_id', 'id', 'child_id', 'version_id', name='sesion_por_alumno_y_version'),
+        db.UniqueConstraint('space_id', 'client_id', name='intento_por_espacio'),
+        mysql_table_options.copy(),
+    )
+
+    space_id = db.Column('id_espacio', db.String(50), key='space_id', primary_key=True)
+    id = db.Column('id_sesion_actividad', db.String(50), key='id', primary_key=True)
+    child_id = db.Column('id_alumno', db.String(50), key='child_id')
+    version_id = db.Column('id_version_actividad', db.String(50), db.ForeignKey('versiones_actividad.id_version_actividad'),
+                           key='version_id', nullable=False)
+    owner_id = db.Column('supervisada_por_cuenta', db.String(50), key='owner_id', nullable=False)
+    client_id = db.Column('id_intento_dispositivo', db.String(128), key='client_id', nullable=False)
+    origen = db.Column(db.String(16), nullable=False)
+    edad_durante_actividad = db.Column(db.SmallInteger)
+    genero_durante_actividad = db.Column(db.String(16))
+    espanol_materno_durante_actividad = db.Column(db.Boolean)
+    otro_idioma_durante_actividad = db.Column(db.Boolean)
+    finalizada_en = db.Column(timestamp_type, nullable=False, default=datetime.utcnow)
+    recibida_en = db.Column(timestamp_type, nullable=False, default=datetime.utcnow)
+    duracion_ms = db.Column(db.Integer)
+    responsable = db.relationship(User, primaryjoin='foreign(SesionActividad.owner_id) == User.id', viewonly=True)
+
+
+class AlertaOrientativa(TypeDecorator):
+    impl = db.Boolean
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        return value == 'SÍ' if value is not None else None
+
+    def process_result_value(self, value, dialect):
+        return ('SÍ' if value else 'NO') if value is not None else None
+
+
+class TrabajoCribado(db.Model):
+    __tablename__ = 'trabajos_cribado'
+    __table_args__ = (
+        db.ForeignKeyConstraint(['space_id', 'session_id'], ['sesiones_actividad.space_id', 'sesiones_actividad.id'],
+                                ondelete='CASCADE'),
+        mysql_table_options.copy(),
+    )
+
+    space_id = db.Column('id_espacio', db.String(50), key='space_id', primary_key=True)
+    session_id = db.Column('id_sesion_actividad', db.String(50), key='session_id', primary_key=True)
+    estado = db.Column(db.String(24), nullable=False, default='pendiente')
+    intentos_tecnicos = db.Column(db.Integer, nullable=False, default=0)
+    proximo_intento_en = db.Column(timestamp_type)
+    reserva_vence_en = db.Column(timestamp_type)
+    codigo_ultimo_error = db.Column(db.String(64))
+    creado_en = db.Column(timestamp_type, default=datetime.utcnow, nullable=False)
+    actualizado_en = db.Column(timestamp_type, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+class PorcentajeRiesgo(TypeDecorator):
+    impl = db.Numeric(12, 9)
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        return value / 100 if value is not None else None
+
+    def process_result_value(self, value, dialect):
+        return float(value * 100) if value is not None else None
+
 
 class TestResult(db.Model):
     """Modelo de Resultado de Prueba"""
     __tablename__ = RESULTADOS.nombre
-    __table_args__ = mysql_table_options.copy()
-    
+    __table_args__ = (
+        db.ForeignKeyConstraint(['space_id', 'session_id'], ['sesiones_actividad.space_id', 'sesiones_actividad.id'],
+                                ondelete='CASCADE'),
+        db.UniqueConstraint('space_id', 'session_id', name='resultado_por_sesion'),
+        mysql_table_options.copy(),
+    )
+
     id = RESULTADOS.columna('id', db.Integer, primary_key=True, autoincrement=True)
-    user_id = RESULTADOS.columna('user_id', db.String(50), db.ForeignKey('cuentas.id_cuenta'), nullable=False)
-    child_id = RESULTADOS.columna('child_id', db.String(50), NINOS.referencia('id'))
+    space_id = RESULTADOS.columna('space_id', db.String(50), nullable=False)
+    session_id = RESULTADOS.columna('session_id', db.String(50), nullable=False)
+    model_id = RESULTADOS.columna('model_id', db.String(50), db.ForeignKey('versiones_modelo.id_version_modelo'), nullable=False)
+    user_id = column_property(
+        db.select(SesionActividad.owner_id)
+        .where(SesionActividad.space_id == space_id, SesionActividad.id == session_id)
+        .correlate_except(SesionActividad).scalar_subquery()
+    )
+    child_id = column_property(
+        db.select(SesionActividad.child_id)
+        .where(SesionActividad.space_id == space_id, SesionActividad.id == session_id)
+        .correlate_except(SesionActividad).scalar_subquery()
+    )
     
     # Información de la prueba
     activity_id = RESULTADOS.columna('activity_id', db.String(50), nullable=False)
     activity_name = RESULTADOS.columna('activity_name', db.String(100), nullable=False)
     
     # Resultados del modelo
-    result = RESULTADOS.columna('result', db.String(10), nullable=False)
-    probability = RESULTADOS.columna('probability', decimal_type, nullable=False)
+    result = RESULTADOS.columna('result', AlertaOrientativa(), nullable=False)
+    probability = RESULTADOS.columna('probability', PorcentajeRiesgo(), nullable=False)
     confidence = RESULTADOS.columna('confidence', decimal_type, nullable=False)
     risk_level = RESULTADOS.columna('risk_level', db.String(20), nullable=False)
     
@@ -130,6 +258,16 @@ class TestResult(db.Model):
     # Timestamps
     timestamp = RESULTADOS.columna('timestamp', timestamp_type, default=datetime.utcnow, nullable=False)
     created_at = RESULTADOS.columna('created_at', timestamp_type, default=datetime.utcnow, nullable=False)
+    sesion = db.relationship(SesionActividad)
+    rounds = db.relationship(
+        'ActivityRound', viewonly=True, order_by='ActivityRound.round_number',
+        primaryjoin='and_(TestResult.space_id == foreign(ActivityRound.space_id), '
+                    'TestResult.session_id == foreign(ActivityRound.session_id))',
+    )
+
+    @property
+    def user(self):
+        return self.sesion.responsable
     
     def to_dict(self):
         return {
@@ -155,10 +293,20 @@ class TestResult(db.Model):
 class ActivityRound(db.Model):
     """Modelo de Ronda de Actividad"""
     __tablename__ = RONDAS.nombre
-    __table_args__ = mysql_table_options.copy()
+    __table_args__ = (
+        db.ForeignKeyConstraint(
+            ['space_id', 'session_id', 'version_id'],
+            ['sesiones_actividad.space_id', 'sesiones_actividad.id', 'sesiones_actividad.version_id'],
+            ondelete='CASCADE',
+        ),
+        db.UniqueConstraint('space_id', 'session_id', 'round_number', name='ronda_por_sesion'),
+        mysql_table_options.copy(),
+    )
     
     id = RONDAS.columna('id', db.Integer, primary_key=True, autoincrement=True)
-    test_result_id = RONDAS.columna('test_result_id', db.Integer, RESULTADOS.referencia('id'), nullable=False)
+    space_id = RONDAS.columna('space_id', db.String(50), nullable=False)
+    session_id = RONDAS.columna('session_id', db.String(50), nullable=False)
+    version_id = RONDAS.columna('version_id', db.String(50), nullable=False)
     
     round_number = RONDAS.columna('round_number', db.Integer, nullable=False)
     clicks = RONDAS.columna('clicks', db.Integer, default=0)
@@ -170,13 +318,16 @@ class ActivityRound(db.Model):
     
     created_at = RONDAS.columna('created_at', timestamp_type, default=datetime.utcnow, nullable=False)
     
-    # Relación
-    test_result = db.relationship('TestResult', backref=db.backref('rounds', lazy=True, cascade='all, delete-orphan'))
+    test_result = db.relationship(
+        TestResult, uselist=False, viewonly=True,
+        primaryjoin='and_(TestResult.space_id == foreign(ActivityRound.space_id), '
+                    'TestResult.session_id == foreign(ActivityRound.session_id))',
+    )
     
     def to_dict(self):
         return {
             'id': self.id,
-            'test_result_id': self.test_result_id,
+            'test_result_id': self.test_result.id if self.test_result else None,
             'round_number': self.round_number,
             'clicks': self.clicks,
             'hits': self.hits,

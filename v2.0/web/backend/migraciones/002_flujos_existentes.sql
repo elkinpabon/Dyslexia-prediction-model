@@ -22,15 +22,17 @@ CREATE TABLE `asignaciones_actividad` (
   `entregada_en` datetime(6),
   `completada_en` datetime(6),
   `id_sesion_actividad` varchar(50),
+  `id_resultado_api` int UNIQUE,
   PRIMARY KEY (`id_asignacion`),
   UNIQUE KEY `solicitud_por_responsable` (`id_espacio`, `id_cuenta_responsable`, `id_solicitud_cliente`),
   UNIQUE KEY `sesion_por_asignacion` (`id_espacio`, `id_sesion_actividad`),
   KEY `asignaciones_por_alumno` (`id_espacio`, `id_alumno`, `creada_en`, `id_asignacion`),
-  FOREIGN KEY (`id_espacio`, `id_alumno`) REFERENCES `alumnos` (`id_espacio`, `id_alumno`),
+  FOREIGN KEY (`id_espacio`, `id_alumno`) REFERENCES `alumnos` (`id_espacio`, `id_alumno`) ON DELETE CASCADE,
   FOREIGN KEY (`id_espacio`, `id_cuenta_responsable`) REFERENCES `membresias_espacio` (`id_espacio`, `id_cuenta`),
   FOREIGN KEY (`id_version_actividad`) REFERENCES `versiones_actividad` (`id_version_actividad`),
+  FOREIGN KEY (`id_resultado_api`) REFERENCES `resultados_cribado` (`id_resultado_api`) ON DELETE SET NULL,
   FOREIGN KEY (`id_espacio`, `id_sesion_actividad`, `id_alumno`, `id_version_actividad`)
-    REFERENCES `sesiones_actividad` (`id_espacio`, `id_sesion_actividad`, `id_alumno`, `id_version_actividad`)
+    REFERENCES `sesiones_actividad` (`id_espacio`, `id_sesion_actividad`, `id_alumno`, `id_version_actividad`) ON DELETE CASCADE
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE `rondas_asignacion` (

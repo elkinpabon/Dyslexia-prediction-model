@@ -13,7 +13,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
 from app.models.database import Child, TestResult, db
-from app.models.mobile_auth import MobileChildProfile, child_profile
 from app.services import mobile_auth_service as accounts
 from app.utils.helpers import Response
 from app.utils.mobile_auth import mobile_required
@@ -167,7 +166,9 @@ def child_input(data):
 def children():
     if request.method == 'GET':
         rows = db.session.scalars(select(Child).where(Child.user_id == g.mobile_user.id).order_by(Child.created_at)).all()
-        return Response.success([child_profile(row) for row in rows])
+        return Response.success([row.profile() for row in rows])
+    from app.services.learning_service import personal_child
+
     data = body()
     values, extra = child_input(data)
     room_id = data.get('classroom_id')
@@ -180,18 +181,17 @@ def children():
     client_id = data.get('client_id') or uuid4().hex
     if not isinstance(client_id, str) or len(client_id) > 128:
         raise accounts.AccountError('Identificador local no válido.')
-    existing = db.session.scalar(select(MobileChildProfile).where(
-        MobileChildProfile.owner_id == g.mobile_user.id, MobileChildProfile.client_id == client_id))
+    existing = db.session.scalar(select(Child).where(
+        Child.user_id == g.mobile_user.id, Child.client_id == client_id))
     if existing:
-        return Response.success(child_profile(existing.child))
-    child = Child(id=uuid4().hex, user_id=g.mobile_user.id, **values)
-    child.mobile_profile = MobileChildProfile(owner_id=g.mobile_user.id, client_id=client_id, **extra)
+        return Response.success(existing.profile())
+    child = personal_child(g.mobile_user.id, id=uuid4().hex, client_id=client_id, **values, **extra)
     db.session.add(child)
     if room_id is not None:
         db.session.flush()
-        db.session.add(ClassroomStudent(child_id=child.id, classroom_id=room_id))
+        db.session.add(ClassroomStudent(space_id=child.space_id, child_id=child.id, classroom_id=room_id))
     db.session.commit()
-    return Response.success(child_profile(child), 'Perfil creado', 201)
+    return Response.success(child.profile(), 'Perfil creado', 201)
 
 
 @mobile_bp.route('/mobile/children/<child_id>', methods=['GET', 'PUT', 'DELETE'])
@@ -204,14 +204,11 @@ def child(child_id):
         return Response.success(message='Perfil y resultados eliminados')
     if request.method == 'PUT':
         values, extra = child_input(body())
-        for key, value in values.items():
+        for key, value in {**values, **extra}.items():
             setattr(record, key, value)
-        if record.mobile_profile is None:
-            record.mobile_profile = MobileChildProfile(owner_id=g.mobile_user.id, client_id=record.id)
-        for key, value in extra.items():
-            setattr(record.mobile_profile, key, value)
+        record.age_declared_on = date.today() if not record.birth_date else None
         db.session.commit()
-    return Response.success(child_profile(record))
+    return Response.success(record.profile())
 
 
 @mobile_bp.get('/mobile/results')
