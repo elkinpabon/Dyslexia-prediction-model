@@ -5,6 +5,8 @@ from datetime import datetime
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.dialects.mysql import DATETIME, DOUBLE
 
+from app.models.nombres_esquema import NINOS, RESULTADOS, RONDAS, USUARIOS
+
 db = SQLAlchemy()
 
 # SQLite conserva microsegundos y números de doble precisión. Estas variantes
@@ -16,17 +18,17 @@ mysql_table_options = {'mysql_charset': 'utf8mb4', 'mysql_collate': 'utf8mb4_bin
 
 class User(db.Model):
     """Modelo de Usuario"""
-    __tablename__ = 'users'
+    __tablename__ = USUARIOS.nombre
     __table_args__ = mysql_table_options.copy()
     
-    id = db.Column(db.String(50), primary_key=True)
-    name = db.Column(db.String(100), nullable=False)
-    age = db.Column(db.Integer, nullable=False)
-    gender = db.Column(db.String(10), nullable=False)  # 'M' o 'F'
-    native_lang = db.Column(db.Boolean, default=True)
-    other_lang = db.Column(db.Boolean, default=False)
-    created_at = db.Column(timestamp_type, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column(timestamp_type, default=datetime.utcnow, onupdate=datetime.utcnow)
+    id = USUARIOS.columna('id', db.String(50), primary_key=True)
+    name = USUARIOS.columna('name', db.String(100), nullable=False)
+    age = USUARIOS.columna('age', db.Integer, nullable=False)
+    gender = USUARIOS.columna('gender', db.String(10), nullable=False)
+    native_lang = USUARIOS.columna('native_lang', db.Boolean, default=True)
+    other_lang = USUARIOS.columna('other_lang', db.Boolean, default=False)
+    created_at = USUARIOS.columna('created_at', timestamp_type, default=datetime.utcnow, nullable=False)
+    updated_at = USUARIOS.columna('updated_at', timestamp_type, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     # Relaciones
     children = db.relationship('Child', backref='parent', lazy=True, cascade='all, delete-orphan')
@@ -47,17 +49,17 @@ class User(db.Model):
 
 class Child(db.Model):
     """Modelo de Niño/Hijo"""
-    __tablename__ = 'children'
+    __tablename__ = NINOS.nombre
     __table_args__ = mysql_table_options.copy()
     
-    id = db.Column(db.String(50), primary_key=True)
-    user_id = db.Column(db.String(50), db.ForeignKey('users.id'), nullable=False)
-    name = db.Column(db.String(100), nullable=False)
-    age = db.Column(db.Integer, nullable=False)
-    gender = db.Column(db.String(10), nullable=False)
-    birth_date = db.Column(db.Date, nullable=True)
-    created_at = db.Column(timestamp_type, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column(timestamp_type, default=datetime.utcnow, onupdate=datetime.utcnow)
+    id = NINOS.columna('id', db.String(50), primary_key=True)
+    user_id = NINOS.columna('user_id', db.String(50), USUARIOS.referencia('id'), nullable=False)
+    name = NINOS.columna('name', db.String(100), nullable=False)
+    age = NINOS.columna('age', db.Integer, nullable=False)
+    gender = NINOS.columna('gender', db.String(10), nullable=False)
+    birth_date = NINOS.columna('birth_date', db.Date)
+    created_at = NINOS.columna('created_at', timestamp_type, default=datetime.utcnow, nullable=False)
+    updated_at = NINOS.columna('updated_at', timestamp_type, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     # Relaciones
     test_results = db.relationship('TestResult', backref='child', lazy=True, cascade='all, delete-orphan')
@@ -77,35 +79,35 @@ class Child(db.Model):
 
 class TestResult(db.Model):
     """Modelo de Resultado de Prueba"""
-    __tablename__ = 'test_results'
+    __tablename__ = RESULTADOS.nombre
     __table_args__ = mysql_table_options.copy()
     
-    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    user_id = db.Column(db.String(50), db.ForeignKey('users.id'), nullable=False)
-    child_id = db.Column(db.String(50), db.ForeignKey('children.id'), nullable=True)
+    id = RESULTADOS.columna('id', db.Integer, primary_key=True, autoincrement=True)
+    user_id = RESULTADOS.columna('user_id', db.String(50), USUARIOS.referencia('id'), nullable=False)
+    child_id = RESULTADOS.columna('child_id', db.String(50), NINOS.referencia('id'))
     
     # Información de la prueba
-    activity_id = db.Column(db.String(50), nullable=False)
-    activity_name = db.Column(db.String(100), nullable=False)
+    activity_id = RESULTADOS.columna('activity_id', db.String(50), nullable=False)
+    activity_name = RESULTADOS.columna('activity_name', db.String(100), nullable=False)
     
     # Resultados del modelo
-    result = db.Column(db.String(10), nullable=False)  # 'SÍ' o 'NO'
-    probability = db.Column(decimal_type, nullable=False)  # 0-100
-    confidence = db.Column(decimal_type, nullable=False)   # 0-100
-    risk_level = db.Column(db.String(20), nullable=False)  # 'Bajo', 'Medio', 'Alto'
+    result = RESULTADOS.columna('result', db.String(10), nullable=False)
+    probability = RESULTADOS.columna('probability', decimal_type, nullable=False)
+    confidence = RESULTADOS.columna('confidence', decimal_type, nullable=False)
+    risk_level = RESULTADOS.columna('risk_level', db.String(20), nullable=False)
     
     # Detalles de la ejecución
-    duration_seconds = db.Column(db.Integer, nullable=True)
-    total_clicks = db.Column(db.Integer, nullable=True)
-    total_hits = db.Column(db.Integer, nullable=True)
-    total_misses = db.Column(db.Integer, nullable=True)
+    duration_seconds = RESULTADOS.columna('duration_seconds', db.Integer)
+    total_clicks = RESULTADOS.columna('total_clicks', db.Integer)
+    total_hits = RESULTADOS.columna('total_hits', db.Integer)
+    total_misses = RESULTADOS.columna('total_misses', db.Integer)
     
     # Datos completos en JSON
-    details = db.Column(db.JSON, nullable=True)
+    details = RESULTADOS.columna('details', db.JSON)
     
     # Timestamps
-    timestamp = db.Column(timestamp_type, default=datetime.utcnow, nullable=False)
-    created_at = db.Column(timestamp_type, default=datetime.utcnow, nullable=False)
+    timestamp = RESULTADOS.columna('timestamp', timestamp_type, default=datetime.utcnow, nullable=False)
+    created_at = RESULTADOS.columna('created_at', timestamp_type, default=datetime.utcnow, nullable=False)
     
     def to_dict(self):
         return {
@@ -130,21 +132,21 @@ class TestResult(db.Model):
 
 class ActivityRound(db.Model):
     """Modelo de Ronda de Actividad"""
-    __tablename__ = 'activity_rounds'
+    __tablename__ = RONDAS.nombre
     __table_args__ = mysql_table_options.copy()
     
-    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    test_result_id = db.Column(db.Integer, db.ForeignKey('test_results.id'), nullable=False)
+    id = RONDAS.columna('id', db.Integer, primary_key=True, autoincrement=True)
+    test_result_id = RONDAS.columna('test_result_id', db.Integer, RESULTADOS.referencia('id'), nullable=False)
     
-    round_number = db.Column(db.Integer, nullable=False)
-    clicks = db.Column(db.Integer, default=0)
-    hits = db.Column(db.Integer, default=0)
-    misses = db.Column(db.Integer, default=0)
-    score = db.Column(decimal_type, default=0.0)
-    attempts = db.Column(db.Integer, default=0)
-    time_seconds = db.Column(decimal_type, default=0.0)
+    round_number = RONDAS.columna('round_number', db.Integer, nullable=False)
+    clicks = RONDAS.columna('clicks', db.Integer, default=0)
+    hits = RONDAS.columna('hits', db.Integer, default=0)
+    misses = RONDAS.columna('misses', db.Integer, default=0)
+    score = RONDAS.columna('score', decimal_type, default=0.0)
+    attempts = RONDAS.columna('attempts', db.Integer, default=0)
+    time_seconds = RONDAS.columna('time_seconds', decimal_type, default=0.0)
     
-    created_at = db.Column(timestamp_type, default=datetime.utcnow, nullable=False)
+    created_at = RONDAS.columna('created_at', timestamp_type, default=datetime.utcnow, nullable=False)
     
     # Relación
     test_result = db.relationship('TestResult', backref=db.backref('rounds', lazy=True, cascade='all, delete-orphan'))

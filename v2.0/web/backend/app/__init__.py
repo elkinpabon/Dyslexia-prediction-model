@@ -7,6 +7,7 @@ from flask_cors import CORS
 
 from app.config import Config, DevelopmentConfig
 from app.models.database import db
+from app.models.nombres_esquema import ESQUEMA_EN_ESPANOL, TABLAS_OPERATIVAS
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,10 @@ def create_app(config_class=None):
         if (app.config['SECRET_KEY'] == 'dev-secret-key-change-in-production'
                 or app.config['ADMIN_PASSWORD'] == 'admin-dev-password'):
             raise RuntimeError('Producción requiere credenciales de administración configuradas.')
+        if ESQUEMA_EN_ESPANOL and not (
+            app.config['APK_ESQUEMA_ESCOLAR'] and app.config['AUTENTICACION_ESQUEMA_ESCOLAR']
+        ):
+            raise RuntimeError('La persistencia en español requiere autenticación y APK en el MER.')
 
     # Inicializar extensiones
     db.init_app(app)
@@ -131,6 +136,16 @@ def create_app(config_class=None):
 
         if db.engine.dialect.name == 'sqlite':
             db.create_all()
+        elif ESQUEMA_EN_ESPANOL:
+            from sqlalchemy import inspect
+
+            vigentes = {tabla.nueva for tabla in TABLAS_OPERATIVAS}
+            vigentes.update({
+                'cuentas', 'sesiones_acceso', 'recuperaciones_contrasena',
+                'publicaciones_apk', 'canales_apk',
+            })
+            if not vigentes.issubset(inspect(db.engine).get_table_names()):
+                raise RuntimeError('Faltan tablas del esquema en español. Aplica el traslado antes de activar la API.')
         else:
             # En TiDB estas tablas se instalan con las claves e índices
             # de la migración versionada, antes de activar el flujo.
