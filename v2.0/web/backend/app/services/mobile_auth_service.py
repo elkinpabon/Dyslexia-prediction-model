@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.models.database import User, db
-from app.models.mobile_auth import Cuenta, RecuperacionContrasena, SesionAcceso
+from app.models.mobile_auth import RecuperacionContrasena, SesionAcceso
 
 
 class AccountError(Exception):
@@ -84,8 +84,7 @@ def register(data):
     username, email, name, age, password = account_input(data)
     credenciales = dict(id=uuid4().hex, username=username, username_key=canonical(username),
                         email=email, email_key=canonical(email), password_hash=_password_hash(password))
-    user = User(id=credenciales['id'], name=name, age=age, gender='M')
-    account = Cuenta(**credenciales, name=name, age=age, user=user)
+    account = User(**credenciales, name=name, age=age, gender='M')
     try:
         db.session.add(account)
         db.session.flush()
@@ -104,7 +103,7 @@ def login(data):
     username, password = data.get('username'), data.get('password')
     if not isinstance(username, str) or len(username) > 254 or not isinstance(password, str) or len(password) > 256:
         raise AccountError('Usuario o contraseña incorrectos.', 401, 'INVALID_CREDENTIALS')
-    account = db.session.scalar(select(Cuenta).where(Cuenta.username_key == canonical(username)))
+    account = db.session.scalar(select(User).where(User.username_key == canonical(username)))
     disponible = cuenta_disponible(account)
     stored = account.password_hash if disponible else _dummy_hash(current_app.config['MOBILE_PASSWORD_ITERATIONS'])
     if not check_password_hash(stored, password) or not disponible:
@@ -134,12 +133,11 @@ def access_session(token):
     # Una sola consulta: voz y perfiles no necesitan tres viajes a TiDB
     # para resolver sesión → cuenta → tutor en cada solicitud.
     session = db.session.scalar(select(SesionAcceso).options(
-        joinedload(SesionAcceso.account).joinedload(Cuenta.user),
-        joinedload(SesionAcceso.account).joinedload(Cuenta.learning_profile),
+        joinedload(SesionAcceso.account).joinedload(User.learning_profile),
     ).where(SesionAcceso.access_hash == token_hash(token)))
     if not session or session.revoked_at or session.access_expires_at <= datetime.utcnow():
         return None
-    if not cuenta_disponible(session.account) or session.account.user is None:
+    if not cuenta_disponible(session.account):
         return None
     return session
 
@@ -147,12 +145,6 @@ def access_session(token):
 def revoke_session(session):
     session.revoked_at = datetime.utcnow()
     db.session.commit()
-
-
-def actualizar_nombre_y_edad(user, name, age):
-    user.name, user.age = name, age
-    if user.cuenta_escolar is not None:
-        user.cuenta_escolar.name, user.cuenta_escolar.age = name, age
 
 
 def send_reset_email(email, token):
@@ -176,7 +168,7 @@ def request_password_reset(email):
         raise AccountError('La recuperación por correo aún no está configurada en el servidor.', 503, 'MAIL_NOT_CONFIGURED')
     if not isinstance(email, str) or len(email) > 254:
         raise AccountError('Ingresa un correo válido.')
-    account = db.session.scalar(select(Cuenta).where(Cuenta.email_key == canonical(email)))
+    account = db.session.scalar(select(User).where(User.email_key == canonical(email)))
     if cuenta_disponible(account):
         token = secrets.token_urlsafe(24)
         reset = RecuperacionContrasena(id=uuid4().hex, account_id=account.id,

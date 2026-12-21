@@ -131,7 +131,12 @@ def create_app(config_class=None):
         else:
             from sqlalchemy import inspect
 
-            if not set(db.metadata.tables).issubset(inspect(db.engine).get_table_names()):
+            esquema = inspect(db.engine)
+            if not set(db.metadata.tables).issubset(esquema.get_table_names()):
                 raise RuntimeError('Faltan tablas. Ejecuta scripts/instalar_esquema.py antes de arrancar la API.')
+            if not {'genero', 'espanol_materno', 'otro_idioma'}.issubset(
+                columna['name'] for columna in esquema.get_columns('cuentas')
+            ):
+                raise RuntimeError('Falta consolidar el perfil adulto en cuentas.')
 
     return app

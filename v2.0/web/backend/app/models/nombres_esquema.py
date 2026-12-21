@@ -17,11 +17,6 @@ class Tabla:
         return ForeignKey(f'{self.nombre}.{clave}', **kwargs)
 
 
-USUARIOS = Tabla('perfiles_adultos', dict(
-    id='id_perfil', name='nombre', age='edad', gender='genero',
-    native_lang='espanol_materno', other_lang='otro_idioma',
-    created_at='creado_en', updated_at='actualizado_en',
-))
 NINOS = Tabla('perfiles_alumnos', dict(
     id='id_alumno', user_id='id_titular', name='nombre', age='edad',
     gender='genero', birth_date='fecha_nacimiento', created_at='creado_en',

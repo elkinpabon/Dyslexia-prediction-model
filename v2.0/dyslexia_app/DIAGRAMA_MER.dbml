@@ -7,6 +7,9 @@ Table cuentas {
   id_cuenta varchar(50) [pk, not null]
   nombre_visible varchar(100) [not null]
   edad_declarada "tinyint unsigned" [note: 'Compatibilidad con el perfil adulto existente']
+  genero varchar(10) [not null, default: 'Unknown']
+  espanol_materno boolean [default: true]
+  otro_idioma boolean [default: false]
   usuario varchar(64)
   usuario_normalizado varchar(128) [unique]
   correo varchar(254)

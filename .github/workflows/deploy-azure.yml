@@ -66,10 +66,12 @@ jobs:
           docker build -f Dockerfile.azure -t dyslexiappregistry01.azurecr.io/dyslexiapp:${{ github.sha }} .
           docker push dyslexiappregistry01.azurecr.io/dyslexiapp:${{ github.sha }}
       - name: Deploy
+        if: ${{ !contains(github.event.head_commit.message, '[corte coordinado]') }}
         run: |
           az containerapp update --resource-group rg-dyslexiapp --name dyslexiapp-web --image dyslexiappregistry01.azurecr.io/dyslexiapp:${{ github.sha }}
           az containerapp ingress update --resource-group rg-dyslexiapp --name dyslexiapp-web --target-port 8080
       - name: Verify deployment
+        if: ${{ !contains(github.event.head_commit.message, '[corte coordinado]') }}
         env:
           APP_URL: ${{ vars.AZURE_APP_URL }}
         run: |

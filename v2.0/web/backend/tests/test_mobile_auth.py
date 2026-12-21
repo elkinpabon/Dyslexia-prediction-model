@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from app import create_app
 from app.config import TestingConfig
 from app.models.database import ActivityRound, Child, TestResult, User, db
-from app.models.mobile_auth import Cuenta, SesionAcceso
+from app.models.mobile_auth import SesionAcceso
 from app.routes import api
 from app.routes.mobile import _attempts
 from app.services import mobile_auth_service
@@ -57,7 +57,7 @@ def child(client, session, client_id='child-one'):
 def test_register_hashes_password_and_tokens_without_leaking_them(client, app):
     session = register(client)
     with app.app_context():
-        account = db.session.get(Cuenta, session['profile']['id'])
+        account = db.session.get(User, session['profile']['id'])
         assert account.password_hash != 'ClaveDePrueba123!'
         assert check_password_hash(account.password_hash, 'ClaveDePrueba123!')
         stored = SesionAcceso.query.one()
@@ -227,7 +227,7 @@ def test_delete_account_cascades_profiles_results_rounds_and_sessions(client, ap
     assert client.post('/api/activities/rounds/evaluate', json=data, headers=auth(session)).status_code == 200
     assert client.delete('/api/auth/me', headers=auth(session)).status_code == 200
     with app.app_context():
-        for model in (User, Child, TestResult, ActivityRound, Cuenta, SesionAcceso):
+        for model in (User, Child, TestResult, ActivityRound, SesionAcceso):
             assert model.query.count() == 0
 
 
@@ -260,8 +260,9 @@ def test_la_sesion_puede_renovarse_y_revocarse(client, app):
     assert respuesta.status_code == 200
     assert respuesta.json['data']['is_teacher']
     with app.app_context():
-        assert db.session.get(Cuenta, identificador).name == 'Docente de prueba'
-        assert db.session.get(Cuenta, identificador).age == 40
+        cuenta = db.session.get(User, identificador)
+        assert cuenta.name == 'Docente de prueba'
+        assert cuenta.age == 40
 
     renovada = client.post('/api/auth/refresh', headers=KEY,
                            json={'refresh_token': anterior['refresh_token']})
@@ -275,7 +276,7 @@ def test_la_sesion_puede_renovarse_y_revocarse(client, app):
     assert inicio.status_code == 200
     assert client.delete('/api/auth/me', headers=auth(inicio.json['data'])).status_code == 200
     with app.app_context():
-        assert db.session.get(Cuenta, identificador) is None
+        assert db.session.get(User, identificador) is None
         assert SesionAcceso.query.count() == 0
 
 

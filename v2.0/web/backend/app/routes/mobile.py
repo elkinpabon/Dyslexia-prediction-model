@@ -108,7 +108,7 @@ def me():
             raise accounts.AccountError('El nombre debe tener entre 1 y 100 caracteres.')
         if isinstance(age, bool) or not isinstance(age, int) or not 1 <= age <= 120:
             raise accounts.AccountError('La edad debe estar entre 1 y 120 años.')
-        accounts.actualizar_nombre_y_edad(g.mobile_user, name.strip(), age)
+        g.mobile_user.name, g.mobile_user.age = name.strip(), age
         db.session.commit()
     return Response.success(g.mobile_account.profile())
 

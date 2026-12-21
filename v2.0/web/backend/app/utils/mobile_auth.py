@@ -14,7 +14,7 @@ def mobile_required(function):
         session = access_session(token[7:] if token.startswith('Bearer ') else '')
         if not session:
             return Response.error('Inicia sesión para continuar.', 401, 'MOBILE_SESSION_REQUIRED')
-        g.mobile_session, g.mobile_account, g.mobile_user = session, session.account, session.account.user
+        g.mobile_session, g.mobile_account, g.mobile_user = session, session.account, session.account
         return function(*args, **kwargs)
     return wrapped
 

@@ -54,6 +54,11 @@ El instalador prepara TiDB sin reemplazar las tablas existentes. En desarrollo
 local, el backend crea las tablas SQLite al arrancar.
 `GET /api/health` comprueba también la base y devuelve 503 si no puede consultarla.
 
+Para una instalación previa que todavía tenga `perfiles_adultos`, el corte
+coordinado usa `scripts/consolidar_perfiles_adultos.py --preparar-en-mantenimiento`
+antes de desplegar la nueva revisión. Después de verificar los accesos se
+retira la tabla separada con `--retirar-tras-verificar-despliegue`.
+
 ```powershell
 python scripts/check_database.py
 python scripts/check_database.py --write-check

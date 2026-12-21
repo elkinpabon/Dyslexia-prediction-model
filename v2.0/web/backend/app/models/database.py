@@ -5,7 +5,7 @@ from datetime import datetime
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.dialects.mysql import DATETIME, DOUBLE
 
-from app.models.nombres_esquema import NINOS, RESULTADOS, RONDAS, USUARIOS
+from app.models.nombres_esquema import NINOS, RESULTADOS, RONDAS
 
 db = SQLAlchemy()
 
@@ -17,22 +17,44 @@ mysql_table_options = {'mysql_charset': 'utf8mb4', 'mysql_collate': 'utf8mb4_bin
 
 
 class User(db.Model):
-    """Modelo de Usuario"""
-    __tablename__ = USUARIOS.nombre
+    """Cuenta y perfil adulto del modelo escolar."""
+    __tablename__ = 'cuentas'
     __table_args__ = mysql_table_options.copy()
     
-    id = USUARIOS.columna('id', db.String(50), primary_key=True)
-    name = USUARIOS.columna('name', db.String(100), nullable=False)
-    age = USUARIOS.columna('age', db.Integer, nullable=False)
-    gender = USUARIOS.columna('gender', db.String(10), nullable=False)
-    native_lang = USUARIOS.columna('native_lang', db.Boolean, default=True)
-    other_lang = USUARIOS.columna('other_lang', db.Boolean, default=False)
-    created_at = USUARIOS.columna('created_at', timestamp_type, default=datetime.utcnow, nullable=False)
-    updated_at = USUARIOS.columna('updated_at', timestamp_type, default=datetime.utcnow, onupdate=datetime.utcnow)
+    id = db.Column('id_cuenta', db.String(50), primary_key=True)
+    name = db.Column('nombre_visible', db.String(100), nullable=False)
+    age = db.Column('edad_declarada', db.SmallInteger)
+    gender = db.Column('genero', db.String(10), nullable=False, default='Unknown', server_default='Unknown')
+    native_lang = db.Column('espanol_materno', db.Boolean, default=True, server_default='1')
+    other_lang = db.Column('otro_idioma', db.Boolean, default=False, server_default='0')
+    username = db.Column('usuario', db.String(64))
+    username_key = db.Column('usuario_normalizado', db.String(128), unique=True)
+    email = db.Column('correo', db.String(254))
+    email_key = db.Column('correo_normalizado', db.String(254), unique=True)
+    password_hash = db.Column('resumen_contrasena', db.String(512))
+    email_verified_at = db.Column('correo_verificado_en', timestamp_type)
+    status = db.Column('estado', db.String(20), nullable=False, default='activa')
+    created_at = db.Column('creado_en', timestamp_type, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column('actualizado_en', timestamp_type, default=datetime.utcnow,
+                           onupdate=datetime.utcnow, nullable=False)
     
     # Relaciones
     children = db.relationship('Child', backref='parent', lazy=True, cascade='all, delete-orphan')
     test_results = db.relationship('TestResult', backref='user', lazy=True, cascade='all, delete-orphan')
+    learning_profile = db.relationship('AdultLearningProfile', uselist=False, viewonly=True)
+
+    def profile(self):
+        from sqlalchemy import inspect
+        from app.services.learning_service import adult_role
+
+        is_teacher = (adult_role(self.id) if 'learning_profile' in inspect(self).unloaded
+                      else bool(self.learning_profile and self.learning_profile.is_teacher))
+        return {
+            **self.to_dict(),
+            'username': self.username,
+            'email': self.email,
+            'is_teacher': is_teacher,
+        }
     
     def to_dict(self):
         return {
@@ -53,7 +75,7 @@ class Child(db.Model):
     __table_args__ = mysql_table_options.copy()
     
     id = NINOS.columna('id', db.String(50), primary_key=True)
-    user_id = NINOS.columna('user_id', db.String(50), USUARIOS.referencia('id'), nullable=False)
+    user_id = NINOS.columna('user_id', db.String(50), db.ForeignKey('cuentas.id_cuenta'), nullable=False)
     name = NINOS.columna('name', db.String(100), nullable=False)
     age = NINOS.columna('age', db.Integer, nullable=False)
     gender = NINOS.columna('gender', db.String(10), nullable=False)
@@ -83,7 +105,7 @@ class TestResult(db.Model):
     __table_args__ = mysql_table_options.copy()
     
     id = RESULTADOS.columna('id', db.Integer, primary_key=True, autoincrement=True)
-    user_id = RESULTADOS.columna('user_id', db.String(50), USUARIOS.referencia('id'), nullable=False)
+    user_id = RESULTADOS.columna('user_id', db.String(50), db.ForeignKey('cuentas.id_cuenta'), nullable=False)
     child_id = RESULTADOS.columna('child_id', db.String(50), NINOS.referencia('id'))
     
     # Información de la prueba

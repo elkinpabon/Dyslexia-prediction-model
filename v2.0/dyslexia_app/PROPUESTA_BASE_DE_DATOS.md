@@ -6,8 +6,8 @@ TiDB es la fuente central de la app y del panel. SQLite guarda el avance local y
 
 | Flujo | Tablas |
 |---|---|
-| Cuentas y acceso | `cuentas`, `sesiones_acceso`, `recuperaciones_contrasena` |
-| Perfiles | `perfiles_adultos`, `perfiles_alumnos`, `datos_movil_alumno` |
+| Cuentas, perfil adulto y acceso | `cuentas`, `sesiones_acceso`, `recuperaciones_contrasena` |
+| Perfiles de alumnos | `perfiles_alumnos`, `datos_movil_alumno` |
 | Seguimiento docente | `roles_perfil_adulto`, `grupos_docentes`, `inscripciones_grupo` |
 | Actividades asignadas | `tareas_asignadas`, `rondas_tarea_asignada`, `codigos_tarea_alumno`, `sesiones_tarea_alumno`, `limites_intentos_codigo` |
 | Historial de cribado | `resultados_pruebas`, `rondas_prueba` |

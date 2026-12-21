@@ -3,56 +3,7 @@
 from datetime import datetime
 
 from app.models.database import Child, User, db, mysql_table_options, timestamp_type
-from app.models.nombres_esquema import ALUMNOS_MOVIL, NINOS, USUARIOS
-
-
-class Cuenta(db.Model):
-    __tablename__ = 'cuentas'
-    __table_args__ = mysql_table_options.copy()
-
-    id = db.Column('id_cuenta', db.String(50), primary_key=True)
-    name = db.Column('nombre_visible', db.String(100), nullable=False)
-    age = db.Column('edad_declarada', db.SmallInteger)
-    username = db.Column('usuario', db.String(64))
-    username_key = db.Column('usuario_normalizado', db.String(128), unique=True)
-    email = db.Column('correo', db.String(254))
-    email_key = db.Column('correo_normalizado', db.String(254), unique=True)
-    password_hash = db.Column('resumen_contrasena', db.String(512))
-    email_verified_at = db.Column('correo_verificado_en', timestamp_type)
-    status = db.Column('estado', db.String(20), nullable=False, default='activa')
-    created_at = db.Column('creado_en', timestamp_type, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column('actualizado_en', timestamp_type, default=datetime.utcnow,
-                           onupdate=datetime.utcnow, nullable=False)
-    # El historial actual referencia el perfil del tutor con el mismo ID.
-    user = db.relationship(
-        User,
-        primaryjoin='foreign(Cuenta.id) == User.id',
-        backref=db.backref('cuenta_escolar', uselist=False, cascade='all, delete-orphan'),
-    )
-    learning_profile = db.relationship(
-        'AdultLearningProfile',
-        primaryjoin='Cuenta.id == foreign(AdultLearningProfile.account_id)',
-        uselist=False,
-        viewonly=True,
-    )
-
-    def is_teacher(self):
-        from sqlalchemy import inspect
-
-        if 'learning_profile' not in inspect(self).unloaded:
-            return bool(self.learning_profile and self.learning_profile.is_teacher)
-        from app.services.learning_service import adult_role
-        return adult_role(self.id)
-
-    def profile(self):
-        return {
-            **self.user.to_dict(),
-            'name': self.name,
-            'age': self.age,
-            'username': self.username,
-            'email': self.email,
-            'is_teacher': self.is_teacher(),
-        }
+from app.models.nombres_esquema import ALUMNOS_MOVIL, NINOS
 
 
 class SesionAcceso(db.Model):
@@ -67,7 +18,7 @@ class SesionAcceso(db.Model):
     refresh_expires_at = db.Column('renovacion_vence_en', timestamp_type, nullable=False)
     revoked_at = db.Column('revocada_en', timestamp_type)
     created_at = db.Column('creada_en', timestamp_type, default=datetime.utcnow, nullable=False)
-    account = db.relationship(Cuenta, backref=db.backref('sesiones', cascade='all, delete-orphan'))
+    account = db.relationship(User, backref=db.backref('sesiones', cascade='all, delete-orphan'))
 
 
 class RecuperacionContrasena(db.Model):
@@ -79,7 +30,7 @@ class RecuperacionContrasena(db.Model):
     token_hash = db.Column('huella_codigo', db.CHAR(64), unique=True, nullable=False)
     expires_at = db.Column('vence_en', timestamp_type, nullable=False)
     used_at = db.Column('usada_en', timestamp_type)
-    account = db.relationship(Cuenta, backref=db.backref('recuperaciones', cascade='all, delete-orphan'))
+    account = db.relationship(User, backref=db.backref('recuperaciones', cascade='all, delete-orphan'))
 
 
 class MobileChildProfile(db.Model):
@@ -89,7 +40,7 @@ class MobileChildProfile(db.Model):
         mysql_table_options.copy(),
     )
     child_id = ALUMNOS_MOVIL.columna('child_id', db.String(50), NINOS.referencia('id'), primary_key=True)
-    owner_id = ALUMNOS_MOVIL.columna('owner_id', db.String(50), USUARIOS.referencia('id'), nullable=False)
+    owner_id = ALUMNOS_MOVIL.columna('owner_id', db.String(50), db.ForeignKey('cuentas.id_cuenta'), nullable=False)
     client_id = ALUMNOS_MOVIL.columna('client_id', db.String(128), nullable=False)
     native_lang = ALUMNOS_MOVIL.columna('native_lang', db.Boolean, nullable=False, default=True)
     other_lang = ALUMNOS_MOVIL.columna('other_lang', db.Boolean, nullable=False, default=False)
