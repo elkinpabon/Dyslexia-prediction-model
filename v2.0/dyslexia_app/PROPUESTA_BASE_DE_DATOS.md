@@ -103,6 +103,8 @@ La activación de `PERSISTENCIA_EN_ESPANOL` cambia el resto de las API a [tablas
 
 Si se necesita importar un SQLite histórico cuando el backend ya usa las tablas en español, ejecutar [`migrate_sqlite_to_tidb.py`](../web/backend/scripts/migrate_sqlite_to_tidb.py) con `PERSISTENCIA_EN_ESPANOL=true`. El origen conserva sus nombres de tabla anteriores y el destino usa los nombres activos.
 
+Una vez verificado el corte público, [`archivar_esquema_anterior.py`](../web/backend/scripts/archivar_esquema_anterior.py) mueve las 18 tablas de origen a un esquema de respaldo separado. Conserva las filas, los índices y las claves foráneas. El respaldo es una copia del estado anterior al corte: para regresar a él habría que reconciliar primero las escrituras nuevas.
+
 La persistencia operativa de compatibilidad no crea centros escolares, no inventa versiones legales y no convierte el consentimiento histórico booleano en una autorización verificable. Las estructuras normalizadas del diagrama para colaboración entre centros, autorizaciones versionadas y evaluación con trabajos durables requieren sus propios flujos de producto.
 
 ### Correspondencia de tablas de origen

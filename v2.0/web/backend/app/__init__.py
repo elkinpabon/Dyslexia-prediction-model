@@ -7,7 +7,7 @@ from flask_cors import CORS
 
 from app.config import Config, DevelopmentConfig
 from app.models.database import db
-from app.models.nombres_esquema import ESQUEMA_EN_ESPANOL, TABLAS_OPERATIVAS
+from app.models.nombres_esquema import ESQUEMA_EN_ESPANOL, TABLAS_OPERATIVAS, USUARIOS
 
 logger = logging.getLogger(__name__)
 
@@ -147,6 +147,11 @@ def create_app(config_class=None):
             if not vigentes.issubset(inspect(db.engine).get_table_names()):
                 raise RuntimeError('Faltan tablas del esquema en español. Aplica el traslado antes de activar la API.')
         else:
+            from sqlalchemy import inspect
+
+            esquema = inspect(db.engine)
+            if esquema.has_table(USUARIOS.nueva) and not esquema.has_table(USUARIOS.anterior):
+                raise RuntimeError('El esquema anterior está archivado. Configura PERSISTENCIA_EN_ESPANOL=true.')
             # En TiDB estas tablas se instalan con las claves e índices
             # de la migración versionada, antes de activar el flujo.
             tablas_del_mer = {
