@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recupera tu contraseña de DyslexiaApp</title>
+</head>
+<body style="margin:0;padding:0;background:#F6F7FC;color:#1E2340;font-family:Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F7FC;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border:1px solid #E3E6F2;border-top:4px solid #5B5FE9;border-radius:16px;">
+          <tr>
+            <td style="padding:28px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="padding-right:12px;">
+                    <img src="cid:{{ logo_cid }}" alt="" width="48" height="48" style="display:block;border:0;border-radius:10px;">
+                  </td>
+                  <td style="font-size:18px;font-weight:bold;color:#4145C9;">DyslexiaApp</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px;color:#1E2340;">
+              <h1 style="margin:0 0 12px;font-size:24px;line-height:1.3;">Recupera tu contraseña</h1>
+              <p style="margin:0 0 20px;font-size:16px;line-height:1.6;">Copia este código y pégalo en la pantalla <strong>Recuperar contraseña</strong> de la app.</p>
+              <p style="margin:0 0 12px;padding:16px 12px;border:1px solid #E3E6F2;border-radius:10px;background:#EEF0FA;color:#1E2340;font-family:Consolas,monospace;font-size:17px;font-weight:bold;line-height:1.5;text-align:center;word-break:break-all;overflow-wrap:anywhere;" dir="ltr">{{ token }}</p>
+              <p style="margin:0;font-size:14px;line-height:1.5;color:#5A6081;text-align:center;">Válido durante {{ minutos }} minutos. Úsalo una sola vez.</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 24px 24px;border-top:1px solid #E3E6F2;color:#5A6081;font-size:14px;line-height:1.6;">
+              Si no solicitaste este código, puedes ignorar el mensaje. Tu contraseña seguirá igual.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

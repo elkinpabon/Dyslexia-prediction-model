@@ -288,6 +288,32 @@ def test_reset_without_smtp_is_explicit_and_never_returns_a_token(client, app):
     assert response.json['error_code'] == 'MAIL_NOT_CONFIGURED'
 
 
+def test_recovery_email_has_text_html_and_inline_app_icon(app, monkeypatch):
+    from contextlib import nullcontext
+    from email import policy
+    from email.parser import BytesParser
+    from unittest.mock import Mock
+
+    smtp = Mock()
+    monkeypatch.setattr(mobile_auth_service.smtplib, 'SMTP', lambda *args, **kwargs: nullcontext(smtp))
+    app.config.update(SMTP_HOST='test.invalid', SMTP_FROM='DyslexiaApp <acceso@example.test>')
+    token = 'codigo-de-prueba-contiguo'
+    with app.app_context():
+        mobile_auth_service.send_reset_email('tutor@example.test', token)
+
+    smtp.send_message.assert_called_once()
+    mensaje = BytesParser(policy=policy.default).parsebytes(smtp.send_message.call_args.args[0].as_bytes())
+    texto = mensaje.get_body(preferencelist=('plain',)).get_content()
+    html = mensaje.get_body(preferencelist=('html',)).get_content()
+    iconos = [parte for parte in mensaje.walk() if parte.get_content_type() == 'image/png']
+    assert token in texto and token in html
+    assert '15 minutos' in texto and '15 minutos' in html
+    assert len(iconos) == 1
+    assert f'src="cid:{iconos[0]["Content-ID"][1:-1]}"' in html
+    assert iconos[0].get_content_disposition() == 'inline'
+    assert iconos[0].get_content().startswith(b'\x89PNG\r\n\x1a\n')
+
+
 def test_auth_attempts_are_rate_limited(client, app):
     app.config['MOBILE_AUTH_MAX_REQUESTS'] = 1
     data = {'username': 'missing', 'password': 'incorrecta'}

@@ -4,10 +4,12 @@ import smtplib
 import unicodedata
 from datetime import datetime, timedelta
 from email.message import EmailMessage
+from email.utils import make_msgid
+from pathlib import Path
 from uuid import uuid4
 from functools import lru_cache
 
-from flask import current_app
+from flask import current_app, render_template
 from sqlalchemy import select, update
 from sqlalchemy.orm import joinedload
 from sqlalchemy.exc import IntegrityError
@@ -15,6 +17,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.models.database import User, db
 from app.models.mobile_auth import RecuperacionContrasena, SesionAcceso
+
+
+RESET_MINUTES = 15
 
 
 class AccountError(Exception):
@@ -151,8 +156,18 @@ def send_reset_email(email, token):
     message['Subject'] = 'Recuperar acceso a DyslexiaApp'
     message['From'] = current_app.config['SMTP_FROM']
     message['To'] = email
-    message.set_content('Tu código para restablecer la contraseña de DyslexiaApp es:\n\n' + token +
-                        '\n\nPégalo en la pantalla Recuperar contraseña. Caduca en 15 minutos. Si no lo solicitaste, ignora este mensaje.')
+    message.set_content(
+        f'DyslexiaApp\n\nRecupera tu contraseña\n\n'
+        f'Copia este código y pégalo en la pantalla Recuperar contraseña de la app:\n\n{token}\n\n'
+        f'Válido durante {RESET_MINUTES} minutos. Úsalo una sola vez.\n\n'
+        'Si no solicitaste este código, puedes ignorar el mensaje. Tu contraseña seguirá igual.'
+    )
+    logo_cid = make_msgid()
+    message.add_alternative(render_template(
+        'emails/recuperar_contrasena.html', token=token, minutos=RESET_MINUTES, logo_cid=logo_cid[1:-1],
+    ), subtype='html')
+    logo = Path(current_app.root_path) / 'templates' / 'emails' / 'icono_dyslexiapp.png'
+    message.get_payload()[-1].add_related(logo.read_bytes(), maintype='image', subtype='png', cid=logo_cid)
     with smtplib.SMTP(current_app.config['SMTP_HOST'], current_app.config['SMTP_PORT'], timeout=15) as smtp:
         if current_app.config['SMTP_STARTTLS']:
             import ssl
@@ -171,7 +186,7 @@ def request_password_reset(email):
     if cuenta_disponible(account):
         token = secrets.token_urlsafe(24)
         reset = RecuperacionContrasena(id=uuid4().hex, account_id=account.id,
-                                       token_hash=token_hash(token), expires_at=datetime.utcnow() + timedelta(minutes=15))
+                                       token_hash=token_hash(token), expires_at=datetime.utcnow() + timedelta(minutes=RESET_MINUTES))
         db.session.add(reset)
         try:
             send_reset_email(account.email, token)
