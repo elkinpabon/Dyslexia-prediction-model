@@ -37,11 +37,10 @@ El token móvil no concede acceso a los listados administrativos.
 El registro devuelve `profile`, `access_token`, `refresh_token`,
 `access_expires_at` y `refresh_expires_at`. No imprimir tokens en logs.
 
-## Instalar y migrar
+## Persistencia de cuentas
 
-El backend crea cuatro tablas adicionales al arrancar: `mobile_accounts`,
-`mobile_sessions`, `mobile_password_resets` y `mobile_child_profiles`.
-No elimina ni modifica los registros históricos. SQLite del móvil pasa a v7.
+El backend usa `cuentas`, `sesiones_acceso`, `recuperaciones_contrasena` y
+`datos_movil_alumno`. La instalación se describe en [DATABASE.md](DATABASE.md).
 
 **No desinstales antes del primer login con la nueva versión.** Introduce el
 usuario y contraseña que tenías: se intenta primero el acceso remoto y, si aún

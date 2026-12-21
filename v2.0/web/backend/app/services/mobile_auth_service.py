@@ -14,9 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.models.database import User, db
-from app.models.mobile_auth import (
-    Cuenta, MobileAccount, MobileSession, PasswordReset, RecuperacionContrasena, SesionAcceso,
-)
+from app.models.mobile_auth import Cuenta, RecuperacionContrasena, SesionAcceso
 
 
 class AccountError(Exception):
@@ -64,35 +62,18 @@ def _dummy_hash(iterations):
     return generate_password_hash(secrets.token_urlsafe(32), method=f'pbkdf2:sha256:{iterations}')
 
 
-def modelos_acceso():
-    if current_app.config['AUTENTICACION_ESQUEMA_ESCOLAR']:
-        return Cuenta, SesionAcceso, RecuperacionContrasena
-    return MobileAccount, MobileSession, PasswordReset
-
-
 def cuenta_disponible(account):
-    return (account is not None and account.password_hash is not None
-            and (not isinstance(account, Cuenta) or account.status == 'activa'))
+    return account is not None and account.password_hash is not None and account.status == 'activa'
 
 
 def issue_session(account, session=None):
     now = datetime.utcnow()
     access, refresh = secrets.token_urlsafe(48), secrets.token_urlsafe(48)
-    _, Sesion, _ = modelos_acceso()
-    session = session or Sesion(id=uuid4().hex, account_id=account.id)
+    session = session or SesionAcceso(id=uuid4().hex, account_id=account.id)
     session.access_hash, session.refresh_hash = token_hash(access), token_hash(refresh)
     session.access_expires_at = now + timedelta(seconds=current_app.config['MOBILE_ACCESS_SECONDS'])
     session.refresh_expires_at = now + timedelta(seconds=current_app.config['MOBILE_REFRESH_SECONDS'])
     db.session.add(session)
-    if Sesion is SesionAcceso:
-        anterior = db.session.get(MobileSession, session.id)
-        if anterior is None:
-            anterior = MobileSession(id=session.id, account_id=session.account_id)
-            db.session.add(anterior)
-        anterior.access_hash = session.access_hash
-        anterior.refresh_hash = session.refresh_hash
-        anterior.access_expires_at = session.access_expires_at
-        anterior.refresh_expires_at = session.refresh_expires_at
     return {'access_token': access, 'refresh_token': refresh,
             'access_expires_at': session.access_expires_at.isoformat() + 'Z',
             'refresh_expires_at': session.refresh_expires_at.isoformat() + 'Z',
@@ -103,16 +84,9 @@ def register(data):
     username, email, name, age, password = account_input(data)
     credenciales = dict(id=uuid4().hex, username=username, username_key=canonical(username),
                         email=email, email_key=canonical(email), password_hash=_password_hash(password))
-    anterior = MobileAccount(**credenciales)
-    anterior.user = User(id=anterior.id, name=name, age=age, gender='M')
-    ModeloCuenta, _, _ = modelos_acceso()
-    account = anterior
-    if ModeloCuenta is Cuenta:
-        account = Cuenta(**credenciales, name=name, age=age, user=anterior.user)
+    user = User(id=credenciales['id'], name=name, age=age, gender='M')
+    account = Cuenta(**credenciales, name=name, age=age, user=user)
     try:
-        # Las asignaciones y roles anteriores aún tienen claves foráneas
-        # hacia este perfil de compatibilidad.
-        db.session.add(anterior)
         db.session.add(account)
         db.session.flush()
         if 'is_teacher' in data:
@@ -130,8 +104,7 @@ def login(data):
     username, password = data.get('username'), data.get('password')
     if not isinstance(username, str) or len(username) > 254 or not isinstance(password, str) or len(password) > 256:
         raise AccountError('Usuario o contraseña incorrectos.', 401, 'INVALID_CREDENTIALS')
-    ModeloCuenta, _, _ = modelos_acceso()
-    account = db.session.scalar(select(ModeloCuenta).where(ModeloCuenta.username_key == canonical(username)))
+    account = db.session.scalar(select(Cuenta).where(Cuenta.username_key == canonical(username)))
     disponible = cuenta_disponible(account)
     stored = account.password_hash if disponible else _dummy_hash(current_app.config['MOBILE_PASSWORD_ITERATIONS'])
     if not check_password_hash(stored, password) or not disponible:
@@ -144,9 +117,8 @@ def login(data):
 def refresh(token):
     if not isinstance(token, str) or not 20 <= len(token) <= 256:
         raise AccountError('Inicia sesión de nuevo.', 401, 'SESSION_EXPIRED')
-    _, Sesion, _ = modelos_acceso()
-    session = db.session.scalar(select(Sesion).where(
-        Sesion.refresh_hash == token_hash(token)).with_for_update())
+    session = db.session.scalar(select(SesionAcceso).where(
+        SesionAcceso.refresh_hash == token_hash(token)).with_for_update())
     if (not session or session.revoked_at or session.refresh_expires_at <= datetime.utcnow()
             or not cuenta_disponible(session.account)):
         db.session.rollback()
@@ -161,11 +133,10 @@ def access_session(token):
         return None
     # Una sola consulta: voz y perfiles no necesitan tres viajes a TiDB
     # para resolver sesión → cuenta → tutor en cada solicitud.
-    ModeloCuenta, Sesion, _ = modelos_acceso()
-    session = db.session.scalar(select(Sesion).options(
-        joinedload(Sesion.account).joinedload(ModeloCuenta.user),
-        joinedload(Sesion.account).joinedload(ModeloCuenta.learning_profile),
-    ).where(Sesion.access_hash == token_hash(token)))
+    session = db.session.scalar(select(SesionAcceso).options(
+        joinedload(SesionAcceso.account).joinedload(Cuenta.user),
+        joinedload(SesionAcceso.account).joinedload(Cuenta.learning_profile),
+    ).where(SesionAcceso.access_hash == token_hash(token)))
     if not session or session.revoked_at or session.access_expires_at <= datetime.utcnow():
         return None
     if not cuenta_disponible(session.account) or session.account.user is None:
@@ -175,9 +146,6 @@ def access_session(token):
 
 def revoke_session(session):
     session.revoked_at = datetime.utcnow()
-    if isinstance(session, SesionAcceso):
-        db.session.execute(update(MobileSession).where(
-            MobileSession.id == session.id).values(revoked_at=session.revoked_at))
     db.session.commit()
 
 
@@ -208,16 +176,12 @@ def request_password_reset(email):
         raise AccountError('La recuperación por correo aún no está configurada en el servidor.', 503, 'MAIL_NOT_CONFIGURED')
     if not isinstance(email, str) or len(email) > 254:
         raise AccountError('Ingresa un correo válido.')
-    ModeloCuenta, _, Recuperacion = modelos_acceso()
-    account = db.session.scalar(select(ModeloCuenta).where(ModeloCuenta.email_key == canonical(email)))
+    account = db.session.scalar(select(Cuenta).where(Cuenta.email_key == canonical(email)))
     if cuenta_disponible(account):
         token = secrets.token_urlsafe(24)
-        reset = Recuperacion(id=uuid4().hex, account_id=account.id,
-                             token_hash=token_hash(token), expires_at=datetime.utcnow() + timedelta(minutes=15))
+        reset = RecuperacionContrasena(id=uuid4().hex, account_id=account.id,
+                                       token_hash=token_hash(token), expires_at=datetime.utcnow() + timedelta(minutes=15))
         db.session.add(reset)
-        if Recuperacion is RecuperacionContrasena:
-            db.session.add(PasswordReset(id=reset.id, account_id=reset.account_id,
-                                         token_hash=reset.token_hash, expires_at=reset.expires_at))
         try:
             send_reset_email(account.email, token)
             db.session.commit()
@@ -230,20 +194,13 @@ def reset_password(token, password):
     valid_password(password)
     if not isinstance(token, str) or not 20 <= len(token) <= 256:
         raise AccountError('El código no es válido o ha caducado.')
-    _, Sesion, Recuperacion = modelos_acceso()
-    reset = db.session.scalar(select(Recuperacion).where(
-        Recuperacion.token_hash == token_hash(token)).with_for_update())
+    reset = db.session.scalar(select(RecuperacionContrasena).where(
+        RecuperacionContrasena.token_hash == token_hash(token)).with_for_update())
     now = datetime.utcnow()
     if not reset or reset.used_at or reset.expires_at <= now or not cuenta_disponible(reset.account):
         raise AccountError('El código no es válido o ha caducado.')
     reset.account.password_hash = _password_hash(password)
-    if isinstance(reset.account, Cuenta):
-        anterior = reset.account.user.mobile_account
-        anterior.password_hash = reset.account.password_hash
-        db.session.execute(update(MobileSession).where(
-            MobileSession.account_id == reset.account_id).values(revoked_at=now))
-        db.session.execute(update(PasswordReset).where(
-            PasswordReset.account_id == reset.account_id).values(used_at=now))
-    db.session.execute(update(Recuperacion).where(Recuperacion.account_id == reset.account_id).values(used_at=now))
-    db.session.execute(update(Sesion).where(Sesion.account_id == reset.account_id).values(revoked_at=now))
+    db.session.execute(update(RecuperacionContrasena).where(
+        RecuperacionContrasena.account_id == reset.account_id).values(used_at=now))
+    db.session.execute(update(SesionAcceso).where(SesionAcceso.account_id == reset.account_id).values(revoked_at=now))
     db.session.commit()

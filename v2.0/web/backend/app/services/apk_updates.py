@@ -13,7 +13,7 @@ from flask import current_app
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 
-from app.models.apk_updates import ApkChannel, ApkRelease, CanalApk, PublicacionApk
+from app.models.apk_updates import CanalApk as Canal, PublicacionApk as Publicacion
 from app.models.database import db
 from app.services.apk_storage import AzureApkStorage
 
@@ -22,12 +22,6 @@ class ApkUpdateError(Exception):
     def __init__(self, message, status=400):
         super().__init__(message)
         self.status = status
-
-
-def modelos_publicacion():
-    if current_app.config['APK_ESQUEMA_ESCOLAR']:
-        return PublicacionApk, CanalApk
-    return ApkRelease, ApkChannel
 
 
 def storage():
@@ -91,7 +85,6 @@ def begin_upload(size, notes):
         raise ApkUpdateError('Las novedades pueden tener hasta 1500 caracteres.')
     store = storage()
     timestamp = now()
-    Publicacion, _ = modelos_publicacion()
     release = Publicacion(id=uuid4().hex, byte_size=size, notes=notes.strip(), status='uploading',
                           created_at=timestamp, upload_expires_at=timestamp + timedelta(minutes=20))
     url = store.upload_url(release.id, release.upload_expires_at.replace(tzinfo=timezone.utc))
@@ -104,7 +97,6 @@ def begin_upload(size, notes):
 
 
 def complete_upload(release_id):
-    Publicacion, _ = modelos_publicacion()
     release = db.session.get(Publicacion, release_id)
     if release is None:
         raise ApkUpdateError('No se encontró la carga.', 404)
@@ -153,14 +145,12 @@ def complete_upload(release_id):
 
 
 def latest():
-    Publicacion, Canal = modelos_publicacion()
     return db.session.scalar(select(Publicacion).join(
         Canal, Canal.version_code == Publicacion.version_code
     ).where(Canal.name == 'android', Publicacion.status == 'published'))
 
 
 def publish(release_id):
-    Publicacion, Canal = modelos_publicacion()
     release = db.session.get(Publicacion, release_id, with_for_update=True)
     if release is None:
         raise ApkUpdateError('No se encontró la versión.', 404)

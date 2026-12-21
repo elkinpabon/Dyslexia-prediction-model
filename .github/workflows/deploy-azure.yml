@@ -49,11 +49,6 @@ jobs:
         run: |
           pip install -r web/backend/requirements.txt pytest matplotlib
           python -m pytest ml/tests web/backend/tests -q
-      - name: API con persistencia en español
-        env:
-          PERSISTENCIA_EN_ESPANOL: 'true'
-        run: |
-          python -m pytest web/backend/tests -q
       - name: Frontend tests and build
         working-directory: v2.0/web/frontend
         run: |

@@ -2,7 +2,7 @@
 
 from app.models.database import db, mysql_table_options, timestamp_type
 from app.models.nombres_esquema import (
-    ASIGNACIONES, CODIGOS, CUENTAS_AUX, GRUPOS, INSCRIPCIONES, LIMITES, NINOS, RESULTADOS,
+    ASIGNACIONES, CODIGOS, GRUPOS, INSCRIPCIONES, LIMITES, NINOS, RESULTADOS,
     ROLES, RONDAS_ASIGNADAS, SESIONES_ALUMNO,
 )
 
@@ -11,7 +11,7 @@ class AdultLearningProfile(db.Model):
     __tablename__ = ROLES.nombre
     __table_args__ = mysql_table_options.copy()
 
-    account_id = ROLES.columna('account_id', db.String(50), CUENTAS_AUX.referencia('id', ondelete='CASCADE'), primary_key=True)
+    account_id = ROLES.columna('account_id', db.String(50), db.ForeignKey('cuentas.id_cuenta', ondelete='CASCADE'), primary_key=True)
     is_teacher = ROLES.columna('is_teacher', db.Boolean, nullable=False, default=False)
 
 
@@ -23,7 +23,7 @@ class Classroom(db.Model):
     )
 
     id = GRUPOS.columna('id', db.String(32), primary_key=True)
-    owner_id = GRUPOS.columna('owner_id', db.String(50), CUENTAS_AUX.referencia('id', ondelete='CASCADE'), nullable=False)
+    owner_id = GRUPOS.columna('owner_id', db.String(50), db.ForeignKey('cuentas.id_cuenta', ondelete='CASCADE'), nullable=False)
     name = GRUPOS.columna('name', db.String(100), nullable=False)
 
 
@@ -44,7 +44,7 @@ class LearningAssignment(db.Model):
     )
 
     id = ASIGNACIONES.columna('id', db.String(32), primary_key=True)
-    owner_id = ASIGNACIONES.columna('owner_id', db.String(50), CUENTAS_AUX.referencia('id', ondelete='CASCADE'), nullable=False)
+    owner_id = ASIGNACIONES.columna('owner_id', db.String(50), db.ForeignKey('cuentas.id_cuenta', ondelete='CASCADE'), nullable=False)
     child_id = ASIGNACIONES.columna('child_id', db.String(50), NINOS.referencia('id', ondelete='CASCADE'), nullable=False)
     client_id = ASIGNACIONES.columna('client_id', db.String(64), nullable=False)
     activity = ASIGNACIONES.columna('activity', db.String(48), nullable=False)

@@ -93,10 +93,8 @@ def test_renovar_revision_del_panel_invalida_sesiones_anteriores(client, app, ad
     assert client.get('/api/admin/apk-updates', headers=admin).status_code == 401
 
 
-@pytest.mark.parametrize('esquema_escolar', [False, True])
 def test_published_release_is_downloadable_and_requires_newer_version(
-        app, client, admin, storage, monkeypatch, esquema_escolar):
-    app.config['APK_ESQUEMA_ESCOLAR'] = esquema_escolar
+        app, client, admin, storage, monkeypatch):
     app_endpoint = '/api/app/updates/android'
     monkeypatch.setattr(apk_updates, 'inspect_apk', lambda _: (42, '1.2.0'))
     contents = b'archivo simulado'
@@ -117,9 +115,8 @@ def test_published_release_is_downloadable_and_requires_newer_version(
     assert response.headers['Cache-Control'] == 'no-store'
     assert response.json['data']['version_code'] == 42
     assert response.json['data']['sha256'] == sha256(contents).hexdigest()
-    if esquema_escolar:
-        with app.app_context():
-            assert db.session.scalar(text('SELECT estado FROM publicaciones_apk')) == 'publicada'
+    with app.app_context():
+        assert db.session.scalar(text('SELECT estado FROM publicaciones_apk')) == 'publicada'
     download = client.get(app_endpoint + '/42/download', headers=KEY)
     assert download.status_code == 302
     assert f'/verified/{draft}.apk' in download.location

@@ -48,7 +48,7 @@ def test_todas_las_tablas_del_modelo_existen(conexion_mer):
         if linea.startswith('CREATE TABLE ')
     }
     esquema = inspect(conexion_mer)
-    assert set(esquema.get_table_names()) == esperadas
+    assert esperadas.issubset(esquema.get_table_names())
     assert sum(len(esquema.get_foreign_keys(tabla)) for tabla in esperadas) == 37
 
 

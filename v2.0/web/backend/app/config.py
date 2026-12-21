@@ -37,14 +37,12 @@ class Config:
     MOBILE_ACCESS_SECONDS = 15 * 60
     MOBILE_REFRESH_SECONDS = 30 * 24 * 3600
     MOBILE_AUTH_MAX_REQUESTS = 30
-    AUTENTICACION_ESQUEMA_ESCOLAR = os.getenv('AUTENTICACION_ESQUEMA_ESCOLAR', 'false').lower() == 'true'
     AUTENTICACION_PAUSADA = os.getenv('AUTENTICACION_PAUSADA', 'false').lower() == 'true'
     APK_STORAGE_CONNECTION_STRING = os.getenv('APK_STORAGE_CONNECTION_STRING', '')
     APK_STORAGE_CONTAINER = os.getenv('APK_STORAGE_CONTAINER', 'android-updates')
     APK_SIGNER_SHA256 = os.getenv('APK_SIGNER_SHA256', '')
     APK_PACKAGE_NAME = 'ec.espe.edu.dyslexia_app'
     APK_MAX_BYTES = 150 * 1024 * 1024
-    APK_ESQUEMA_ESCOLAR = os.getenv('APK_ESQUEMA_ESCOLAR', 'false').lower() == 'true'
     APK_PUBLICACION_PAUSADA = os.getenv('APK_PUBLICACION_PAUSADA', 'false').lower() == 'true'
     APK_AAPT = os.getenv('APK_AAPT', 'aapt')
     APK_APKSIGNER = os.getenv('APK_APKSIGNER', 'apksigner')
@@ -105,9 +103,7 @@ class TestingConfig(Config):
     DEBUG = True
     TESTING = True
     DATOS_EN_MANTENIMIENTO = False
-    AUTENTICACION_ESQUEMA_ESCOLAR = False
     AUTENTICACION_PAUSADA = False
-    APK_ESQUEMA_ESCOLAR = False
     APK_PUBLICACION_PAUSADA = False
     SPEECH_CACHE_DIR = None
     MOBILE_PASSWORD_ITERATIONS = 1000

@@ -3,67 +3,7 @@
 from datetime import datetime
 
 from app.models.database import Child, User, db, mysql_table_options, timestamp_type
-from app.models.nombres_esquema import ALUMNOS_MOVIL, CUENTAS_AUX, NINOS, RECUPERACIONES_AUX, SESIONES_AUX, USUARIOS
-
-
-class MobileAccount(db.Model):
-    __tablename__ = CUENTAS_AUX.nombre
-    __table_args__ = mysql_table_options.copy()
-    id = CUENTAS_AUX.columna('id', db.String(50), USUARIOS.referencia('id'), primary_key=True)
-    username = CUENTAS_AUX.columna('username', db.String(64), nullable=False)
-    username_key = CUENTAS_AUX.columna('username_key', db.String(128), nullable=False, unique=True)
-    email = CUENTAS_AUX.columna('email', db.String(254), nullable=False)
-    email_key = CUENTAS_AUX.columna('email_key', db.String(254), nullable=False, unique=True)
-    password_hash = CUENTAS_AUX.columna('password_hash', db.String(512), nullable=False)
-    created_at = CUENTAS_AUX.columna('created_at', timestamp_type, default=datetime.utcnow, nullable=False)
-    user = db.relationship(User, backref=db.backref('mobile_account', uselist=False, cascade='all, delete-orphan'))
-    learning_profile = db.relationship(
-        'AdultLearningProfile',
-        primaryjoin='MobileAccount.id == foreign(AdultLearningProfile.account_id)',
-        uselist=False,
-        viewonly=True,
-    )
-
-    def is_teacher(self):
-        from sqlalchemy import inspect
-
-        if 'learning_profile' not in inspect(self).unloaded:
-            return bool(self.learning_profile and self.learning_profile.is_teacher)
-        from app.services.learning_service import adult_role
-        return adult_role(self.id)
-
-    def profile(self):
-        return {
-            **self.user.to_dict(),
-            'username': self.username,
-            'email': self.email,
-            'is_teacher': self.is_teacher(),
-        }
-
-
-class MobileSession(db.Model):
-    __tablename__ = SESIONES_AUX.nombre
-    __table_args__ = mysql_table_options.copy()
-    id = SESIONES_AUX.columna('id', db.String(32), primary_key=True)
-    account_id = SESIONES_AUX.columna('account_id', db.String(50), CUENTAS_AUX.referencia('id'), nullable=False, index=True)
-    access_hash = SESIONES_AUX.columna('access_hash', db.String(64), unique=True, nullable=False)
-    refresh_hash = SESIONES_AUX.columna('refresh_hash', db.String(64), unique=True, nullable=False)
-    access_expires_at = SESIONES_AUX.columna('access_expires_at', timestamp_type, nullable=False)
-    refresh_expires_at = SESIONES_AUX.columna('refresh_expires_at', timestamp_type, nullable=False)
-    revoked_at = SESIONES_AUX.columna('revoked_at', timestamp_type)
-    created_at = SESIONES_AUX.columna('created_at', timestamp_type, default=datetime.utcnow, nullable=False)
-    account = db.relationship(MobileAccount, backref=db.backref('sessions', cascade='all, delete-orphan'))
-
-
-class PasswordReset(db.Model):
-    __tablename__ = RECUPERACIONES_AUX.nombre
-    __table_args__ = mysql_table_options.copy()
-    id = RECUPERACIONES_AUX.columna('id', db.String(32), primary_key=True)
-    account_id = RECUPERACIONES_AUX.columna('account_id', db.String(50), CUENTAS_AUX.referencia('id'), nullable=False, index=True)
-    token_hash = RECUPERACIONES_AUX.columna('token_hash', db.String(64), unique=True, nullable=False)
-    expires_at = RECUPERACIONES_AUX.columna('expires_at', timestamp_type, nullable=False)
-    used_at = RECUPERACIONES_AUX.columna('used_at', timestamp_type)
-    account = db.relationship(MobileAccount, backref=db.backref('password_resets', cascade='all, delete-orphan'))
+from app.models.nombres_esquema import ALUMNOS_MOVIL, NINOS, USUARIOS
 
 
 class Cuenta(db.Model):
@@ -96,7 +36,13 @@ class Cuenta(db.Model):
         viewonly=True,
     )
 
-    is_teacher = MobileAccount.is_teacher
+    def is_teacher(self):
+        from sqlalchemy import inspect
+
+        if 'learning_profile' not in inspect(self).unloaded:
+            return bool(self.learning_profile and self.learning_profile.is_teacher)
+        from app.services.learning_service import adult_role
+        return adult_role(self.id)
 
     def profile(self):
         return {

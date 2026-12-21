@@ -7,7 +7,6 @@ from flask_cors import CORS
 
 from app.config import Config, DevelopmentConfig
 from app.models.database import db
-from app.models.nombres_esquema import ESQUEMA_EN_ESPANOL, TABLAS_OPERATIVAS, USUARIOS
 
 logger = logging.getLogger(__name__)
 
@@ -34,10 +33,6 @@ def create_app(config_class=None):
         if (app.config['SECRET_KEY'] == 'dev-secret-key-change-in-production'
                 or app.config['ADMIN_PASSWORD'] == 'admin-dev-password'):
             raise RuntimeError('Producción requiere credenciales de administración configuradas.')
-        if ESQUEMA_EN_ESPANOL and not (
-            app.config['APK_ESQUEMA_ESCOLAR'] and app.config['AUTENTICACION_ESQUEMA_ESCOLAR']
-        ):
-            raise RuntimeError('La persistencia en español requiere autenticación y APK en el MER.')
 
     # Inicializar extensiones
     db.init_app(app)
@@ -123,9 +118,6 @@ def create_app(config_class=None):
             "error_code": "INTERNAL_ERROR",
         }), 500
     
-    # Crear tablas si no existen. Es idempotente (CREATE TABLE IF NOT
-    # EXISTS), y en producción es imprescindible: sin esto un despliegue
-    # nuevo arranca con la BD vacía y falla al guardar resultados.
     with app.app_context():
         if db.engine.dialect.name == 'sqlite':
             from sqlalchemy import event
@@ -136,31 +128,10 @@ def create_app(config_class=None):
 
         if db.engine.dialect.name == 'sqlite':
             db.create_all()
-        elif ESQUEMA_EN_ESPANOL:
-            from sqlalchemy import inspect
-
-            vigentes = {tabla.nueva for tabla in TABLAS_OPERATIVAS}
-            vigentes.update({
-                'cuentas', 'sesiones_acceso', 'recuperaciones_contrasena',
-                'publicaciones_apk', 'canales_apk',
-            })
-            if not vigentes.issubset(inspect(db.engine).get_table_names()):
-                raise RuntimeError('Faltan tablas del esquema en español. Aplica el traslado antes de activar la API.')
         else:
             from sqlalchemy import inspect
 
-            esquema = inspect(db.engine)
-            if esquema.has_table(USUARIOS.nueva) and not esquema.has_table(USUARIOS.anterior):
-                raise RuntimeError('El esquema anterior está archivado. Configura PERSISTENCIA_EN_ESPANOL=true.')
-            # En TiDB estas tablas se instalan con las claves e índices
-            # de la migración versionada, antes de activar el flujo.
-            tablas_del_mer = {
-                'cuentas', 'sesiones_acceso', 'recuperaciones_contrasena',
-                'publicaciones_apk', 'canales_apk',
-            }
-            db.metadata.create_all(
-                db.engine,
-                tables=[tabla for tabla in db.metadata.sorted_tables if tabla.name not in tablas_del_mer],
-            )
+            if not set(db.metadata.tables).issubset(inspect(db.engine).get_table_names()):
+                raise RuntimeError('Faltan tablas. Ejecuta scripts/instalar_esquema.py antes de arrancar la API.')
 
     return app

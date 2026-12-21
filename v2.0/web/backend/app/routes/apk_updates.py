@@ -3,6 +3,7 @@ from flask import Blueprint, current_app, redirect, request
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.models.apk_updates import PublicacionApk
 from app.models.database import db
 from app.services import apk_updates as updates
 from app.utils.auth import admin_required
@@ -41,10 +42,9 @@ def comprobar_pausa_publicaciones():
 @admin_required
 def admin_list():
     active = updates.latest()
-    Publicacion, _ = updates.modelos_publicacion()
     releases = db.session.scalars(
-        select(Publicacion).where(Publicacion.status != 'uploading')
-        .order_by(Publicacion.version_code.desc()).limit(30)
+        select(PublicacionApk).where(PublicacionApk.status != 'uploading')
+        .order_by(PublicacionApk.version_code.desc()).limit(30)
     )
     configured = bool(updates.approved_signer() and current_app.config['APK_STORAGE_CONNECTION_STRING'])
     return uncached(*Response.success({

@@ -21,7 +21,6 @@ from flask import Blueprint, current_app, request, g
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from app.models.database import db
-from app.models.nombres_esquema import ESQUEMA_EN_ESPANOL
 
 from app.utils.auth import admin_required, generate_admin_token
 from app.utils.mobile_auth import client_or_admin_required
@@ -147,7 +146,7 @@ def health():
             "status": "healthy" if ready and database_connected else "degraded",
             "database_connected": database_connected,
             "database_driver": db.engine.dialect.name,
-            "esquema_operativo": "espanol" if ESQUEMA_EN_ESPANOL else "anterior",
+            "esquema_operativo": "espanol",
             "model_loaded": ready,
             "model_version": info.get("version"),
             "model_error": inference_service.load_error,

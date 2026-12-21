@@ -43,14 +43,15 @@ parámetros en errores de SQLAlchemy. El esquema conserva UTF-8 completo,
 identificadores sensibles a mayúsculas, timestamps con microsegundos y valores
 de doble precisión.
 
-## Inicio y diagnóstico
+## Instalación, inicio y diagnóstico
 
 ```powershell
+python scripts/instalar_esquema.py
 python run.py
 ```
 
-O ejecuta `iniciar_servicios.bat` desde la raíz del repositorio. El backend
-crea las tablas ausentes, sin borrar tablas ni volver a copiar SQLite.
+El instalador prepara TiDB sin reemplazar las tablas existentes. En desarrollo
+local, el backend crea las tablas SQLite al arrancar.
 `GET /api/health` comprueba también la base y devuelve 503 si no puede consultarla.
 
 ```powershell
@@ -63,29 +64,6 @@ relaciones, JSON, fechas y precisión, y revierte la transacción. Los conteos d
 filas quedan iguales. TiDB puede reservar identificadores autoincrementales
 durante la prueba, aunque los registros se reviertan.
 
-## Migrar registros de SQLite
-
-```powershell
-python scripts/migrate_sqlite_to_tidb.py --dry-run
-python scripts/migrate_sqlite_to_tidb.py --apply
-```
-
-- Se recomienda detener el backend que todavía escriba en SQLite durante la copia.
-- El modo predeterminado es simulación, sin escritura de datos ni creación de tablas.
-- Se crea un respaldo consistente en `v2.0/.runtime/backups/` antes de aplicar.
-- Se preservan claves primarias y relaciones: tutores → niños → evaluaciones → rondas.
-- Los registros idénticos se omiten. Un identificador con datos distintos aborta
-  la operación; no se sobrescribe ni se borra información del destino.
-- La inserción y la verificación completa comparten una transacción. Si fallan,
-  se revierte la copia; el SQLite original permanece disponible.
-- MySQL/TiDB ejecuta el DDL fuera de esa transacción: si falla la copia, pueden
-  quedar tablas nuevas vacías, pero no una copia parcial confirmada.
-- Volver a ejecutar la migración no duplica datos. Las filas del destino que no
-  proceden del origen se conservan.
-
-`--source` permite elegir otro archivo SQLite. La migración es una herramienta
-puntual, no un mecanismo de sincronización entre las dos bases.
-
 ## Docker y pruebas
 
 Inyecta las variables `DB_*` mediante el entorno o el gestor de secretos del
@@ -96,9 +74,8 @@ locales y entornos virtuales se excluyen del build.
 python -m pytest tests -q
 ```
 
-Las pruebas usan exclusivamente SQLite temporal o en memoria; `TestingConfig`
-no hereda la conexión, el pool ni las credenciales de TiDB. La validación remota
-solo ocurre al ejecutar expresamente los scripts de diagnóstico/migración.
+Las pruebas habituales usan SQLite temporal o en memoria. La suite de TiDB
+requiere un esquema aislado configurado expresamente.
 
 La autenticación administrativa mantiene su contrato. Flutter ya utiliza
 cuentas y sesiones centralizadas; consulta [AUTHENTICATION.md](AUTHENTICATION.md)
@@ -106,14 +83,11 @@ para el flujo, los permisos y la migración de cuentas locales.
 
 ## Seguimiento de estudiantes
 
-El primer flujo docente es aditivo: conserva las cuentas, perfiles y resultados
-anteriores. Al arrancar, Flask crea las tablas nuevas de aulas, matrículas,
-asignaciones, rondas y acceso estudiantil. No renombra ni copia las tablas
-existentes. Cada aula pertenece a una cuenta docente y solo admite perfiles
-de esa cuenta; no hay acceso compartido entre docentes en esta etapa.
+Cada aula pertenece a una cuenta docente y solo admite perfiles de esa cuenta.
+El flujo actual de seguimiento no comparte acceso entre docentes.
 
-- Una actividad asignada guarda el progreso en `learning_assignments` y
-  `learning_rounds`. La entrega queda registrada aunque la inferencia esté
+- Una actividad asignada guarda el progreso en `tareas_asignadas` y
+  `rondas_tarea_asignada`. La entrega queda registrada aunque la inferencia esté
   caída. Desde el seguimiento, el adulto puede volver a solicitar el resultado.
 - Los códigos de cuatro dígitos se canjean una sola vez, caducan en diez
   minutos y se validan con un límite de intentos compartido por la API.
