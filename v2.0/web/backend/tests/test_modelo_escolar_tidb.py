@@ -45,8 +45,7 @@ def test_todas_las_tablas_del_modelo_existen(conexion_mer):
     migraciones = Path(__file__).resolve().parents[1] / 'migraciones'
     esperadas = {
         linea.split('`')[1]
-        for nombre in ('001_modelo_escolar.sql', '002_flujos_existentes.sql')
-        for linea in (migraciones / nombre).read_text(encoding='utf-8').splitlines()
+        for linea in (migraciones / 'esquema_escolar.sql').read_text(encoding='utf-8').splitlines()
         if linea.startswith('CREATE TABLE ')
     }
     esquema = inspect(conexion_mer)

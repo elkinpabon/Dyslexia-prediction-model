@@ -15,9 +15,9 @@ TiDB es la fuente central de la app y del panel. SQLite guarda el avance local y
 
 El [instalador](../web/backend/scripts/instalar_esquema.py) prepara TiDB. El [diagnóstico](../web/backend/DATABASE.md) comprueba conexión, relaciones, precisión y escritura. `/api/health` informa el estado del backend y la versión del modelo.
 
-## Modelo escolar ampliado
+## Modelo escolar vigente
 
-[Diagrama (SVG)](DIAGRAMA_MER.svg) · [Fuente editable](DIAGRAMA_MER.dbml) · [SQL inicial](../web/backend/migraciones/001_modelo_escolar.sql) · [Complemento](../web/backend/migraciones/002_flujos_existentes.sql)
+[Diagrama (SVG)](DIAGRAMA_MER.svg) · [Fuente editable](DIAGRAMA_MER.dbml) · [Esquema SQL](../web/backend/migraciones/esquema_escolar.sql)
 
 La API funciona sobre el esquema de 27 tablas. El seguimiento actual trabaja en espacios personales. Cuando se entrega un cribado asignado, ya se guardan la sesión, las rondas y un trabajo pendiente en TiDB; la evaluación se puede solicitar después desde el seguimiento. Las membresías compartidas por centro y la captura de autorizaciones versionadas todavía no se ofrecen en la app.
 

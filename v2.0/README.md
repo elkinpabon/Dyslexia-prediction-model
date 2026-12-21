@@ -208,14 +208,13 @@ Estado verificado:
 
 ## Despliegue
 
-El repositorio incluye un `Dockerfile` para el backend, basado en Python 3.11 y
-gunicorn en el puerto 8080. No incluye todavía Docker Compose, CI/CD ni una
-receta de hosting para React.
+[`Dockerfile.azure`](Dockerfile.azure) empaqueta el panel React y el backend
+Flask en un mismo contenedor. GitHub Actions ejecuta las pruebas y despliega
+la imagen en Azure Container Apps.
 
-El backend admite TiDB Cloud con TLS mediante `DATABASE_URL` o variables `DB_*`.
-SQLite queda como opción local de desarrollo. La migración de registros desde
-SQLite conserva identificadores y relaciones, incluye respaldo y verifica cada
-registro antes de confirmar la transacción. Consulta [la guía de persistencia](web/backend/DATABASE.md).
+Producción usa un único esquema TiDB de 27 tablas con TLS. SQLite es la opción
+local de desarrollo. Consulta la [guía de persistencia](web/backend/DATABASE.md)
+y el [modelo vigente](dyslexia_app/MODELO_BASE_DE_DATOS.md).
 
 ## Privacidad y uso responsable
 
@@ -239,8 +238,6 @@ registro antes de confirmar la transacción. Consulta [la guía de persistencia]
   evaluación final falla, conserva una cola local para reintentarla.
 - La eliminación local no ejecuta automáticamente el borrado remoto.
 - El panel consume listados paginados con un límite inicial de 200 registros.
-- Hay una migración inicial SQLite → TiDB y pruebas React; quedan pendientes
-  el versionado incremental del esquema y CI/CD.
 - Algunas pantallas aún muestran “SIN RIESGO” o “Predicción de Dislexia”. Son
   etiquetas históricas del prototipo, no conclusiones clínicas, y su revisión
   terminológica está pendiente.

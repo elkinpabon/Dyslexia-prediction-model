@@ -100,7 +100,7 @@ El flujo actual de seguimiento no comparte acceso entre docentes.
 - El panel conserva su acceso administrativo. **Docentes y familias** tiene
   un acceso separado con la cuenta de la app y solo muestra sus perfiles.
 
-`tests/test_learning.py` verifica el flujo en SQLite de prueba. El diagrama
-escolar en `dyslexia_app/PROPUESTA_BASE_DE_DATOS.md` describe la evolución
-prevista hacia centros con membresías y varios profesores. Esta etapa
-reutiliza la autorización del perfil existente.
+`tests/test_learning.py` verifica el flujo en SQLite de prueba y
+`tests/test_modelo_escolar_tidb.py` lo comprueba contra TiDB. El
+[modelo vigente](../../dyslexia_app/MODELO_BASE_DE_DATOS.md) documenta las 27
+tablas y distingue los flujos activos de las funciones todavía no ofrecidas.

@@ -17,24 +17,22 @@ from app.services.learning_service import instalar_catalogo
 
 
 def instalar_esquema(motor):
-    sentencias = []
-    for nombre in ('001_modelo_escolar.sql', '002_flujos_existentes.sql'):
-        texto = (RAIZ / 'migraciones' / nombre).read_text(encoding='utf-8')
-        sql = '\n'.join(linea for linea in texto.splitlines() if not linea.startswith('--'))
-        sentencias.extend(parte.strip() for parte in sql.strip().split(';\n') if parte.strip())
+    texto = (RAIZ / 'migraciones' / 'esquema_escolar.sql').read_text(encoding='utf-8')
+    sql = '\n'.join(linea for linea in texto.splitlines() if not linea.startswith('--'))
+    sentencias = [parte.strip() for parte in sql.strip().split(';\n') if parte.strip()]
     tablas_mer = {
         coincidencia[1] for sentencia in sentencias
         if (coincidencia := re.match(r'CREATE TABLE `([a-z_]+)`', sentencia))
     }
+    if len(tablas_mer) != 27 or not set(db.metadata.tables).issubset(tablas_mer):
+        raise ValueError('Los modelos de la API deben pertenecer al esquema de 27 tablas.')
     with motor.begin() as conexion:
-        presentes = tablas_mer.intersection(inspect(conexion).get_table_names())
+        presentes = set(inspect(conexion).get_table_names())
         if presentes and presentes != tablas_mer:
-            raise ValueError('El MER está incompleto; no se modificó.')
+            raise ValueError('La base no está vacía ni coincide con el esquema vigente; no se modificó.')
         if not presentes:
             for sentencia in sentencias:
                 conexion.exec_driver_sql(sentencia)
-        if len(tablas_mer) != 27 or not set(db.metadata.tables).issubset(tablas_mer):
-            raise ValueError('Los modelos de la API deben pertenecer al esquema de 27 tablas.')
         instalar_catalogo(conexion)
         esquema = inspect(conexion)
         if tablas_mer != set(esquema.get_table_names()):

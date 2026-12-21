@@ -273,9 +273,10 @@ python -m pip install pytest
 python -m pytest tests -q
 ```
 
-Las pruebas cubren API key, login, autorización, esquema, inferencia real,
-umbrales por subgrupo, paginación, voz, configuración TLS y migración idempotente.
-Se ejecutan contra SQLite aislado, sin escribir en TiDB.
+Las pruebas cubren API key, acceso, autorización, esquema, inferencia real,
+umbrales por subgrupo, paginación, voz y configuración TLS. Las pruebas
+habituales usan SQLite aislado; la integración TiDB se habilita con un esquema
+de pruebas separado.
 
 ## Docker
 
@@ -287,9 +288,9 @@ docker run --rm -p 8080:8080 -e FLASK_ENV=production -e SECRET_KEY=<clave> -e AP
 El contenedor usa Python 3.11 y gunicorn con 2 workers y 4 threads. Inyecta las
 variables `DB_*` o `DATABASE_URL` en el despliegue para usar TiDB. Los certificados
 públicos se incluyen, pero los `.env`, bases locales y entornos virtuales se
-excluyen de la imagen. `db.create_all()` crea tablas ausentes al arrancar; para
-evoluciones futuras del esquema existente será necesario un versionado de DDL.
-La herramienta de copia inicial desde SQLite se documenta en [DATABASE.md](DATABASE.md).
+excluyen de la imagen. SQLite local crea sus tablas al arrancar. En TiDB, la API
+comprueba el esquema de 27 tablas, que se instala como se indica en
+[DATABASE.md](DATABASE.md).
 
 ## Seguridad y limitaciones
 

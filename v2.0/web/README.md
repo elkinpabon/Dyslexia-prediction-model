@@ -139,7 +139,7 @@ gráficas pueden representar únicamente el primer bloque.
 
 `API_HOST` y `API_PORT` están definidos en configuración, pero `run.py` no los
 consume. `DATABASE_URL` o las variables `DB_*` configuran TiDB con TLS. Consulta
-[la guía de persistencia](backend/DATABASE.md) para la conexión y migración.
+[la guía de persistencia](backend/DATABASE.md) para configurar la conexión e instalar el esquema.
 
 ### Frontend
 
@@ -153,23 +153,10 @@ Flutter, por el contrario, `API_URL` debe incluir `/api`.
 
 ## Despliegue actual
 
-Solo el backend tiene Dockerfile:
-
-```powershell
-Set-Location backend
-docker build -t dyslexia-backend .
-docker run --rm -p 8080:8080 -e FLASK_ENV=production -e SECRET_KEY=<clave> -e API_KEY=<api-key> -e ADMIN_USERNAME=admin -e ADMIN_PASSWORD=<contraseña> -e CORS_ORIGINS=http://localhost:3000 dyslexia-backend
-```
-
-El contenedor ejecuta gunicorn con 2 workers y 4 threads. HTTPS es obligatorio
-en producción. TiDB permite compartir la persistencia entre instancias; sus
-credenciales se inyectan desde el entorno. Se incluye una copia inicial
-SQLite → TiDB; quedan pendientes migraciones incrementales de esquema, Docker
-Compose y CI/CD.
-
-El frontend produce archivos estáticos con `npm run build`, pero no existe una
-configuración de hosting incluida. El servidor elegido debe ofrecer fallback a
-`index.html` para las rutas de React Router.
+[`Dockerfile.azure`](../Dockerfile.azure) compila el frontend y sirve el panel
+desde Flask junto a la API. GitHub Actions prueba y despliega el contenedor en
+Azure Container Apps. La API se publica mediante HTTPS y las credenciales de
+TiDB se configuran como secretos del entorno.
 
 ## Pruebas
 
