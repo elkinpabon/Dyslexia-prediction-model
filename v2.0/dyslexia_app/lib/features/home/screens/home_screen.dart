@@ -24,7 +24,6 @@ import '../../screening/screens/screening_loading_screen.dart';
 import '../../screening/screens/screening_test_screen.dart';
 import '../../updates/widgets/apk_update_notice.dart';
 import '../widgets/child_selector_dialog.dart';
-import '../widgets/connection_status_button.dart';
 import '../widgets/floating_home_nav.dart';
 import '../widgets/home_header.dart';
 import '../widgets/main_menu_card.dart';
@@ -458,11 +457,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           hasChildren: _children.isNotEmpty,
                           onSelectChild: _selectChild,
                           onLogout: _loggingOut ? null : _logout,
-                          connectionStatus: ConnectionStatusButton(
-                            isChecking: _isCheckingConnection,
-                            isConnected: _isConnected,
-                            onRetry: _checkConnection,
-                          ),
+                          isCheckingConnection: _isCheckingConnection,
+                          isConnected: _isConnected,
+                          onRetryConnection: _checkConnection,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.lg),

@@ -4,6 +4,7 @@ import 'package:dyslexia_app/features/auth/screens/register_screen.dart';
 import 'package:dyslexia_app/features/auth/screens/terms_screen.dart';
 import 'package:dyslexia_app/features/games/screens/games_menu_screen.dart';
 import 'package:dyslexia_app/features/home/screens/home_screen.dart';
+import 'package:dyslexia_app/features/home/widgets/home_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -41,6 +42,16 @@ void main() {
 
       expect(find.text('Actividades'), findsOneWidget);
       expect(find.text('Más información'), findsNWidgets(2));
+      final header = tester.getRect(find.byType(HomeHeader));
+      final profile = tester.getCenter(find.text('Crear perfil'));
+      final connection = tester.getCenter(
+        find.byTooltip('Estado de conexión: Servicio disponible'),
+      );
+      final account = tester.getCenter(find.byTooltip('Opciones de cuenta'));
+      expect(profile.dx, lessThan(header.center.dx));
+      expect(connection.dx, greaterThan(header.center.dx));
+      expect(account.dx, greaterThan(connection.dx));
+      expect(account.dy, closeTo(profile.dy, 20));
       final helpButtons = {
         'Guía para docentes': '1. Abre Perfiles',
         '¿Qué es la prueba de cribado?': 'Qué incluye',
@@ -88,6 +99,47 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('Los controles superiores caben con texto grande en poco ancho', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(448, 300));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      Provider<ApiService>.value(
+        value: _AvailableApi(),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: const HomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final profile = find.text('Crear perfil');
+    final connection = find.byTooltip(
+      'Estado de conexión: Servicio disponible',
+    );
+    final account = find.byTooltip('Opciones de cuenta');
+    expect(profile.hitTestable(), findsOneWidget);
+    expect(connection.hitTestable(), findsOneWidget);
+    expect(account.hitTestable(), findsOneWidget);
+    expect(
+      tester.getCenter(profile).dy,
+      lessThan(tester.getCenter(account).dy),
+    );
+    await tester.tap(account);
+    await tester.pumpAndSettle();
+    expect(find.text('Mi perfil'), findsOneWidget);
+    expect(find.text('Cerrar sesión'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('El registro muestra términos y requiere aceptación', (
     tester,
