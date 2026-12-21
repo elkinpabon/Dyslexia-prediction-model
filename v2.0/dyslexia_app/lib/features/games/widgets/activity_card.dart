@@ -13,6 +13,7 @@ class ActivityCard extends StatelessWidget {
   final String description;
   final IconData icon;
   final Color color;
+  final String actionLabel;
   final VoidCallback onTap;
 
   const ActivityCard({
@@ -22,6 +23,7 @@ class ActivityCard extends StatelessWidget {
     required this.description,
     required this.icon,
     required this.color,
+    required this.actionLabel,
     required this.onTap,
   });
 
@@ -71,6 +73,13 @@ class ActivityCard extends StatelessWidget {
                   description,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: Colors.white.withValues(alpha: 0.7),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  actionLabel,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: Colors.white,
                   ),
                 ),
               ],

@@ -9,7 +9,7 @@ import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/game_instructions_dialog.dart';
-import '../shared/assigned_activity_scope.dart';
+import '../shared/activity_progress_scope.dart';
 import 'logic/memory_round_generator.dart';
 import 'widgets/memory_element_grid.dart';
 import 'widgets/memory_phase_banner.dart';
@@ -95,15 +95,14 @@ class _MemoryRoundsActivityScreenState
       accent: _accent,
       instructions:
           'Observa las letras y los números que aparecen, y recuerda su orden. '
-          'Cuando desaparezcan, toca los mismos elementos en el mismo orden. Jugarás 10 rondas. '
-          'Cuando estés listo, pulsa A jugar.',
+          'Cuando desaparezcan, toca los mismos elementos en el mismo orden. Jugarás 10 rondas.',
     );
     if (!mounted) return;
     if (!start) {
       Navigator.pop(context);
       return;
     }
-    final assigned = AssignedActivityScope.of(context);
+    final assigned = ActivityProgressScope.of(context);
     _completedRounds.addAll(assigned?.rounds ?? []);
     _currentRound = _completedRounds.length + 1;
     _totalSeconds = assigned?.elapsedSeconds ?? 0;
@@ -190,7 +189,7 @@ class _MemoryRoundsActivityScreenState
     );
 
     _completedRounds.add(roundData);
-    AssignedActivityScope.of(
+    ActivityProgressScope.of(
       context,
     )?.onProgress(_completedRounds, _totalSeconds);
 
@@ -228,6 +227,7 @@ class _MemoryRoundsActivityScreenState
   }
 
   Future<void> _finishActivity() async {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     _globalTimer?.cancel();
 
     final result = ActivityRoundResult(
@@ -247,7 +247,7 @@ class _MemoryRoundsActivityScreenState
     );
 
     if (mounted) {
-      final assigned = AssignedActivityScope.of(context);
+      final assigned = ActivityProgressScope.of(context);
       if (assigned != null) {
         assigned.onFinish(result);
         return;

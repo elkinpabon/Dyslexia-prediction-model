@@ -1062,6 +1062,7 @@ class DatabaseService {
     required String userId,
     String? childId,
     required ActivityResult result,
+    String? localResultId,
   }) async {
     try {
       _logger.i('Intentando guardar resultado...');
@@ -1073,7 +1074,7 @@ class DatabaseService {
 
       final remoteId = result.details['server_result_id'];
       final id = remoteId == null
-          ? 'result_${DateTime.now().millisecondsSinceEpoch}'
+          ? localResultId ?? 'result_${DateTime.now().millisecondsSinceEpoch}'
           : 'remote_$remoteId';
 
       final dataToInsert = {

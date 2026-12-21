@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 
 import '../../models/screening_progress.dart';
@@ -11,6 +12,8 @@ import 'storage_service.dart';
 class ScreeningProgressService {
   static const String _legacyKey = 'screening_progress';
   static const Duration maxAge = Duration(hours: 24);
+  static final _changes = ValueNotifier(0);
+  static Listenable get changes => _changes;
 
   final _logger = Logger();
   final StorageService _storage;
@@ -26,10 +29,11 @@ class ScreeningProgressService {
 
   Future<void> save(ScreeningProgress progress) async {
     try {
-      await _storage.prefs.setString(
+      final saved = await _storage.prefs.setString(
         _key(progress.userId, progress.childId),
         jsonEncode(progress.toJson()),
       );
+      if (saved) _changes.value++;
     } catch (e) {
       _logger.e('Error guardando progreso del cribado: $e');
     }
@@ -52,7 +56,9 @@ class ScreeningProgressService {
       );
 
       if (progress.userId != userId || progress.childId != childId) return null;
-      if (progress.isExpired(maxAge) || progress.rounds.isEmpty) {
+      if (progress.isExpired(maxAge) ||
+          progress.nextTask != progress.rounds.length ||
+          progress.elapsedSeconds < 0) {
         await clearFor(userId: userId, childId: childId);
         return null;
       }
@@ -85,6 +91,7 @@ class ScreeningProgressService {
           await prefs.remove(_legacyKey);
         }
       }
+      _changes.value++;
     } catch (e) {
       _logger.e('Error limpiando progreso del cribado: $e');
     }

@@ -9,7 +9,7 @@ import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/activity_shell.dart';
-import '../shared/assigned_activity_scope.dart';
+import '../shared/activity_progress_scope.dart';
 import '../shared/game_instructions_dialog.dart';
 import 'logic/speed_rounds_logic.dart';
 import 'widgets/round_result_card.dart';
@@ -84,8 +84,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
       accent: _accent,
       instructions:
           'Lee cada frase y toca las palabras que creas que están mal escritas. '
-          'Cuando termines de elegir, envía tu respuesta. Jugarás 10 rondas. '
-          'Cuando estés listo, pulsa A jugar.',
+          'Cuando termines de elegir, envía tu respuesta. Jugarás 10 rondas.',
       audio: _audio,
     );
     if (!mounted) return;
@@ -93,7 +92,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
       Navigator.pop(context);
       return;
     }
-    final assigned = AssignedActivityScope.of(context);
+    final assigned = ActivityProgressScope.of(context);
     _completedRounds.addAll(assigned?.rounds ?? []);
     _currentRound = _completedRounds.length + 1;
     _totalSeconds = assigned?.elapsedSeconds ?? 0;
@@ -163,7 +162,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
       misses: evaluation.falsePositives,
     );
     _completedRounds.add(roundData);
-    AssignedActivityScope.of(
+    ActivityProgressScope.of(
       context,
     )?.onProgress(_completedRounds, _totalSeconds);
 
@@ -192,6 +191,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
 
   void _skipRound() {
     if (_hasSubmitted) return;
+    _hasSubmitted = true;
     final roundData = RoundData.calculate(
       roundNumber: _currentRound,
       clicks: 0,
@@ -199,7 +199,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
       misses: _sentence!.errorIndices.length,
     );
     _completedRounds.add(roundData);
-    AssignedActivityScope.of(
+    ActivityProgressScope.of(
       context,
     )?.onProgress(_completedRounds, _totalSeconds);
 
@@ -212,6 +212,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
   }
 
   Future<void> _finishActivity() async {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     _globalTimer?.cancel();
 
     final result = ActivityRoundResult(
@@ -230,7 +231,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
     );
 
     if (mounted) {
-      final assigned = AssignedActivityScope.of(context);
+      final assigned = ActivityProgressScope.of(context);
       if (assigned != null) {
         assigned.onFinish(result);
         return;

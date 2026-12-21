@@ -17,6 +17,7 @@ class StudentActivityRepository {
   Future<void> _writes = Future.value();
 
   Future<StudentActivity?> _read() async {
+    await _writes;
     final raw = await _cache.read();
     if (raw == null) return null;
     return StudentActivity.fromJson(jsonDecode(raw) as Map<String, dynamic>);

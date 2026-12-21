@@ -38,6 +38,23 @@ void main() {
       await service.save(progress('a', 'uno'));
       await service.save(progress('a', 'dos'));
       await service.save(progress('b', 'uno'));
+      await service.save(
+        ScreeningProgress(
+          userId: 'a',
+          childId: 'recién iniciado',
+          nextTask: 0,
+          rounds: const [],
+          elapsedSeconds: 0,
+          savedAt: DateTime.now(),
+        ),
+      );
+      expect(
+        (await service.loadFor(
+          userId: 'a',
+          childId: 'recién iniciado',
+        ))?.nextTask,
+        0,
+      );
 
       expect(
         await service.loadFor(userId: 'a', childId: 'anterior'),

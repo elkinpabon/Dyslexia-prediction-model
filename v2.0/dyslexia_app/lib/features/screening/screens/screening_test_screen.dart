@@ -6,7 +6,7 @@ import '../../../data/models/round_data.dart';
 import '../../../data/services/db/screening_progress_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
-import '../../activities/shared/assigned_activity_scope.dart';
+import '../../activities/shared/activity_progress_scope.dart';
 import '../../../data/models/screening_progress.dart';
 import '../controllers/screening_flow_controller.dart';
 import '../controllers/screening_test_controller.dart';
@@ -29,11 +29,13 @@ import '../widgets/wrong_letter_phase_view.dart';
 class ScreeningTestScreen extends StatefulWidget {
   final String userId;
   final String childId;
+  final bool resumeSaved;
 
   const ScreeningTestScreen({
     super.key,
     required this.userId,
     required this.childId,
+    this.resumeSaved = false,
   });
 
   @override
@@ -55,7 +57,7 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
 
   Future<void> _initTest() async {
     if (!mounted) return;
-    final assigned = AssignedActivityScope.of(context);
+    final assigned = ActivityProgressScope.of(context);
     if (assigned != null) {
       _startController(
         ScreeningProgress(
@@ -75,14 +77,24 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
       userId: widget.userId,
       childId: widget.childId,
     );
+    if (!mounted) return;
+    if (resume == null && widget.resumeSaved) {
+      AppSnackbar.warning(context, 'Ese avance ya no está disponible.');
+      Navigator.of(context).pop();
+      return;
+    }
 
-    if (resume != null && mounted) {
+    if (resume != null && !widget.resumeSaved) {
       final continueTest = await ScreeningModals.confirmResume(
         context,
         completedTasks: resume.rounds.length,
         totalTasks: ScreeningTestController.totalTasks,
       );
       if (!mounted) return;
+      if (continueTest == null) {
+        Navigator.of(context).pop();
+        return;
+      }
       if (!continueTest) {
         await _progressService.clearFor(
           userId: widget.userId,
@@ -90,6 +102,19 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
         );
         resume = null;
       }
+    }
+    if (!mounted) return;
+    if (resume == null) {
+      await _progressService.save(
+        ScreeningProgress(
+          userId: widget.userId,
+          childId: widget.childId,
+          nextTask: 0,
+          rounds: const [],
+          elapsedSeconds: 0,
+          savedAt: DateTime.now(),
+        ),
+      );
     }
     if (!mounted) return;
     _startController(resume, _progressService.save);
@@ -134,7 +159,7 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
 
   void _goToResults(ActivityRoundResult result) {
     if (!mounted) return;
-    final assigned = AssignedActivityScope.of(context);
+    final assigned = ActivityProgressScope.of(context);
     if (assigned != null) {
       assigned.onFinish(result);
       return;

@@ -5,6 +5,7 @@ import '../api_exception.dart';
 import '../db/database_service.dart';
 import '../db/storage_service.dart';
 import '../db/local_auth_exception.dart';
+import '../db/practice_progress_service.dart';
 import '../db/screening_progress_service.dart';
 import 'account_repository.dart';
 import 'mobile_api_client.dart';
@@ -211,6 +212,7 @@ class MobileAuthService {
       if (id != null) {
         await ScreeningProgressService(storage: _storage).clearFor(userId: id);
         await _db.deleteUserAccount(id);
+        await const PracticeProgressService().clearFor(id);
       }
     } finally {
       await _api.clearSession();

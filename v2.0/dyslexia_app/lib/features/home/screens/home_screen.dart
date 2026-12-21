@@ -4,17 +4,24 @@ import 'package:provider/provider.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/child_profile.dart';
+import '../../../data/models/screening_progress.dart';
 import '../../../data/services/api_service.dart';
 import '../../../data/services/auth/account_repository.dart';
 import '../../../data/services/auth/mobile_auth_service.dart';
 import '../../../data/services/audio/audio_service.dart';
 import '../../../data/services/db/database_service.dart';
+import '../../../data/services/db/practice_progress_service.dart';
+import '../../../data/services/db/screening_progress_service.dart';
 import '../../../data/services/db/storage_service.dart';
 import '../../../data/services/screening_evaluation_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../../shared/widgets/feedback/teacher_help_button.dart';
 import '../../games/screens/games_menu_screen.dart';
+import '../../games/practice_game.dart';
+import '../../games/widgets/recent_activities.dart';
+import '../../screening/controllers/screening_test_controller.dart';
 import '../../screening/screens/screening_loading_screen.dart';
+import '../../screening/screens/screening_test_screen.dart';
 import '../../updates/widgets/apk_update_notice.dart';
 import '../widgets/child_selector_dialog.dart';
 import '../widgets/connection_status_button.dart';
@@ -45,6 +52,11 @@ class _HomeScreenState extends State<HomeScreen> {
   final _storage = StorageService();
   List<ChildProfile> _children = [];
   ChildProfile? _selectedChild;
+  String? _recentChildId;
+  List<PracticeProgress> _recentPractice = [];
+  ScreeningProgress? _recentScreening;
+  bool _openingPractice = false;
+  int _recentRead = 0;
   bool _loggingOut = false;
 
   Future<void> _logout() async {
@@ -84,6 +96,44 @@ class _HomeScreenState extends State<HomeScreen> {
     _checkConnection();
     _loadRole();
     _loadChildren();
+    ScreeningProgressService.changes.addListener(_loadRecentActivities);
+    PracticeProgressService.changes.addListener(_loadRecentActivities);
+  }
+
+  @override
+  void dispose() {
+    ScreeningProgressService.changes.removeListener(_loadRecentActivities);
+    PracticeProgressService.changes.removeListener(_loadRecentActivities);
+    super.dispose();
+  }
+
+  Future<void> _loadRecentActivities() async {
+    final userId = widget.userId;
+    final childId = _selectedChild?.id;
+    if (userId == null || childId == null) return;
+    final read = ++_recentRead;
+    try {
+      final practice = await const PracticeProgressService().listFor(
+        userId,
+        childId,
+      );
+      final screening = await ScreeningProgressService().loadFor(
+        userId: userId,
+        childId: childId,
+      );
+      if (!mounted || _selectedChild?.id != childId || read != _recentRead) {
+        return;
+      }
+      setState(() {
+        _recentChildId = childId;
+        _recentPractice = practice;
+        _recentScreening = screening;
+      });
+    } catch (_) {
+      if (mounted && _selectedChild?.id == childId && read == _recentRead) {
+        setState(() => _recentChildId = null);
+      }
+    }
   }
 
   /// Recupera el rol docente guardado en el perfil local para mostrar u
@@ -180,6 +230,7 @@ class _HomeScreenState extends State<HomeScreen> {
             .firstOrNull;
         _childrenError = false;
       });
+      await _loadRecentActivities();
     } catch (_) {
       if (mounted) setState(() => _childrenError = true);
     } finally {
@@ -202,6 +253,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (selected != null && mounted) {
       setState(() => _selectedChild = selected);
+      _loadRecentActivities();
       try {
         await _storage.setSelectedChildId(selected.id);
       } catch (_) {
@@ -308,7 +360,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return mounted ? _selectedChild : null;
   }
 
-  Future<void> _startScreening() async {
+  Future<void> _startScreening({bool resumeSaved = false}) async {
     if (_openingScreening) return;
     _openingScreening = true;
     try {
@@ -330,6 +382,16 @@ class _HomeScreenState extends State<HomeScreen> {
         );
         return;
       }
+      if (resumeSaved) {
+        await context.pushScreen(
+          ScreeningTestScreen(
+            userId: widget.userId!,
+            childId: child.id,
+            resumeSaved: true,
+          ),
+        );
+        return;
+      }
       final confirmed = await showAppConfirmDialog(
         context,
         title: 'Comenzar la prueba',
@@ -348,13 +410,31 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openGames() async {
     final child = await _childForActivity();
     if (child == null || !mounted) return;
-    context.pushScreen(
+    await context.pushScreen(
       GamesMenuScreen(userId: widget.userId!, childId: child.id),
     );
+    if (mounted) await _loadRecentActivities();
+  }
+
+  Future<void> _resumePractice(PracticeGame game) async {
+    final child = _selectedChild;
+    if (_openingPractice || child == null || widget.userId == null) return;
+    _openingPractice = true;
+    try {
+      await game.play(context, widget.userId!, child.id);
+      if (mounted) await _loadRecentActivities();
+    } catch (_) {
+      if (mounted) AppSnackbar.error(context, 'No se pudo abrir la actividad.');
+    } finally {
+      _openingPractice = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final hasRecent =
+        _selectedChild != null && _recentChildId == _selectedChild?.id;
+    final screening = hasRecent ? _recentScreening : null;
     return AppScaffold(
       body: Column(
         children: [
@@ -390,6 +470,33 @@ class _HomeScreenState extends State<HomeScreen> {
                       _MainMenu(
                         onScreening: _startScreening,
                         onGames: _openGames,
+                      ),
+                      const SizedBox(height: AppSpacing.xxl),
+                      RecentActivities(
+                        emptyMessage: _selectedChild == null
+                            ? 'Elige un perfil para ver sus actividades en curso.'
+                            : 'Las actividades sin terminar aparecerán aquí.',
+                        entries: [
+                          if (hasRecent)
+                            ...RecentActivityEntry.forPractice(
+                              _recentPractice,
+                              _resumePractice,
+                            ),
+                          if (screening != null)
+                            RecentActivityEntry(
+                              title: 'Prueba de cribado',
+                              detail:
+                                  '${screening.rounds.length} de ${ScreeningTestController.totalTasks} tareas guardadas',
+                              action:
+                                  screening.rounds.length ==
+                                      ScreeningTestController.totalTasks
+                                  ? 'Ver resultados'
+                                  : 'Continuar',
+                              icon: Icons.assignment_turned_in_rounded,
+                              savedAt: screening.savedAt,
+                              onOpen: () => _startScreening(resumeSaved: true),
+                            ),
+                        ],
                       ),
                     ],
                   ),
@@ -440,7 +547,7 @@ class _MainMenu extends StatelessWidget {
 
     final gamesCard = MainMenuCard(
       title: 'Juegos de práctica',
-      subtitle: '5 actividades interactivas',
+      subtitle: '5 actividades lúdicas',
       description: 'Practica letras, sonidos y palabras a tu ritmo.',
       icon: Icons.sports_esports_rounded,
       accent: theme.colorScheme.tertiary,

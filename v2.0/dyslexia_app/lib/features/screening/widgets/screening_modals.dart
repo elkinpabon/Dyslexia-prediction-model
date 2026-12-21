@@ -89,7 +89,7 @@ abstract final class ScreeningModals {
       title: '¿Estás seguro?',
       message:
           'Si sales ahora, el test se pausará. Podrás continuar '
-          'donde quedaste al volver a entrar (hasta 24 horas).',
+          'desde Actividades recientes durante las próximas 24 horas.',
       confirmLabel: 'Salir',
       cancelLabel: 'Cancelar',
       icon: Icons.logout_rounded,
@@ -98,21 +98,28 @@ abstract final class ScreeningModals {
   }
 
   /// Ofrece continuar un test interrumpido (o empezar de nuevo).
-  static Future<bool> confirmResume(
+  static Future<bool?> confirmResume(
     BuildContext context, {
     required int completedTasks,
     required int totalTasks,
   }) {
-    return showAppConfirmDialog(
-      context,
-      title: 'Test sin terminar',
-      message:
-          'Hay un test de cribado a medias para este niño '
-          '($completedTasks de $totalTasks tareas completadas). '
-          '¿Quieres continuar donde quedó?',
-      confirmLabel: 'Continuar',
-      cancelLabel: 'Empezar de nuevo',
-      icon: Icons.restore_rounded,
+    return showAppDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AppDialog(
+        title: 'Test sin terminar',
+        message: '$completedTasks de $totalTasks tareas completadas.',
+        icon: Icons.restore_rounded,
+        actions: [
+          AppButton.outline(
+            label: 'Empezar de nuevo',
+            onPressed: () => Navigator.pop(dialogContext, false),
+          ),
+          AppButton(
+            label: 'Continuar',
+            onPressed: () => Navigator.pop(dialogContext, true),
+          ),
+        ],
+      ),
     );
   }
 }

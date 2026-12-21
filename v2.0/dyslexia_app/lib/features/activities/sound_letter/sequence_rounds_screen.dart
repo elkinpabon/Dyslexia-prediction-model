@@ -9,7 +9,7 @@ import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/activity_shell.dart';
-import '../shared/assigned_activity_scope.dart';
+import '../shared/activity_progress_scope.dart';
 import '../shared/game_instructions_dialog.dart';
 import 'logic/sequence_rounds_logic.dart';
 import 'widgets/listen_panel.dart';
@@ -89,8 +89,7 @@ class _SequenceRoundsActivityScreenState
       accent: _accent,
       instructions:
           'Escucha el sonido y toca la letra que le corresponde entre las opciones. '
-          'Puedes volver a escuchar el sonido cuando lo necesites. Jugarás 10 rondas. '
-          'Cuando estés listo, pulsa A jugar.',
+          'Puedes volver a escuchar el sonido cuando lo necesites. Jugarás 10 rondas.',
       audio: _audio,
     );
     if (!mounted) return;
@@ -98,7 +97,7 @@ class _SequenceRoundsActivityScreenState
       Navigator.pop(context);
       return;
     }
-    final assigned = AssignedActivityScope.of(context);
+    final assigned = ActivityProgressScope.of(context);
     _completedRounds.addAll(assigned?.rounds ?? []);
     _currentRound = _completedRounds.length + 1;
     _totalSeconds = assigned?.elapsedSeconds ?? 0;
@@ -179,7 +178,7 @@ class _SequenceRoundsActivityScreenState
       misses: _incorrectClicks,
     );
     _completedRounds.add(roundData);
-    AssignedActivityScope.of(
+    ActivityProgressScope.of(
       context,
     )?.onProgress(_completedRounds, _totalSeconds);
 
@@ -211,6 +210,7 @@ class _SequenceRoundsActivityScreenState
   }
 
   Future<void> _finishActivity() async {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     _globalTimer?.cancel();
 
     final result = ActivityRoundResult(
@@ -229,7 +229,7 @@ class _SequenceRoundsActivityScreenState
     );
 
     if (mounted) {
-      final assigned = AssignedActivityScope.of(context);
+      final assigned = ActivityProgressScope.of(context);
       if (assigned != null) {
         assigned.onFinish(result);
         return;

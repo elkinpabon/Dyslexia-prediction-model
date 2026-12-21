@@ -6,6 +6,7 @@ import '../../../data/models/activity_result.dart';
 import '../../../data/models/round_data.dart';
 import '../../../data/services/api_service.dart';
 import '../../../data/services/db/database_service.dart';
+import '../../../data/services/db/practice_progress_service.dart';
 import '../../../data/services/db/screening_progress_service.dart';
 import '../../../data/services/report/screening_report_service.dart';
 import '../../../data/services/screening_evaluation_service.dart';
@@ -26,6 +27,7 @@ class RoundResultsScreen extends StatefulWidget {
   final ActivityRoundResult result;
   final String userId;
   final String childId;
+  final String? practiceAttemptId;
 
   /// `true` solo para el test de cribado: evalúa con el modelo ML y
   /// persiste el resultado. Los juegos de práctica (false) muestran
@@ -39,6 +41,7 @@ class RoundResultsScreen extends StatefulWidget {
     required this.userId,
     required this.childId,
     this.isScreening = false,
+    this.practiceAttemptId,
   });
 
   @override
@@ -80,10 +83,11 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
   /// Guarda el resultado de un juego de práctica (solo métricas locales,
   /// nunca predicción ML) para que aparezca en las estadísticas del niño.
   Future<void> _persistPracticeResult() async {
+    final attemptId = widget.practiceAttemptId;
     final practiceResult = ActivityResult(
       activityId: widget.result.activityId,
       activityName: widget.result.activityName,
-      timestamp: DateTime.now(),
+      timestamp: widget.result.endTime,
       result: 'PRÁCTICA',
       probability: 0,
       confidence: 0,
@@ -113,7 +117,20 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
       userId: widget.userId,
       childId: widget.childId,
       result: practiceResult,
+      localResultId: attemptId == null ? null : 'practice_$attemptId',
     );
+    if (saved && attemptId != null) {
+      try {
+        await const PracticeProgressService().finish(
+          widget.userId,
+          widget.childId,
+          widget.result.activityId,
+          attemptId,
+        );
+      } catch (_) {
+        // El resultado ya está guardado; reabrir el borrador usa el mismo ID.
+      }
+    }
     if (mounted) setState(() => _practiceSaveFailed = !saved);
   }
 

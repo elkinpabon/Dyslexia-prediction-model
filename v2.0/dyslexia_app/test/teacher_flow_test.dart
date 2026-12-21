@@ -7,6 +7,7 @@ import 'package:dyslexia_app/features/home/screens/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _AvailableApi implements ApiService {
   @override
@@ -154,6 +155,7 @@ void main() {
   testWidgets('Los cinco juegos se abren en un celular horizontal', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
     final previousHandler = FlutterError.onError;
     FlutterError.onError = (details) {
       FlutterError.dumpErrorToConsole(details, forceReport: true);

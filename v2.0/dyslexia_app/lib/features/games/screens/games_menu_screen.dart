@@ -1,20 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../data/services/db/practice_progress_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../../shared/widgets/feedback/teacher_help_button.dart';
-import '../../activities/dictation/text_rounds_screen.dart';
-import '../../activities/memory/memory_rounds_screen.dart';
-import '../../activities/sound_letter/sequence_rounds_screen.dart';
-import '../../activities/spelling/speed_rounds_screen.dart';
-import '../../activities/visual_discrimination/visual_discrimination_screen.dart';
+import '../practice_game.dart';
 import '../widgets/activity_card.dart';
+import '../widgets/recent_activities.dart';
 
-/// Menú de juegos educativos: 5 actividades de práctica.
-///
-/// Los juegos NO generan predicción de dislexia; son solo entrenamiento.
-class GamesMenuScreen extends StatelessWidget {
+/// Juegos de práctica libre: no generan predicciones de dislexia.
+class GamesMenuScreen extends StatefulWidget {
   final String userId;
   final String childId;
 
@@ -24,59 +19,59 @@ class GamesMenuScreen extends StatelessWidget {
     required this.childId,
   });
 
-  /// Catálogo de actividades con su identidad visual y su pantalla.
-  List<_ActivityDefinition> get _activities => [
-    _ActivityDefinition(
-      title: 'Discriminación Visual',
-      subtitle: 'Letras confundibles',
-      description: '10 rondas • Identifica diferencias entre b/d/p/q',
-      icon: Icons.visibility_rounded,
-      color: AppColors.activityVisual,
-      screenBuilder: () =>
-          VisualDiscriminationActivityScreen(userId: userId, childId: childId),
-    ),
-    _ActivityDefinition(
-      title: 'Sonido-Letra',
-      subtitle: 'Correspondencia auditiva',
-      description: '10 rondas • Escucha y selecciona la letra correcta',
-      icon: Icons.hearing_rounded,
-      color: AppColors.activitySoundLetter,
-      screenBuilder: () =>
-          SequenceRoundsActivityScreen(userId: userId, childId: childId),
-    ),
-    _ActivityDefinition(
-      title: 'Memoria Secuencial',
-      subtitle: 'Secuencias de letras',
-      description: '10 rondas • Memoriza y reproduce el orden',
-      icon: Icons.memory_rounded,
-      color: AppColors.activityMemory,
-      screenBuilder: () =>
-          MemoryRoundsActivityScreen(userId: userId, childId: childId),
-    ),
-    _ActivityDefinition(
-      title: 'Dictado Auditivo',
-      subtitle: 'Escucha y escribe',
-      description: '10 rondas • Transcribe las palabras correctamente',
-      icon: Icons.keyboard_rounded,
-      color: AppColors.activityDictation,
-      screenBuilder: () =>
-          TextRoundsActivityScreen(userId: userId, childId: childId),
-    ),
-    _ActivityDefinition(
-      title: 'Errores Ortográficos',
-      subtitle: 'Detección de errores',
-      description: '10 rondas • Encuentra palabras mal escritas',
-      icon: Icons.spellcheck_rounded,
-      color: AppColors.activitySpelling,
-      screenBuilder: () =>
-          SpeedRoundsActivityScreen(userId: userId, childId: childId),
-    ),
-  ];
+  @override
+  State<GamesMenuScreen> createState() => _GamesMenuScreenState();
+}
+
+class _GamesMenuScreenState extends State<GamesMenuScreen> {
+  List<PracticeProgress> _progress = [];
+  bool _opening = false;
+
+  @override
+  void initState() {
+    super.initState();
+    PracticeProgressService.changes.addListener(_loadProgress);
+    _loadProgress();
+  }
+
+  @override
+  void dispose() {
+    PracticeProgressService.changes.removeListener(_loadProgress);
+    super.dispose();
+  }
+
+  Future<void> _loadProgress() async {
+    try {
+      final progress = await const PracticeProgressService().listFor(
+        widget.userId,
+        widget.childId,
+      );
+      if (mounted) setState(() => _progress = progress);
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.warning(context, 'No se pudo leer el avance guardado.');
+      }
+    }
+  }
+
+  Future<void> _play(PracticeGame game) async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      await game.play(context, widget.userId, widget.childId);
+      if (mounted) await _loadProgress();
+    } catch (_) {
+      if (mounted) AppSnackbar.error(context, 'No se pudo abrir la actividad.');
+    } finally {
+      _opening = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final activities = _activities;
-
+    final drafts = {
+      for (final draft in _progress) PracticeGame.fromProgress(draft): draft,
+    };
     return AppScaffold(
       accent: AppColors.info,
       body: Column(
@@ -84,11 +79,10 @@ class GamesMenuScreen extends StatelessWidget {
         children: [
           const ScreenHeader(
             title: 'Juegos de práctica',
-            subtitle: '5 actividades para practicar jugando',
+            subtitle: 'Actividades lúdicas · sin resultado de cribado',
             accent: AppColors.info,
             trailing: TeacherHelpButton(topic: TeacherHelp.practice),
           ),
-          const SizedBox(height: AppSpacing.lg),
           Expanded(
             child: SingleChildScrollView(
               padding: AppSpacing.screen,
@@ -98,23 +92,43 @@ class GamesMenuScreen extends StatelessWidget {
                   final cardWidth = width >= 680
                       ? (width - AppSpacing.lg) / 2
                       : width;
-                  return Wrap(
-                    spacing: AppSpacing.lg,
-                    runSpacing: AppSpacing.lg,
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final activity in activities)
-                        SizedBox(
-                          width: cardWidth,
-                          child: ActivityCard(
-                            title: activity.title,
-                            subtitle: activity.subtitle,
-                            description: activity.description,
-                            icon: activity.icon,
-                            color: activity.color,
-                            onTap: () =>
-                                context.pushScreen(activity.screenBuilder()),
-                          ),
-                        ),
+                      Wrap(
+                        spacing: AppSpacing.lg,
+                        runSpacing: AppSpacing.lg,
+                        children: [
+                          for (final game in PracticeGame.values)
+                            SizedBox(
+                              width: cardWidth,
+                              child: ActivityCard(
+                                title: game.title,
+                                subtitle: drafts[game] == null
+                                    ? '${PracticeGame.totalRounds} rondas'
+                                    : '${drafts[game]!.rounds.length} de ${PracticeGame.totalRounds} rondas guardadas',
+                                description: game.description,
+                                icon: game.icon,
+                                color: game.color,
+                                actionLabel: switch (drafts[game]
+                                    ?.rounds
+                                    .length) {
+                                  null => 'Jugar',
+                                  PracticeGame.totalRounds => 'Ver resultados',
+                                  _ => 'Continuar',
+                                },
+                                onTap: () => _play(game),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xxl),
+                      RecentActivities(
+                        entries: RecentActivityEntry.forPractice(
+                          _progress,
+                          _play,
+                        ).toList(),
+                      ),
                     ],
                   );
                 },
@@ -125,23 +139,4 @@ class GamesMenuScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Definición de una actividad del menú (datos + constructor de pantalla).
-class _ActivityDefinition {
-  final String title;
-  final String subtitle;
-  final String description;
-  final IconData icon;
-  final Color color;
-  final Widget Function() screenBuilder;
-
-  const _ActivityDefinition({
-    required this.title,
-    required this.subtitle,
-    required this.description,
-    required this.icon,
-    required this.color,
-    required this.screenBuilder,
-  });
 }

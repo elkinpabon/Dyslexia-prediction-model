@@ -12,10 +12,11 @@ import '../../../data/services/auth/student_session_client.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../activities/dictation/text_rounds_screen.dart';
 import '../../activities/memory/memory_rounds_screen.dart';
-import '../../activities/shared/assigned_activity_scope.dart';
+import '../../activities/shared/activity_progress_scope.dart';
 import '../../activities/sound_letter/sequence_rounds_screen.dart';
 import '../../activities/spelling/speed_rounds_screen.dart';
 import '../../activities/visual_discrimination/visual_discrimination_screen.dart';
+import '../../games/practice_game.dart';
 import '../../screening/screens/screening_test_screen.dart';
 import '../models/student_activity.dart';
 import '../services/student_activity_repository.dart';
@@ -174,11 +175,15 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
   Future<void> _openGame(Widget screen, StudentActivity activity) async {
     final result = await Navigator.of(context).push<ActivityRoundResult>(
       AppPageRoute(
-        builder: (routeContext) => AssignedActivityScope(
+        builder: (routeContext) => ActivityProgressScope(
           rounds: activity.rounds,
           elapsedSeconds: activity.elapsedSeconds,
           onProgress: _storeProgress,
-          onFinish: (result) => Navigator.pop(routeContext, result),
+          onFinish: (result) {
+            if (ModalRoute.of(routeContext)?.isCurrent == true) {
+              Navigator.pop(routeContext, result);
+            }
+          },
           child: screen,
         ),
       ),
@@ -189,6 +194,9 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
     if (result != null) {
       _storeProgress(result.rounds, result.totalDuration.inSeconds);
       await _run(_submit);
+    } else {
+      await _syncing;
+      if (mounted) _sendProgress();
     }
   }
 
@@ -317,8 +325,20 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
                               onBack: () => _leave(returnToLogin: true),
                             )
                           : _ActivityPanel(
-                              title: 'Tu actividad',
-                              headerSubtitle: 'Sigue a tu ritmo',
+                              title: activity.activity == 'screening_test'
+                                  ? 'Prueba de cribado'
+                                  : PracticeGame.values
+                                            .where(
+                                              (game) =>
+                                                  game.id == activity.activity,
+                                            )
+                                            .firstOrNull
+                                            ?.title ??
+                                        'Tu actividad',
+                              headerSubtitle:
+                                  activity.activity == 'screening_test'
+                                  ? 'Actividad asignada'
+                                  : 'Práctica lúdica asignada',
                               headerIcon: Icons.sports_esports_rounded,
                               gradient: AppColors.primaryGradient,
                               accent: AppColors.primary,
@@ -331,7 +351,9 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
                               error: _error,
                               primaryLabel: finished
                                   ? 'Entregar actividad'
-                                  : 'Empezar o continuar',
+                                  : activity.started
+                                  ? 'Continuar actividad'
+                                  : 'Empezar actividad',
                               primaryIcon: finished
                                   ? Icons.task_alt_rounded
                                   : Icons.play_arrow_rounded,

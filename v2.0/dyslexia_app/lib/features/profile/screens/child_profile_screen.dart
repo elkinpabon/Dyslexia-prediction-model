@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/child_profile.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../data/services/db/database_service.dart';
+import '../../../data/services/db/practice_progress_service.dart';
 import '../../../data/services/db/screening_progress_service.dart';
 import '../../../data/services/db/storage_service.dart';
 import '../../../data/services/auth/account_repository.dart';
@@ -195,6 +196,10 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
       if (!success) throw const ApiException('No se pudo eliminar el perfil.');
       await ScreeningProgressService().clearFor(
         userId: child.tutorId,
+        childId: child.id,
+      );
+      await const PracticeProgressService().clearFor(
+        child.tutorId,
         childId: child.id,
       );
       if (!mounted) return;

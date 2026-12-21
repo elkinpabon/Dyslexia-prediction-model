@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
+import 'activity_progress_scope.dart';
 
 /// Explicación visible y hablada. La actividad espera la decisión del niño.
 class GameInstructionsDialog extends StatefulWidget {
@@ -11,6 +12,7 @@ class GameInstructionsDialog extends StatefulWidget {
   final IconData icon;
   final Color accent;
   final AudioService audio;
+  final bool isResuming;
 
   const GameInstructionsDialog({
     super.key,
@@ -19,6 +21,7 @@ class GameInstructionsDialog extends StatefulWidget {
     required this.icon,
     required this.accent,
     required this.audio,
+    this.isResuming = false,
   });
 
   static Future<bool> show(
@@ -34,7 +37,9 @@ class GameInstructionsDialog extends StatefulWidget {
     // Las actividades llaman desde initState: esperar el primer frame.
     await WidgetsBinding.instance.endOfFrame;
     if (!context.mounted) return false;
-    return await showAppDialog<bool>(
+    final progress = ActivityProgressScope.of(context);
+    final start =
+        await showAppDialog<bool>(
           context: context,
           dismissible: false,
           builder: (_) => GameInstructionsDialog(
@@ -43,9 +48,14 @@ class GameInstructionsDialog extends StatefulWidget {
             icon: icon,
             accent: accent,
             audio: voice,
+            isResuming:
+                progress != null &&
+                (progress.isResuming || progress.rounds.isNotEmpty),
           ),
         ) ??
         false;
+    if (start && context.mounted) progress?.onStart?.call();
+    return start;
   }
 
   @override
@@ -103,7 +113,9 @@ class _GameInstructionsDialogState extends State<GameInstructionsDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Antes de jugar',
+                      widget.isResuming
+                          ? 'Retoma tu práctica'
+                          : 'Antes de jugar',
                       style: theme.textTheme.labelLarge?.copyWith(
                         color: widget.accent,
                       ),
@@ -157,7 +169,7 @@ class _GameInstructionsDialogState extends State<GameInstructionsDialog> {
                     onPressed: _reading ? null : _read,
                   );
                   final start = AppButton(
-                    label: 'A jugar',
+                    label: widget.isResuming ? 'Continuar' : 'A jugar',
                     icon: Icons.play_arrow_rounded,
                     color: widget.accent,
                     expanded: true,
