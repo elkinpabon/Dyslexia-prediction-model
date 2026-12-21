@@ -101,6 +101,8 @@ Las API de Android consultan `publicaciones_apk` y `canales_apk`, y las de auten
 
 La activación de `PERSISTENCIA_EN_ESPANOL` cambia el resto de las API a [tablas operativas en español](../web/backend/app/models/nombres_esquema.py) que conservan los contratos de Flutter y el panel, incluidas las claves de comprobación de sesiones, el historial y los identificadores de sincronización. El [traslado verificable](../web/backend/scripts/migrar_persistencia_en_espanol.py) conserva las relaciones, los identificadores y la precisión de los datos; el cotejo aborta si hay registros diferentes en destino. `/api/health` indica qué persistencia usa el backend.
 
+Si se necesita importar un SQLite histórico cuando el backend ya usa las tablas en español, ejecutar [`migrate_sqlite_to_tidb.py`](../web/backend/scripts/migrate_sqlite_to_tidb.py) con `PERSISTENCIA_EN_ESPANOL=true`. El origen conserva sus nombres de tabla anteriores y el destino usa los nombres activos.
+
 La persistencia operativa de compatibilidad no crea centros escolares, no inventa versiones legales y no convierte el consentimiento histórico booleano en una autorización verificable. Las estructuras normalizadas del diagrama para colaboración entre centros, autorizaciones versionadas y evaluación con trabajos durables requieren sus propios flujos de producto.
 
 ### Correspondencia de tablas de origen

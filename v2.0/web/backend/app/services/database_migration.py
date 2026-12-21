@@ -2,16 +2,32 @@
 
 from dataclasses import dataclass
 
-from sqlalchemy import inspect, select
+from sqlalchemy import Column, MetaData, Table, inspect, select
+
+from app.models.nombres_esquema import NINOS, RESULTADOS, RONDAS, USUARIOS
 
 
 class MigrationError(Exception):
     """Error de prevalidación que no expone datos personales ni credenciales."""
 
 
-def _legacy_tables(metadata):
-    names = {'users', 'children', 'test_results', 'activity_rounds'}
-    return [table for table in metadata.sorted_tables if table.name in names]
+_SQLITE_TABLES = (USUARIOS, NINOS, RESULTADOS, RONDAS)
+
+
+def sqlite_source_tables(metadata):
+    """Describe el SQLite histórico con los tipos del ORM y sus nombres originales."""
+    source = MetaData()
+    for mapping in _SQLITE_TABLES:
+        target = metadata.tables[mapping.nombre]
+        Table(mapping.anterior, source, *(
+            Column(column.key, column.type, nullable=column.nullable, primary_key=column.primary_key)
+            for column in target.columns
+        ))
+    return source
+
+
+def _destination_tables(metadata):
+    return [metadata.tables[mapping.nombre] for mapping in _SQLITE_TABLES]
 
 
 @dataclass
@@ -38,7 +54,7 @@ def _target_rows(connection, table, keys):
     found = {}
     for offset in range(0, len(keys), 500):
         records = connection.execute(select(table).where(key.in_(keys[offset:offset + 500]))).mappings()
-        found.update((row[key.name], dict(row)) for row in records)
+        found.update((row[key], {column.key: row[column] for column in table.columns}) for row in records)
     return found
 
 
@@ -46,32 +62,34 @@ def _validate_source(tables, rows):
     for table in tables:
         for row in rows[table.name]:
             for column in table.columns:
-                value = row[column.name]
+                value = row[column.key]
                 if value is None and not column.nullable:
                     raise MigrationError(f'{table.name}: hay valores nulos en una columna obligatoria')
                 maximum = getattr(column.type, 'length', None)
                 if isinstance(value, str) and maximum and len(value) > maximum:
                     raise MigrationError(f'{table.name}: hay textos que exceden la longitud del esquema')
             for foreign_key in table.foreign_keys:
-                value = row[foreign_key.parent.name]
+                value = row[foreign_key.parent.key]
                 if value is not None:
                     parent = foreign_key.column
-                    parent_keys = {record[parent.name] for record in rows[parent.table.name]}
+                    parent_keys = {record[parent.key] for record in rows[parent.table.name]}
                     if value not in parent_keys:
                         raise MigrationError(f'{table.name}: se encontraron relaciones huérfanas en el origen')
 
 
 def plan_migration(source, target, metadata):
-    tables = _legacy_tables(metadata)
+    tables = _destination_tables(metadata)
+    source_tables = sqlite_source_tables(metadata)
     rows = {}
     # Snapshot coherente incluso si el SQLite original está en modo WAL.
     with source.connect() as connection:
         connection.exec_driver_sql('BEGIN')
         source_schema = inspect(connection)
-        for table in tables:
+        for mapping in _SQLITE_TABLES:
+            table = source_tables.tables[mapping.anterior]
             if not source_schema.has_table(table.name):
                 raise MigrationError(f'El origen no tiene la tabla {table.name}')
-            rows[table.name] = [dict(row) for row in connection.execute(select(table)).mappings()]
+            rows[mapping.nombre] = [dict(row) for row in connection.execute(select(table)).mappings()]
         connection.rollback()
     _validate_source(tables, rows)
 
@@ -80,7 +98,7 @@ def plan_migration(source, target, metadata):
         schema = inspect(connection)
         for table in tables:
             records = rows[table.name]
-            key = list(table.primary_key.columns)[0].name
+            key = list(table.primary_key.columns)[0].key
             found = {}
             if schema.has_table(table.name):
                 columns = {column['name'] for column in schema.get_columns(table.name)}
@@ -105,12 +123,12 @@ def apply_migration(target, metadata, plan):
     # todos los INSERT y la verificación posterior sí comparten transacción.
     metadata.create_all(target)
     with target.begin() as connection:
-        for table in _legacy_tables(metadata):
+        for table in _destination_tables(metadata):
             records = plan.pending[table.name]
             for offset in range(0, len(records), 500):
                 connection.execute(table.insert(), records[offset:offset + 500])
-        for table in _legacy_tables(metadata):
-            key = list(table.primary_key.columns)[0].name
+        for table in _destination_tables(metadata):
+            key = list(table.primary_key.columns)[0].key
             records = plan.rows[table.name]
             actual = _target_rows(connection, table, [row[key] for row in records])
             if len(actual) != len(records) or any(actual.get(row[key]) != row for row in records):
