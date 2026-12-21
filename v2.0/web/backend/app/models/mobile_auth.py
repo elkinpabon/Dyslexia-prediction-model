@@ -84,7 +84,10 @@ class RecuperacionContrasena(db.Model):
 
 class MobileChildProfile(db.Model):
     __tablename__ = ALUMNOS_MOVIL.nombre
-    __table_args__ = (db.UniqueConstraint('owner_id', 'client_id', name='uq_mobile_child_client'), mysql_table_options.copy())
+    __table_args__ = (
+        db.UniqueConstraint('owner_id', 'client_id', name='dispositivo_por_titular'),
+        mysql_table_options.copy(),
+    )
     child_id = ALUMNOS_MOVIL.columna('child_id', db.String(50), NINOS.referencia('id'), primary_key=True)
     owner_id = ALUMNOS_MOVIL.columna('owner_id', db.String(50), USUARIOS.referencia('id'), nullable=False)
     client_id = ALUMNOS_MOVIL.columna('client_id', db.String(128), nullable=False)

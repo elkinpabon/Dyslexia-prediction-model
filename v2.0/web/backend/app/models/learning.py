@@ -18,7 +18,7 @@ class AdultLearningProfile(db.Model):
 class Classroom(db.Model):
     __tablename__ = GRUPOS.nombre
     __table_args__ = (
-        db.UniqueConstraint('owner_id', 'name', name='uq_classroom_owner_name'),
+        db.UniqueConstraint('owner_id', 'name', name='nombre_por_docente'),
         mysql_table_options.copy(),
     )
 
@@ -38,8 +38,8 @@ class ClassroomStudent(db.Model):
 class LearningAssignment(db.Model):
     __tablename__ = ASIGNACIONES.nombre
     __table_args__ = (
-        db.UniqueConstraint('owner_id', 'client_id', name='uq_learning_assignment_client'),
-        db.Index('ix_learning_assignment_child', 'owner_id', 'child_id', 'created_at', 'id'),
+        db.UniqueConstraint('owner_id', 'client_id', name='solicitud_por_responsable'),
+        db.Index('tareas_por_alumno', 'owner_id', 'child_id', 'created_at', 'id'),
         mysql_table_options.copy(),
     )
 
