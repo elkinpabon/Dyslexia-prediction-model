@@ -16,7 +16,7 @@ está excluido tanto de Git como del contexto de Docker.
 | `DB_PORT` | Puerto, normalmente `4000` |
 | `DB_USER` | Usuario de base de datos |
 | `DB_PASSWORD` | Contraseña; no va en el código ni en la app |
-| `DB_NAME` | Base existente, por ejemplo `dyslexiapp` |
+| `DB_NAME` | Base existente, por ejemplo `dyslexiapp_escolar` |
 | `DB_SSL_CA` | CA PEM; ruta relativa al backend o ruta absoluta |
 
 También se admite `DATABASE_URL=mysql+pymysql://...`, que tiene prioridad sobre

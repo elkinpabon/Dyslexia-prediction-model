@@ -151,7 +151,9 @@ def test_canal_apk_referencia_una_version_existente(conexion_mer):
     """, canal=canal).scalar_one() == '1.0.0'
 
 
-def test_app_en_esquema_de_27_tablas(conexion_mer):
+def test_app_en_esquema_de_27_tablas(conexion_mer, monkeypatch):
+    from app.routes import api
+
     url = conexion_mer.engine.url
     configuracion = database_settings(os.environ, Path(__file__).resolve().parents[1])
 
@@ -195,10 +197,18 @@ def test_app_en_esquema_de_27_tablas(conexion_mer):
                 ]
                 pedir('PUT', '/student/progress', 200, {'rounds': rondas[:3], 'elapsed_seconds': 3}, estudiante)
                 assert len(pedir('GET', '/student/session', 200, cabeceras=estudiante)['rounds']) == 3
-                pedir('POST', '/student/submit', 200, {'rounds': rondas, 'elapsed_seconds': 10}, estudiante)
+                with monkeypatch.context() as sin_modelo:
+                    sin_modelo.setattr(api, 'inference_service', type('ModeloCaido', (), {'is_ready': False})())
+                    pedir('POST', '/student/submit', 200, {'rounds': rondas, 'elapsed_seconds': 10}, estudiante)
+                with conexion_mer.engine.connect() as lectura:
+                    estados = ejecutar(lectura, """
+                        SELECT estado FROM trabajos_cribado WHERE id_sesion_actividad = :sesion
+                    """, sesion=tarea['id']).scalars().all()
                 if actividad == 'screening_test':
+                    assert estados == ['pendiente']
                     pedir('POST', f'/learning/assignments/{tarea["id"]}/evaluate', 200, cabeceras=docente)
                 else:
+                    assert estados == []
                     assert pedir('GET', '/mobile/results', 200, cabeceras=docente) == []
 
             resultados = pedir('GET', '/mobile/results', 200, cabeceras=docente)
