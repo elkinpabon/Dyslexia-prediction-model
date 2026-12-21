@@ -7,13 +7,21 @@ from datetime import date, datetime
 from pathlib import Path
 from uuid import uuid4
 
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine, func, inspect, select, text
 from sqlalchemy.orm import Session
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.config import Config
 from app.models.database import ActivityRound, Child, TestResult, User
+
+
+def count_rows(connection):
+    schema = inspect(connection)
+    return {
+        table.name: connection.scalar(select(func.count()).select_from(table)) if schema.has_table(table.name) else None
+        for table in (User.__table__, Child.__table__, TestResult.__table__, ActivityRound.__table__)
+    }
 
 
 def write_check(connection):
@@ -69,14 +77,10 @@ def main():
                 report['tls_cipher'] = tls[1] if tls else None
                 if not report['tls_cipher']:
                     raise RuntimeError('La conexión remota no está cifrada')
-            schema = inspect(connection)
-            report['rows'] = {}
-            for table in ('users', 'children', 'test_results', 'activity_rounds'):
-                report['rows'][table] = connection.scalar(text(f'SELECT COUNT(*) FROM {table}')) if schema.has_table(table) else None
+            report['rows'] = count_rows(connection)
             if arguments.write_check:
                 write_check(connection)
-                after = {table: connection.scalar(text(f'SELECT COUNT(*) FROM {table}')) for table in report['rows']}
-                if after != report['rows']:
+                if count_rows(connection) != report['rows']:
                     raise RuntimeError('La comprobación alteró el número de filas')
                 report['write_check'] = 'passed_and_rolled_back'
             print(json.dumps(report, ensure_ascii=True))
