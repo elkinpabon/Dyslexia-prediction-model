@@ -303,6 +303,7 @@ def test_recovery_email_has_text_html_and_inline_app_icon(app, monkeypatch):
 
     smtp.send_message.assert_called_once()
     mensaje = BytesParser(policy=policy.default).parsebytes(smtp.send_message.call_args.args[0].as_bytes())
+    assert mensaje['Subject'] == 'DyslexiaApp: restablecimiento de contraseña'
     texto = mensaje.get_body(preferencelist=('plain',)).get_content()
     html = mensaje.get_body(preferencelist=('html',)).get_content()
     iconos = [parte for parte in mensaje.walk() if parte.get_content_type() == 'image/png']

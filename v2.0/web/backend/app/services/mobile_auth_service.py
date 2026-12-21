@@ -153,11 +153,11 @@ def revoke_session(session):
 
 def send_reset_email(email, token):
     message = EmailMessage()
-    message['Subject'] = 'Recuperar acceso a DyslexiaApp'
+    message['Subject'] = 'DyslexiaApp: restablecimiento de contraseña'
     message['From'] = current_app.config['SMTP_FROM']
     message['To'] = email
     message.set_content(
-        f'DyslexiaApp\n\nRecupera tu contraseña\n\n'
+        f'DyslexiaApp\n\nRestablece tu contraseña\n\n'
         f'Copia este código y pégalo en la pantalla Recuperar contraseña de la app:\n\n{token}\n\n'
         f'Válido durante {RESET_MINUTES} minutos. Úsalo una sola vez.\n\n'
         'Si no solicitaste este código, puedes ignorar el mensaje. Tu contraseña seguirá igual.'
