@@ -1,0 +1,35 @@
+@startuml
+!pragma layout smetana
+left to right direction
+title Casos de uso · DyslexiaApp
+skinparam shadowing false
+skinparam packageStyle rectangle
+actor "Adulto responsable" as adulto
+actor Docente as docente
+actor Estudiante as estudiante
+actor Administrador as admin
+docente --|> adulto
+rectangle "DyslexiaApp" {
+  usecase "Registrarse e iniciar sesión" as acceso
+  usecase "Recuperar contraseña" as recuperar
+  usecase "Gestionar perfiles" as perfiles
+  usecase "Realizar cribado" as cribado
+  usecase "Practicar y reanudar" as jugar
+  usecase "Consultar resultados" as resultados
+  usecase "Gestionar aulas y asignar" as asignar
+  usecase "Acceder con código\ny entregar actividad" as codigo
+  usecase "Verificar y publicar APK" as apk
+}
+adulto --> acceso
+adulto --> recuperar
+adulto --> perfiles
+adulto --> cribado
+adulto --> jugar
+adulto --> resultados
+docente --> asignar
+estudiante --> codigo
+admin --> apk
+note bottom of cribado
+Resultado orientativo; no diagnóstico.
+end note
+@enduml

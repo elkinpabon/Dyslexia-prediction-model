@@ -1,0 +1,501 @@
+Project dyslexiapp_escolar {
+  database_type: 'MySQL'
+  Note: 'Esquema de producci?n de DyslexiaApp en TiDB. Las fechas con hora se guardan en UTC.'
+}
+
+Table "cuentas" {
+  "id_cuenta" varchar(50) [pk, not null]
+  "nombre_visible" varchar(100) [not null]
+  "edad_declarada" "tinyint unsigned" [note: 'Compatibilidad con el perfil adulto existente']
+  "genero" varchar(10) [not null, default: 'Unknown']
+  "espanol_materno" boolean [default: true]
+  "otro_idioma" boolean [default: false]
+  "usuario" varchar(64)
+  "usuario_normalizado" varchar(128) [unique]
+  "correo" varchar(254)
+  "correo_normalizado" varchar(254) [unique]
+  "resumen_contrasena" varchar(512)
+  "correo_verificado_en" datetime(6)
+  "estado" varchar(20) [not null, note: 'activa, inactiva, cerrada']
+  "creado_en" datetime(6) [not null]
+  "actualizado_en" datetime(6) [not null]
+}
+
+Table "sesiones_acceso" {
+  "id_sesion_acceso" varchar(32) [pk, not null]
+  "id_cuenta" varchar(50) [not null]
+  "huella_acceso" char(64) [unique, not null]
+  "huella_renovacion" char(64) [unique, not null]
+  "acceso_vence_en" datetime(6) [not null]
+  "renovacion_vence_en" datetime(6) [not null]
+  "revocada_en" datetime(6)
+  "creada_en" datetime(6) [not null]
+
+  Indexes {
+    id_cuenta [name: "sesiones_acceso_indice_0"]
+  }
+}
+
+Table "recuperaciones_contrasena" {
+  "id_recuperacion" varchar(32) [pk, not null]
+  "id_cuenta" varchar(50) [not null]
+  "huella_codigo" char(64) [unique, not null]
+  "vence_en" datetime(6) [not null]
+  "usada_en" datetime(6)
+
+  Indexes {
+    id_cuenta [name: "recuperaciones_contrasena_indice_1"]
+  }
+}
+
+Table "espacios" {
+  "id_espacio" varchar(50) [pk, not null]
+  "tipo" varchar(16) [not null, note: 'personal o escolar']
+  "nombre" varchar(120) [not null]
+  "estado" varchar(20) [not null]
+  "creado_en" datetime(6) [not null]
+}
+
+Table "membresias_espacio" {
+  "id_espacio" varchar(50) [not null]
+  "id_cuenta" varchar(50) [not null]
+  "rol" varchar(24) [not null, note: 'responsable, docente, gestor o especialista']
+  "iniciada_en" datetime(6) [not null]
+  "desactivada_en" datetime(6)
+
+  Indexes {
+    (id_espacio, id_cuenta) [pk]
+    (id_cuenta, desactivada_en) [name: "membresias_espacio_indice_2"]
+  }
+}
+
+Table "alumnos" {
+  "id_espacio" varchar(50) [not null]
+  "id_alumno" varchar(50) [not null]
+  "id_titular_app" varchar(50)
+  "id_dispositivo" varchar(128)
+  "nombre_uso" varchar(100) [not null]
+  "fecha_nacimiento" date [note: 'Usar fecha exacta o edad declarada, nunca ambas']
+  "edad_declarada" "tinyint unsigned"
+  "edad_declarada_el" date
+  "genero_informado" varchar(16)
+  "espanol_lengua_materna" boolean [not null, default: true]
+  "habla_otro_idioma" boolean [not null, default: false]
+  "consentimiento_historico" boolean [not null, default: false]
+  "notas" text
+  "estado" varchar(20) [not null]
+  "creado_en" datetime(6) [not null]
+  "actualizado_en" datetime(6) [not null]
+
+  Indexes {
+    (id_espacio, id_alumno) [pk]
+    id_alumno [unique, name: "identificador_alumno"]
+    (id_titular_app, id_dispositivo) [unique, name: "dispositivo_por_titular"]
+  }
+}
+
+Table "aulas" {
+  "id_espacio" varchar(50) [not null]
+  "id_aula" varchar(50) [not null]
+  "nombre" varchar(100) [not null]
+  "periodo_escolar" varchar(30) [not null]
+  "creada_en" datetime(6) [not null]
+  "archivada_en" datetime(6)
+
+  Indexes {
+    (id_espacio, id_aula) [pk]
+    id_aula [unique, name: "identificador_aula"]
+    (id_espacio, periodo_escolar, nombre) [unique, name: "aulas_indice_3"]
+  }
+}
+
+Table "matriculas_aula" {
+  "id_espacio" varchar(50) [not null]
+  "id_aula" varchar(50) [not null]
+  "id_alumno" varchar(50) [not null]
+  "iniciada_en" datetime(6) [not null]
+  "finalizada_en" datetime(6)
+
+  Indexes {
+    (id_espacio, id_aula, id_alumno, iniciada_en) [pk]
+    (id_espacio, id_alumno, finalizada_en) [name: "matriculas_aula_indice_4"]
+  }
+}
+
+Table "permisos_alumno" {
+  "id_espacio" varchar(50) [not null]
+  "id_alumno" varchar(50) [not null]
+  "id_cuenta" varchar(50) [not null]
+  "permiso" varchar(24) [not null, note: 'gestionar_perfil, aplicar_actividad o ver_resultados']
+  "asignado_por_cuenta" varchar(50) [not null]
+  "otorgado_en" datetime(6) [not null]
+  "vence_en" datetime(6)
+  "revocado_en" datetime(6)
+
+  Indexes {
+    (id_espacio, id_alumno, id_cuenta, permiso) [pk]
+    (id_espacio, id_cuenta, permiso, id_alumno) [name: "permisos_alumno_indice_5"]
+  }
+}
+
+Table "versiones_documento_legal" {
+  "id_version_documento" varchar(50) [pk, not null]
+  "tipo_documento" varchar(24) [not null, note: 'terminos_uso o aviso_privacidad']
+  "version" varchar(32) [not null]
+  "titulo" varchar(160) [not null]
+  "texto_publicado" text [not null]
+  "publicado_en" datetime(6) [not null]
+
+  Indexes {
+    (tipo_documento, version) [unique, name: "versiones_documento_legal_indice_6"]
+  }
+}
+
+Table "aceptaciones_terminos" {
+  "id_cuenta" varchar(50) [not null]
+  "id_version_documento" varchar(50) [not null]
+  "aceptado_en" datetime(6) [not null]
+
+  Indexes {
+    (id_cuenta, id_version_documento) [pk]
+  }
+}
+
+Table "autorizaciones_alumno" {
+  "id_espacio" varchar(50) [not null]
+  "id_alumno" varchar(50) [not null]
+  "id_autorizacion" varchar(50) [not null]
+  "id_version_aviso" varchar(50) [not null]
+  "registrado_por_cuenta" varchar(50) [not null]
+  "finalidad" varchar(24) [not null, note: 'practica o cribado']
+  "tipo_representante" varchar(32) [not null]
+  "referencia_evidencia" varchar(160)
+  "concedida_en" datetime(6) [not null]
+  "registrada_en" datetime(6) [not null]
+  "vence_en" datetime(6)
+  "revocada_en" datetime(6)
+  "revocada_por_cuenta" varchar(50)
+
+  Indexes {
+    (id_espacio, id_alumno, id_autorizacion) [pk]
+    (id_espacio, id_alumno, finalidad, revocada_en, vence_en) [name: "autorizaciones_alumno_indice_7"]
+  }
+}
+
+Table "versiones_actividad" {
+  "id_version_actividad" varchar(50) [pk, not null]
+  "codigo_actividad" varchar(50) [not null]
+  "version" varchar(32) [not null]
+  "tipo_actividad" varchar(16) [not null, note: 'practica o cribado']
+  "nombre" varchar(120) [not null]
+  "rondas_esperadas" "smallint unsigned" [not null]
+  "publicado_en" datetime(6) [not null]
+
+  Indexes {
+    (codigo_actividad, version) [unique, name: "versiones_actividad_indice_8"]
+  }
+}
+
+Table "tareas_version_actividad" {
+  "id_version_actividad" varchar(50) [not null]
+  "numero_tarea" "smallint unsigned" [not null]
+  "codigo_tarea" varchar(50) [not null]
+  "tipo_tarea" varchar(32) [not null]
+  "configuracion" json [note: 'Configuración del protocolo, sin datos del alumno']
+
+  Indexes {
+    (id_version_actividad, numero_tarea) [pk]
+  }
+}
+
+Table "sesiones_actividad" {
+  "id_espacio" varchar(50) [not null]
+  "id_sesion_actividad" varchar(50) [not null]
+  "id_alumno" varchar(50) [note: 'Nulo solo para registros administrativos sin perfil']
+  "id_version_actividad" varchar(50) [not null]
+  "supervisada_por_cuenta" varchar(50) [not null]
+  "id_autorizacion" varchar(50) [note: 'Nulo si no consta en la tabla de autorizaciones']
+  "id_intento_dispositivo" varchar(128) [not null]
+  "origen" varchar(16) [not null, note: 'movil, asignada, administrativo o historico']
+  "edad_durante_actividad" "tinyint unsigned"
+  "genero_durante_actividad" varchar(16)
+  "espanol_materno_durante_actividad" boolean
+  "otro_idioma_durante_actividad" boolean
+  "iniciada_en" datetime(6)
+  "finalizada_en" datetime(6) [not null]
+  "recibida_en" datetime(6) [not null]
+  "duracion_ms" "int unsigned"
+
+  Indexes {
+    (id_espacio, id_sesion_actividad) [pk]
+    (id_espacio, id_intento_dispositivo) [unique, name: "sesiones_actividad_indice_9"]
+    (id_espacio, id_sesion_actividad, id_version_actividad) [unique, name: "sesiones_actividad_indice_10"]
+    (id_espacio, id_sesion_actividad, id_alumno, id_version_actividad) [unique, name: "sesion_por_alumno_y_version"]
+    (id_espacio, id_alumno, finalizada_en, id_sesion_actividad) [name: "sesiones_actividad_indice_11"]
+  }
+}
+
+Table "rondas_sesion" {
+  "id_ronda_api" int [not null, increment]
+  "id_espacio" varchar(50) [not null]
+  "id_sesion_actividad" varchar(50) [not null]
+  "numero_ronda" "smallint unsigned" [not null]
+  "id_version_actividad" varchar(50) [not null]
+  "numero_tarea" "smallint unsigned"
+  "toques" "int unsigned" [not null]
+  "aciertos" "int unsigned" [not null]
+  "errores" "int unsigned" [not null]
+  "puntuacion" double
+  "numero_intentos" "smallint unsigned"
+  "duracion_ms" "int unsigned"
+  "duracion_segundos" double
+  "reaccion_media_ms" "int unsigned"
+  "registrada_en" datetime(6)
+
+  Indexes {
+    (id_espacio, id_sesion_actividad, numero_ronda) [pk]
+    id_ronda_api [unique, name: "identificador_ronda_api"]
+  }
+}
+
+Table "trabajos_cribado" {
+  "id_espacio" varchar(50) [not null]
+  "id_sesion_actividad" varchar(50) [not null]
+  "estado" varchar(24) [not null, note: 'pendiente, en_proceso, completado, fallido o cancelado']
+  "intentos_tecnicos" "int unsigned" [not null, default: 0]
+  "proximo_intento_en" datetime(6)
+  "reserva_vence_en" datetime(6)
+  "codigo_ultimo_error" varchar(64)
+  "creado_en" datetime(6) [not null]
+  "actualizado_en" datetime(6) [not null]
+
+  Indexes {
+    (id_espacio, id_sesion_actividad) [pk]
+    (estado, proximo_intento_en) [name: "trabajos_cribado_indice_12"]
+  }
+}
+
+Table "versiones_modelo" {
+  "id_version_modelo" varchar(50) [pk, not null]
+  "codigo_modelo" varchar(50) [not null]
+  "version" varchar(32) [not null]
+  "referencia_artefacto" varchar(255) [not null]
+  "publicado_en" datetime(6) [not null]
+
+  Indexes {
+    (codigo_modelo, version) [unique, name: "versiones_modelo_indice_13"]
+  }
+}
+
+Table "resultados_cribado" {
+  "id_resultado_api" int [not null, increment]
+  "id_espacio" varchar(50) [not null]
+  "id_sesion_actividad" varchar(50) [not null]
+  "id_version_modelo" varchar(50) [not null]
+  "puntuacion_riesgo" decimal(12,9) [not null, note: 'Escala de 0 a 1']
+  "umbral_aplicado" decimal(12,9) [note: 'Nulo para históricos sin umbral verificable']
+  "alerta_orientativa" boolean [not null]
+  "nivel_riesgo" varchar(16) [not null, note: 'bajo, medio o alto']
+  "recomendacion_emitida" text
+  "version_recomendacion" varchar(32)
+  "evaluado_en" datetime(6) [not null]
+  "id_actividad" varchar(50) [not null]
+  "nombre_actividad" varchar(100) [not null]
+  "confianza" double [not null]
+  "duracion_segundos" int
+  "total_toques" int
+  "total_aciertos" int
+  "total_errores" int
+  "detalles" json
+  "creado_en" datetime(6) [not null]
+
+  Indexes {
+    (id_espacio, id_sesion_actividad) [pk]
+    id_resultado_api [unique, name: "identificador_resultado_api"]
+  }
+}
+
+Table "eventos_auditoria" {
+  "id_evento" bigint [pk, not null, increment]
+  "id_espacio" varchar(50) [not null]
+  "id_cuenta_actor" varchar(50) [note: 'Nulo para tareas automáticas sin actor humano']
+  "accion" varchar(64) [not null]
+  "tipo_objeto" varchar(40) [not null]
+  "id_objeto" varchar(128) [not null, note: 'Referencia de auditoría; permanece tras el borrado del objeto']
+  "resultado_accion" varchar(20) [not null]
+  "ocurrido_en" datetime(6) [not null]
+
+  Indexes {
+    (id_espacio, ocurrido_en, id_evento) [name: "eventos_auditoria_indice_14"]
+  }
+}
+
+Table "asignaciones_actividad" {
+  "id_asignacion" varchar(32) [pk, not null]
+  "id_espacio" varchar(50) [not null]
+  "id_alumno" varchar(50) [not null]
+  "id_cuenta_responsable" varchar(50) [not null]
+  "id_version_actividad" varchar(50) [not null]
+  "id_solicitud_cliente" varchar(64) [not null]
+  "rondas_esperadas" "smallint unsigned" [not null]
+  "rondas_completadas" "smallint unsigned" [not null, default: 0]
+  "segundos_transcurridos" "int unsigned" [not null, default: 0]
+  "contexto_demografico" json [not null]
+  "creada_en" datetime(6) [not null]
+  "iniciada_en" datetime(6)
+  "actualizada_en" datetime(6)
+  "entregada_en" datetime(6)
+  "completada_en" datetime(6)
+  "id_sesion_actividad" varchar(50)
+  "id_resultado_api" int [unique]
+
+  Indexes {
+    (id_espacio, id_cuenta_responsable, id_solicitud_cliente) [unique, name: "solicitud_por_responsable"]
+    (id_espacio, id_sesion_actividad) [unique, name: "sesion_por_asignacion"]
+    (id_espacio, id_alumno, creada_en, id_asignacion) [name: "asignaciones_por_alumno"]
+  }
+}
+
+Table "rondas_asignacion" {
+  "id_asignacion" varchar(32) [not null]
+  "numero_ronda" "smallint unsigned" [not null]
+  "metricas" json [not null]
+
+  Indexes {
+    (id_asignacion, numero_ronda) [pk]
+  }
+}
+
+Table "codigos_acceso_alumno" {
+  "huella_codigo" char(64) [pk, not null]
+  "id_asignacion" varchar(32) [not null]
+  "vence_en" datetime(6) [not null]
+  "cerrado_en" datetime(6)
+
+  Indexes {
+    id_asignacion [name: "codigos_por_asignacion"]
+    vence_en [name: "codigos_por_vencimiento"]
+  }
+}
+
+Table "sesiones_acceso_alumno" {
+  "id_asignacion" varchar(32) [pk, not null]
+  "huella_sesion" char(64) [not null]
+  "vence_en" datetime(6) [not null]
+  "solicitudes_voz" "smallint unsigned" [not null, default: 0]
+
+  Indexes {
+    huella_sesion [unique, name: "huella_sesion_alumno"]
+  }
+}
+
+Table "limites_codigo_alumno" {
+  "ambito" varchar(80) [not null]
+  "ventana" bigint [not null]
+  "intentos" "int unsigned" [not null, default: 0]
+
+  Indexes {
+    (ambito, ventana) [pk]
+    ventana [name: "limites_por_ventana"]
+  }
+}
+
+Table "publicaciones_apk" {
+  "id_publicacion" varchar(32) [pk, not null]
+  "codigo_version" int
+  "nombre_version" varchar(100)
+  "tamano_bytes" bigint [not null]
+  "sha256" char(64)
+  "notas" text [not null]
+  "estado" varchar(20) [not null]
+  "creada_en" datetime(6) [not null]
+  "carga_vence_en" datetime(6) [not null]
+  "publicada_en" datetime(6)
+
+  Indexes {
+    codigo_version [unique, name: "codigo_version_apk"]
+  }
+}
+
+Table "canales_apk" {
+  "nombre" varchar(32) [pk, not null]
+  "codigo_version" int [not null]
+}
+
+Ref:"cuentas"."id_cuenta" <? "sesiones_acceso"."id_cuenta"
+
+Ref:"cuentas"."id_cuenta" <? "recuperaciones_contrasena"."id_cuenta"
+
+Ref:"cuentas"."id_cuenta" <? "membresias_espacio"."id_cuenta"
+
+Ref:"espacios"."id_espacio" <? "membresias_espacio"."id_espacio"
+
+Ref:"espacios"."id_espacio" <? "alumnos"."id_espacio"
+
+Ref "titular_del_perfil":"cuentas"."id_cuenta" ?<? "alumnos"."id_titular_app"
+
+Ref:"espacios"."id_espacio" <? "aulas"."id_espacio"
+
+Ref:"aulas".("id_espacio", "id_aula") <? "matriculas_aula".("id_espacio", "id_aula") [delete: cascade]
+
+Ref:"alumnos".("id_espacio", "id_alumno") <? "matriculas_aula".("id_espacio", "id_alumno") [delete: cascade]
+
+Ref:"alumnos".("id_espacio", "id_alumno") <? "permisos_alumno".("id_espacio", "id_alumno")
+
+Ref:"membresias_espacio".("id_espacio", "id_cuenta") <? "permisos_alumno".("id_espacio", "id_cuenta")
+
+Ref:"membresias_espacio".("id_espacio", "id_cuenta") <? "permisos_alumno".("id_espacio", "asignado_por_cuenta")
+
+Ref:"cuentas"."id_cuenta" <? "aceptaciones_terminos"."id_cuenta"
+
+Ref:"versiones_documento_legal"."id_version_documento" <? "aceptaciones_terminos"."id_version_documento"
+
+Ref:"alumnos".("id_espacio", "id_alumno") <? "autorizaciones_alumno".("id_espacio", "id_alumno")
+
+Ref:"membresias_espacio".("id_espacio", "id_cuenta") <? "autorizaciones_alumno".("id_espacio", "registrado_por_cuenta")
+
+Ref:"membresias_espacio".("id_espacio", "id_cuenta") ?<? "autorizaciones_alumno".("id_espacio", "revocada_por_cuenta")
+
+Ref:"versiones_documento_legal"."id_version_documento" <? "autorizaciones_alumno"."id_version_aviso"
+
+Ref:"versiones_actividad"."id_version_actividad" <? "tareas_version_actividad"."id_version_actividad"
+
+Ref:"alumnos".("id_espacio", "id_alumno") ?<? "sesiones_actividad".("id_espacio", "id_alumno") [delete: cascade]
+
+Ref:"membresias_espacio".("id_espacio", "id_cuenta") <? "sesiones_actividad".("id_espacio", "supervisada_por_cuenta") [delete: cascade]
+
+Ref:"autorizaciones_alumno".("id_espacio", "id_alumno", "id_autorizacion") ?<? "sesiones_actividad".("id_espacio", "id_alumno", "id_autorizacion")
+
+Ref:"versiones_actividad"."id_version_actividad" <? "sesiones_actividad"."id_version_actividad"
+
+Ref:"sesiones_actividad".("id_espacio", "id_sesion_actividad", "id_version_actividad") <? "rondas_sesion".("id_espacio", "id_sesion_actividad", "id_version_actividad") [delete: cascade]
+
+Ref:"tareas_version_actividad".("id_version_actividad", "numero_tarea") ?<? "rondas_sesion".("id_version_actividad", "numero_tarea")
+
+Ref:"sesiones_actividad".("id_espacio", "id_sesion_actividad") <? "trabajos_cribado".("id_espacio", "id_sesion_actividad") [delete: cascade]
+
+Ref:"sesiones_actividad".("id_espacio", "id_sesion_actividad") <? "resultados_cribado".("id_espacio", "id_sesion_actividad") [delete: cascade]
+
+Ref:"versiones_modelo"."id_version_modelo" <? "resultados_cribado"."id_version_modelo"
+
+Ref:"espacios"."id_espacio" <? "eventos_auditoria"."id_espacio"
+
+Ref:"cuentas"."id_cuenta" ?<? "eventos_auditoria"."id_cuenta_actor"
+
+Ref:"alumnos".("id_espacio", "id_alumno") <? "asignaciones_actividad".("id_espacio", "id_alumno") [delete: cascade]
+
+Ref:"membresias_espacio".("id_espacio", "id_cuenta") <? "asignaciones_actividad".("id_espacio", "id_cuenta_responsable")
+
+Ref:"versiones_actividad"."id_version_actividad" <? "asignaciones_actividad"."id_version_actividad"
+
+Ref:"resultados_cribado"."id_resultado_api" ?<? "asignaciones_actividad"."id_resultado_api" [delete: set null]
+
+Ref:"sesiones_actividad".("id_espacio", "id_sesion_actividad", "id_alumno", "id_version_actividad") ?<? "asignaciones_actividad".("id_espacio", "id_sesion_actividad", "id_alumno", "id_version_actividad") [delete: cascade]
+
+Ref:"asignaciones_actividad"."id_asignacion" <? "rondas_asignacion"."id_asignacion" [delete: cascade]
+
+Ref:"asignaciones_actividad"."id_asignacion" <? "codigos_acceso_alumno"."id_asignacion" [delete: cascade]
+
+Ref:"asignaciones_actividad"."id_asignacion" <? "sesiones_acceso_alumno"."id_asignacion" [delete: cascade]
+
+Ref:"publicaciones_apk"."codigo_version" <? "canales_apk"."codigo_version"

@@ -117,6 +117,7 @@ expresamente. No deben ejecutarse contra la base de producción.
 
 ## Documentación
 
+- [Índice de entregables formales de ingeniería](documentacion/documentos/00_indice_y_control.pdf)
 - [App Flutter](v2.0/dyslexia_app/README.md)
 - [Modelo de datos y diagrama](v2.0/dyslexia_app/MODELO_BASE_DE_DATOS.md)
 - [Backend y API](v2.0/web/backend/README.md)

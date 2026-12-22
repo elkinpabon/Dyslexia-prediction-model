@@ -1,0 +1,58 @@
+@startuml
+!pragma layout smetana
+left to right direction
+title Clases principales · vista simplificada
+skinparam shadowing false
+class User {
+  id
+  name
+  age
+  profile()
+}
+class Child {
+  id
+  user_id
+  name
+  age
+  profile()
+}
+class LearningAssignment {
+  id
+  activity
+  completed_rounds
+  submitted_at
+}
+class LearningRound {
+  ordinal
+  metrics
+}
+class StudentSession {
+  expires_at
+}
+class SesionActividad {
+  id
+  version_id
+  finalizada_en
+}
+class TestResult {
+  id
+  probability
+  risk_level
+}
+class ActivityRound {
+  round_number
+  clicks
+  hits
+  misses
+}
+User "1" -- "0..*" Child : titular
+Child "1" -- "0..*" LearningAssignment
+LearningAssignment "1" -- "0..*" LearningRound
+LearningAssignment "1" -- "0..1" StudentSession
+SesionActividad "1" -- "0..*" ActivityRound
+SesionActividad "1" -- "0..1" TestResult
+note bottom
+Vista de responsabilidades; las claves compuestas
+y restricciones físicas se detallan en el modelo de datos.
+end note
+@enduml

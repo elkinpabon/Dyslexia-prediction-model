@@ -1,0 +1,28 @@
+@startuml
+!pragma layout smetana
+left to right direction
+title Componentes de DyslexiaApp
+skinparam shadowing false
+component "Aplicación Flutter" as app
+component "Panel React" as panel
+component "API Flask" as api
+component "Autenticación y seguimiento" as auth
+component "Evaluación" as eval
+component "Modelo v5.0.0" as modelo
+database "SQLite local" as local
+database "TiDB Cloud" as tidb
+cloud "Correo SMTP" as correo
+cloud "Servicio de voz" as voz
+cloud "Azure Blob Storage" as blob
+app --> api : HTTPS / JSON
+app --> local : avance
+panel --> api : HTTPS / JSON
+api --> auth
+api --> eval
+auth --> tidb
+eval --> modelo
+eval --> tidb
+auth --> correo
+api --> voz
+api --> blob
+@enduml

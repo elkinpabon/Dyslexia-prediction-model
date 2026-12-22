@@ -1,0 +1,46 @@
+digraph Arquitectura {
+  graph [rankdir=LR, bgcolor="#F8FAFC", pad=0.3, nodesep=0.5, ranksep=0.85,
+    labelloc=t, labeljust=l, fontname="Arial", fontsize=20,
+    label="DyslexiaApp · Arquitectura y despliegue verificados"];
+  node [shape=box, style="rounded,filled", fillcolor="white", color="#60758D",
+    fontname="Arial", fontsize=12, margin="0.18,0.12"];
+  edge [fontname="Arial", fontsize=9, color="#526780", arrowsize=0.7];
+  subgraph cluster_dispositivos {
+    label="Dispositivos"; color="#BACADD"; style="rounded,filled"; fillcolor="#EEF5FC";
+    app [label="App Android / Flutter\nCribado, juegos y seguimiento"];
+    local [label="SQLite + preferencias\nAvance y datos locales", shape=cylinder];
+    navegador [label="Navegador web\nPanel React"];
+    alumno [label="Estudiante\nAcceso por código", shape=oval];
+  }
+  subgraph cluster_azure {
+    label="Microsoft Azure · Canadá Central"; color="#91A9D2"; style="rounded,filled"; fillcolor="#EDF2FF";
+    subgraph cluster_app {
+      label="Azure Container Apps · contenedor"; color="#AFBAE4"; style="rounded,filled"; fillcolor="#FFFFFF";
+      panel [label="Panel React\nArchivos estáticos"];
+      api [label="API Flask / Gunicorn\nAutorización y persistencia"];
+      modelo [label="Modelo ML v5.0.0\nInferencia orientativa"];
+    }
+    acr [label="Azure Container Registry\nImagen del backend"];
+    blob [label="Azure Blob Storage\nAPK privado"];
+  }
+  tidb [label="TiDB Cloud\n27 tablas · TLS", shape=cylinder, fillcolor="#EAF7F2"];
+  correo [label="Azure Communication Services\nCorreo de recuperación", fillcolor="#FFF5E7"];
+  voz [label="ElevenLabs\nVoz · requiere configuración", fillcolor="#FFF5E7"];
+  ci [label="GitHub Actions\nPruebas, imagen y despliegue", fillcolor="#F2ECFF"];
+  admin [label="Administración\nPublicación manual del APK", shape=oval];
+  app -> local [dir=both,label="lectura / escritura"];
+  alumno -> app [label="código temporal"];
+  app -> api [label="HTTPS · API"];
+  navegador -> panel [label="HTTPS"];
+  navegador -> api [label="HTTPS · sesión"];
+  api -> modelo [label="inferencia"];
+  api -> tidb [label="MySQL / TLS"];
+  api -> correo [label="SMTP / STARTTLS"];
+  api -> voz [label="HTTPS"];
+  api -> blob [label="verifica / publica"];
+  navegador -> blob [label="carga temporal"];
+  app -> blob [label="descarga APK"];
+  admin -> navegador;
+  ci -> acr [label="imagen"];
+  acr -> api [label="despliegue"];
+}

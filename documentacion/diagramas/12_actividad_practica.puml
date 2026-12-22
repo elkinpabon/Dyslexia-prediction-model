@@ -1,0 +1,29 @@
+@startuml
+title Actividad · práctica lúdica y reanudación
+start
+:Seleccionar perfil;
+:Elegir juego o actividad reciente;
+if (¿Hay partida guardada?) then (sí)
+  :Recuperar rondas completadas;
+else (no)
+  :Iniciar partida;
+endif
+while (¿Quedan rondas?) is (sí)
+  :Jugar ronda;
+  if (¿Ronda completada?) then (sí)
+    :Guardar avance local;
+  else (no)
+    :Repetir ronda al continuar;
+  endif
+  if (¿Sale?) then (sí)
+    :Mostrar partida en actividades recientes;
+    stop
+  endif
+endwhile (no)
+:Guardar resultado local de práctica;
+:Eliminar avance pendiente tras el guardado;
+note right
+La práctica no solicita inferencia.
+end note
+stop
+@enduml
