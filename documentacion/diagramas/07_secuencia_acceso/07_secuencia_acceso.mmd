@@ -1,0 +1,53 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 15px
+    primaryColor: "#F3F3F3"
+    primaryTextColor: "#000000"
+    primaryBorderColor: "#4B4B4B"
+    lineColor: "#4B4B4B"
+    secondaryColor: "#E5E5E5"
+    tertiaryColor: "#F7F7F7"
+    actorBkg: "#F3F3F3"
+    actorBorder: "#4B4B4B"
+    actorTextColor: "#000000"
+    signalColor: "#222222"
+    signalTextColor: "#000000"
+    labelBoxBkgColor: "#E5E5E5"
+    noteBkgColor: "#F3F3F3"
+  flowchart:
+    htmlLabels: false
+    useMaxWidth: false
+    curve: stepBefore
+  class:
+    htmlLabels: false
+    useMaxWidth: false
+  sequence:
+    useMaxWidth: false
+    mirrorActors: false
+    actorMargin: 26
+  er:
+    htmlLabels: false
+    useMaxWidth: false
+---
+sequenceDiagram
+  actor usuario as Responsable
+  participant app as App Flutter
+  participant api as API Flask
+  participant db as TiDB Cloud
+  usuario->>app: Ingresa credenciales
+  app->>api: POST /auth/login
+  api->>db: Busca la cuenta
+  db-->>api: Cuenta
+  alt Credenciales válidas
+  api->>api: Verifica contraseña
+  api->>db: Registra sesión
+  api-->>app: Tokens y perfil
+  app->>app: Conserva sesión de forma segura
+  else Credenciales inválidas
+  api-->>app: Error de autenticación
+  app-->>usuario: Muestra mensaje
+  end

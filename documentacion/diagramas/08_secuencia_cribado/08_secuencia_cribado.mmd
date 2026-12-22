@@ -1,0 +1,59 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 15px
+    primaryColor: "#F3F3F3"
+    primaryTextColor: "#000000"
+    primaryBorderColor: "#4B4B4B"
+    lineColor: "#4B4B4B"
+    secondaryColor: "#E5E5E5"
+    tertiaryColor: "#F7F7F7"
+    actorBkg: "#F3F3F3"
+    actorBorder: "#4B4B4B"
+    actorTextColor: "#000000"
+    signalColor: "#222222"
+    signalTextColor: "#000000"
+    labelBoxBkgColor: "#E5E5E5"
+    noteBkgColor: "#F3F3F3"
+  flowchart:
+    htmlLabels: false
+    useMaxWidth: false
+    curve: stepBefore
+  class:
+    htmlLabels: false
+    useMaxWidth: false
+  sequence:
+    useMaxWidth: false
+    mirrorActors: false
+    actorMargin: 26
+  er:
+    htmlLabels: false
+    useMaxWidth: false
+---
+sequenceDiagram
+  actor usuario as Responsable
+  participant app as App Flutter
+  participant local as SQLite local
+  participant api as API Flask
+  participant ml as Modelo v5.0.0
+  participant db as TiDB Cloud
+  usuario->>app: Selecciona perfil y comienza
+  loop 32 tareas
+  app->>app: Recoge respuesta
+  app->>app: Guarda avance de cribado
+  end
+  app->>local: Guarda evaluación pendiente
+  app->>api: Envía respuestas
+  api->>api: Valida titular, perfil y rondas
+  alt Servicio disponible
+  api->>ml: Solicita predicción
+  ml-->>api: Resultado orientativo
+  api->>db: Guarda sesión, rondas y resultado
+  api-->>app: Resultado y recomendación
+  app->>local: Guarda resultado y elimina pendiente
+  else Error de evaluación o red
+  app->>local: Conserva el pendiente
+  end

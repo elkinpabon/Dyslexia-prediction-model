@@ -1,0 +1,63 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 15px
+    primaryColor: "#F3F3F3"
+    primaryTextColor: "#000000"
+    primaryBorderColor: "#4B4B4B"
+    lineColor: "#4B4B4B"
+    secondaryColor: "#E5E5E5"
+    tertiaryColor: "#F7F7F7"
+    actorBkg: "#F3F3F3"
+    actorBorder: "#4B4B4B"
+    actorTextColor: "#000000"
+    signalColor: "#222222"
+    signalTextColor: "#000000"
+    labelBoxBkgColor: "#E5E5E5"
+    noteBkgColor: "#F3F3F3"
+  flowchart:
+    htmlLabels: false
+    useMaxWidth: false
+    curve: stepBefore
+  class:
+    htmlLabels: false
+    useMaxWidth: false
+  sequence:
+    useMaxWidth: false
+    mirrorActors: false
+    actorMargin: 26
+  er:
+    htmlLabels: false
+    useMaxWidth: false
+---
+sequenceDiagram
+  actor usuario as Responsable / docente
+  participant app as App Flutter
+  participant api as API Flask
+  participant db as TiDB Cloud
+  participant modelo as Modelo v5.0.0
+  participant panel as Panel web
+  usuario->>app: Inicia sesión
+  app->>api: Credenciales
+  api->>db: Verifica cuenta y registra sesión
+  db-->>api: Cuenta y sesión
+  api-->>app: Acceso autorizado
+  usuario->>app: Selecciona perfil y actividad
+  alt Cribado
+  app->>app: Guarda avance local y pendiente
+  app->>api: Envía respuestas
+  api->>modelo: Solicita inferencia
+  modelo-->>api: Resultado orientativo
+  api->>db: Persiste resultado y rondas
+  api-->>app: Resultado orientativo
+  else Práctica
+  app->>app: Guarda avance y resultado local<br/>sin invocar el modelo
+  end
+  usuario->>panel: Consulta administrativa autorizada
+  panel->>api: Solicita información
+  api->>db: Consulta datos autorizados
+  db-->>api: Información
+  api-->>panel: Respuesta

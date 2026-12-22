@@ -1,0 +1,85 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 15px
+    primaryColor: "#F3F3F3"
+    primaryTextColor: "#000000"
+    primaryBorderColor: "#4B4B4B"
+    lineColor: "#4B4B4B"
+    secondaryColor: "#E5E5E5"
+    tertiaryColor: "#F7F7F7"
+    actorBkg: "#F3F3F3"
+    actorBorder: "#4B4B4B"
+    actorTextColor: "#000000"
+    signalColor: "#222222"
+    signalTextColor: "#000000"
+    labelBoxBkgColor: "#E5E5E5"
+    noteBkgColor: "#F3F3F3"
+  flowchart:
+    htmlLabels: false
+    useMaxWidth: false
+    curve: stepBefore
+  class:
+    htmlLabels: false
+    useMaxWidth: false
+  sequence:
+    useMaxWidth: false
+    mirrorActors: false
+    actorMargin: 26
+  er:
+    htmlLabels: false
+    useMaxWidth: false
+---
+classDiagram
+  direction LR
+  class User {
+    id
+    name
+    age
+    profile()
+  }
+  class Child {
+    id
+    user_id
+    name
+    age
+    profile()
+  }
+  class LearningAssignment {
+    id
+    activity
+    completed_rounds
+    submitted_at
+  }
+  class LearningRound {
+    ordinal
+    metrics
+  }
+  class StudentSession {
+    expires_at
+  }
+  class SesionActividad {
+    id
+    version_id
+    finalizada_en
+  }
+  class TestResult {
+    id
+    probability
+    risk_level
+  }
+  class ActivityRound {
+    round_number
+    clicks
+    hits
+    misses
+  }
+  User "1" -- "0..*" Child : titular
+  Child "1" -- "0..*" LearningAssignment
+  LearningAssignment "1" -- "0..*" LearningRound
+  LearningAssignment "1" -- "0..1" StudentSession
+  SesionActividad "1" -- "0..*" ActivityRound
+  SesionActividad "1" -- "0..1" TestResult

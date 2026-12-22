@@ -2,18 +2,25 @@
 
 from datetime import date
 import io
+import os
 from pathlib import Path
 import re
 
 from docx import Document
 from docx.enum.section import WD_SECTION
+from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 import pymupdf as fitz
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'documentacion'
+DOCS = Path(os.environ.get('DYSLEXIA_DOCS', OUT / 'documentos'))
+MATRICES = Path(os.environ.get('DYSLEXIA_MATRICES', OUT / 'matrices'))
 FECHA = date(2026, 12, 22)
 
 
@@ -26,70 +33,225 @@ def parrafos(doc, *items):
         doc.add_paragraph(item)
 
 
-def tabla(doc, encabezados, filas):
-    t = doc.add_table(rows=1, cols=len(encabezados))
+def tabla(doc, encabezados, filas, *, ficha=False, anchos=(), encabezado_gris=True):
+    t = doc.add_table(rows=0 if ficha else 1, cols=2 if ficha else len(encabezados))
     t.style = 'Table Grid'
-    for celda, valor in zip(t.rows[0].cells, encabezados):
-        celda.text = str(valor)
+    if ficha or anchos:
+        t.autofit = False
+        for columna, ancho in zip(t.columns, anchos or (4.5, 10.8)):
+            columna.width = Cm(ancho)
+    if not ficha:
+        for celda, valor in zip(t.rows[0].cells, encabezados):
+            celda.text = str(valor)
     for fila in filas:
         for celda, valor in zip(t.add_row().cells, fila):
             celda.text = str(valor)
+    if not ficha:
+        t.rows[0]._tr.get_or_add_trPr().append(OxmlElement('w:tblHeader'))
+    for i, fila in enumerate(t.rows):
+        fila._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
+        for j, celda in enumerate(fila.cells):
+            encabezado = (j == 0) if ficha else (i == 0)
+            for p in celda.paragraphs:
+                p.paragraph_format.space_after = Pt(0 if ficha else 2)
+                p.paragraph_format.space_before = Pt(0 if ficha else 2)
+                if ficha:
+                    p.paragraph_format.keep_with_next = i < len(t.rows) - 1
+                for r in p.runs:
+                    r.bold = encabezado and not ficha
+            if encabezado and encabezado_gris:
+                fondo = OxmlElement('w:shd')
+                fondo.set(qn('w:fill'), 'E6E6E6')
+                celda._tc.get_or_add_tcPr().append(fondo)
+    return t
 
 
-def nuevo(nombre, codigo, referencias):
+def campo(parrafo, instruccion):
+    for etapa in ('begin', 'instruction', 'separate', 'end'):
+        nodo = OxmlElement('w:instrText' if etapa == 'instruction' else 'w:fldChar')
+        if etapa == 'instruction':
+            nodo.set(qn('xml:space'), 'preserve')
+            nodo.text = instruccion
+        else:
+            nodo.set(qn('w:fldCharType'), etapa)
+        parrafo.add_run()._r.append(nodo)
+
+
+def linea(parrafo, lado, estilo='single', espacio=6):
+    bordes = OxmlElement('w:pBdr')
+    borde = OxmlElement(f'w:{lado}')
+    for clave, valor in {'val': estilo, 'sz': '6', 'space': str(espacio), 'color': '000000'}.items():
+        borde.set(qn(f'w:{clave}'), valor)
+    bordes.append(borde)
+    parrafo._p.get_or_add_pPr().append(bordes)
+
+
+def nuevo(nombre, codigo, referencias, *, diagrama=False, horizontal=False):
     doc = Document()
+    doc.core_properties.title = nombre
+    doc.core_properties.subject = f'DyslexiaApp — {codigo}'
+    doc.core_properties.author = 'Proyecto DyslexiaApp'
     sec = doc.sections[0]
-    sec.top_margin = sec.bottom_margin = Cm(2.5)
-    sec.left_margin = Cm(3)
-    sec.right_margin = Cm(2.5)
+    sec.page_width, sec.page_height = Cm(21), Cm(29.7)
+    sec.top_margin, sec.bottom_margin = Cm(2.85), Cm(2.45)
+    sec.left_margin = sec.right_margin = Cm(2.85)
+    sec.header_distance, sec.footer_distance = Cm(1.35), Cm(1.55)
+    sec.different_first_page_header_footer = True
     normal = doc.styles['Normal']
     normal.font.name = 'Arial'
     normal.font.size = Pt(10)
+    normal.font.color.rgb = RGBColor(0, 0, 0)
     normal.paragraph_format.space_after = Pt(7)
-    for nivel in ('Title', 'Heading 1', 'Heading 2'):
-        doc.styles[nivel].font.name = 'Arial'
-        doc.styles[nivel].font.color.rgb = RGBColor.from_string('1C3557')
-    doc.add_heading('DyslexiaApp', 0)
-    doc.add_heading(nombre, 0)
-    doc.add_paragraph('Documento de ingeniería de software')
-    tabla(doc, ['Identificación', 'Valor'], [
-        ('Código', codigo), ('Versión', '1.0 — borrador técnico'),
-        ('Fecha de elaboración', FECHA.isoformat()),
-        ('Estado', 'Pendiente de revisión académica y aprobación'),
-        ('Autor, institución y aprobaciones', 'Pendiente de completar por el autor'),
-        ('Línea base de referencia', 'Repositorio, commit 2d35dff'),
-    ])
-    titulo(doc, 'Control y propósito')
-    parrafos(doc, 'Este documento describe la línea base examinada y debe revisarse frente a cualquier cambio posterior. Las decisiones, resultados y evidencias sin confirmación se identifican expresamente; no constituye una certificación de cumplimiento normativo.')
-    titulo(doc, 'Fuentes de referencia')
-    for ref in referencias:
-        doc.add_paragraph(ref, style='List Bullet')
+    for nombre_estilo, puntos, negrita in (
+        ('Title', 15, True), ('Subtitle', 11, True), ('Heading 1', 15, True),
+        ('Heading 2', 14, True), ('Heading 3', 12, True), ('Caption', 10, False),
+        ('Header', 10, False), ('Footer', 8, False),
+    ):
+        estilo = doc.styles[nombre_estilo]
+        estilo.font.name = 'Arial'
+        estilo.font.size = Pt(puntos)
+        estilo.font.bold = negrita
+        estilo.font.italic = False
+        estilo.font.color.rgb = RGBColor(0, 0, 0)
+        fuentes = estilo._element.rPr.rFonts
+        for atributo in ('asciiTheme', 'hAnsiTheme', 'eastAsiaTheme', 'cstheme'):
+            fuentes.attrib.pop(qn(f'w:{atributo}'), None)
+        propiedades = estilo._element.get_or_add_pPr()
+        for etiqueta in ('pBdr', 'tabs', 'contextualSpacing'):
+            nodo = propiedades.find(qn(f'w:{etiqueta}'))
+            if nodo is not None:
+                propiedades.remove(nodo)
+        estilo.paragraph_format.space_before = Pt(10 if nombre_estilo.startswith('Heading') else 0)
+        estilo.paragraph_format.space_after = Pt(6)
+    portada = doc.add_paragraph(nombre, style='Title')
+    portada.paragraph_format.left_indent = Cm(5.1)
+    portada.paragraph_format.space_before = Pt(335)
+    linea(portada, 'top', 'double', espacio=19)
+    for texto, negrita in (('Proyecto: DyslexiaApp', True), ('Revisión 1.1', False)):
+        p = doc.add_paragraph()
+        p.paragraph_format.left_indent = Cm(5.1)
+        p.paragraph_format.space_after = Pt(0)
+        p.add_run(texto).bold = negrita
+    fecha = sec.first_page_footer.paragraphs[0]
+    fecha.paragraph_format.left_indent = Cm(4.8)
+    fecha.paragraph_format.space_after = Pt(29)
+    fecha.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    fecha.add_run('\n\nDiciembre de 2026')
+    linea(fecha, 'top', 'double', espacio=30)
     doc.add_page_break()
+    doc.add_paragraph('Ficha del documento', style='Heading 1').paragraph_format.space_after = Pt(26)
+    ficha = tabla(doc, ['Fecha', 'Revisión', 'Autor', 'Verificado dep. calidad.'], [
+        (FECHA.strftime('%d/%m/%Y'), '1.1', 'Equipo del proyecto DyslexiaApp', 'Pendiente de firma o sello'),
+    ], anchos=(2.35, 1.9, 5.4, 5.65))
+    for celda in ficha.rows[0].cells:
+        celda.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    ficha.rows[1].height = Pt(55)
+    for celda in ficha.rows[1].cells:
+        celda.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+    validacion = doc.add_paragraph('Documento validado por las partes en fecha: pendiente.')
+    validacion.paragraph_format.space_before = Pt(145)
+    firmas = tabla(doc, ['Por el cliente', 'Por la empresa suministradora'], [
+        ('', ''), ('Fdo. D./Dña.: pendiente', 'Fdo. D./Dña.: pendiente'),
+    ], encabezado_gris=False)
+    for celda in firmas.rows[0].cells:
+        celda.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+        celda.paragraphs[0].runs[0].bold = False
+    firmas.rows[1].height = Pt(76)
+    if codigo != 'ERS-01':
+        p = doc.add_paragraph('Línea base y referencias', style='Subtitle')
+        p.paragraph_format.space_before = Pt(24)
+        tabla(doc, ['Referencia', 'Fuente'], [('LB', 'Repositorio, commit 2d35dff')] +
+              [(f'R-{i:02d}', ref) for i, ref in enumerate(referencias, 1)])
+    seccion = doc.add_section(WD_SECTION.NEW_PAGE)
+    seccion.different_first_page_header_footer = False
+    cabecera_documental(seccion, nombre, codigo, 15.3)
+    doc.add_paragraph('Contenido', style='Heading 1')
+    indice = doc.add_paragraph()
+    campo(indice, r'TOC \o "1-3" \h \z \u')
+    if diagrama:
+        seccion = doc.add_section(WD_SECTION.NEW_PAGE)
+        if horizontal:
+            seccion.page_width, seccion.page_height = Cm(29.7), Cm(21)
+            cabecera_documental(seccion, nombre, codigo, 24)
+    else:
+        doc.add_page_break()
     return doc
 
 
+def cabecera_documental(seccion, nombre, codigo, ancho):
+    for parte in (seccion.header, seccion.footer):
+        parte.is_linked_to_previous = False
+    cab = seccion.header.paragraphs[0]
+    cab.paragraph_format.tab_stops.add_tab_stop(Cm(ancho / 2), WD_TAB_ALIGNMENT.CENTER)
+    cab.paragraph_format.tab_stops.add_tab_stop(Cm(ancho), WD_TAB_ALIGNMENT.RIGHT)
+    cab.paragraph_format.space_after = Pt(0)
+    cab.add_run(f'\tDyslexiaApp\tRev. 1.1\n\t{nombre}\t').bold = True
+    cab.add_run('Pág. ')
+    campo(cab, 'PAGE')
+    linea(cab, 'bottom')
+    pie = seccion.footer.paragraphs[0]
+    pie.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    pie.add_run(f'{codigo} — {nombre}')
+    linea(pie, 'top')
+
+
 def guardar(doc, nombre):
-    destino = OUT / 'documentos' / nombre
+    destino = DOCS / Path(nombre).stem / nombre
     destino.parent.mkdir(parents=True, exist_ok=True)
+    paginados = os.environ.get('DYSLEXIA_INDICES')
+    if paginados:
+        pdf = Path(paginados) / Path(nombre).with_suffix('.pdf')
+        with fitz.open(pdf) as paginado:
+            paginas = []
+            for hoja in paginado:
+                lineas = [''.join(s['text'] for s in l['spans'] if s['size'] >= 11.5)
+                          for b in hoja.get_text('dict', flags=fitz.TEXTFLAGS_TEXT)['blocks']
+                          for l in b.get('lines', [])]
+                paginas.append(' '.join(' '.join(lineas).split()))
+        parrafos_doc = doc.paragraphs
+        pos = next(i for i, p in enumerate(parrafos_doc) if p.text == 'Contenido')
+        marcador = parrafos_doc[pos + 1]
+        entradas = [(0, 'Ficha del documento', 2), (0, 'Contenido', 3)]
+        for p in parrafos_doc[pos + 2:]:
+            if p.style.name not in ('Heading 1', 'Heading 2', 'Heading 3'):
+                continue
+            texto = ' '.join(p.text.split())
+            pagina = next((i for i, texto_pagina in enumerate(paginas[3:], 4)
+                           if texto in texto_pagina), None)
+            if pagina is None:
+                raise ValueError(f'{nombre}: no se localizó {texto}')
+            entradas.append((int(p.style.name[-1]) - 1, p.text, pagina))
+        for nivel, texto, pagina in entradas:
+            p = marcador.insert_paragraph_before()
+            formato = p.paragraph_format
+            formato.space_after = Pt(4 if nivel < 2 else 0)
+            formato.left_indent = Cm(nivel * 0.55)
+            formato.tab_stops.add_tab_stop(Cm(15.3), WD_TAB_ALIGNMENT.RIGHT)
+            r = p.add_run(f'{texto}\t{pagina}')
+            r.bold = nivel < 2
+        marcador._element.getparent().remove(marcador._element)
     doc.save(destino)
 
 
-def figura(doc, nombre, pie):
-    ruta = OUT / 'diagramas' / nombre
+def figura(doc, nombre, pie, *, salto=True, ancho_max=15.3, alto_max=20):
+    ruta = OUT / 'diagramas' / Path(nombre).stem / nombre
     if not ruta.is_file():
         raise FileNotFoundError(ruta)
-    doc.add_page_break()
-    doc.add_heading(pie, level=1)
-    with fitz.open(stream=ruta.read_bytes(), filetype='svg') as imagen:
+    if salto:
+        doc.add_page_break()
+    doc.add_heading(pie, level=2)
+    vector = os.environ.get('DYSLEXIA_VECTOR')
+    if vector:
+        imagen = fitz.open(Path(vector) / ruta.with_suffix('.pdf').name)
+    else:
+        imagen = fitz.open(stream=ruta.read_bytes(), filetype='svg')
+    with imagen:
         pagina = imagen[0]
         escala = min(2, 3600 / max(pagina.rect.width, pagina.rect.height))
         png = pagina.get_pixmap(matrix=fitz.Matrix(escala, escala), alpha=False).tobytes('png')
-        ancho = min(15.0, 17.5 * pagina.rect.width / pagina.rect.height)
+        ancho = min(ancho_max, alto_max * pagina.rect.width / pagina.rect.height)
     doc.add_picture(io.BytesIO(png), width=Cm(ancho))
-    doc.add_paragraph(
-        'Figura de referencia. La versión vectorial independiente permite ampliar y consultar los detalles.',
-        style='Caption',
-    )
+    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
 
 
 RF = [
@@ -121,30 +283,136 @@ RNF = [
     ('RNF-08', 'Mantenibilidad', 'El esquema relacional tendrá fuentes de instalación y diagrama editables.', 'esquema_escolar.sql y DIAGRAMA_MER.dbml.'),
 ]
 
+PRIORIDAD_REQUISITOS = 'Alta/Esencial'
+
+
+def ficha_requisito(doc, requisito, tipo='Requisito', *, fuente=None):
+    identificador, nombre, descripcion, evidencia = requisito
+    ficha = tabla(doc, None, [
+        ('Número de requisito', identificador),
+        ('Nombre de requisito', nombre),
+        ('Tipo', tipo),
+        ('Fuente del requisito', fuente or evidencia.split(';', 1)[0].rstrip('.')),
+        ('Prioridad del requisito', PRIORIDAD_REQUISITOS),
+    ], ficha=True)
+    for celda in ficha.rows[-1].cells:
+        celda.paragraphs[0].paragraph_format.keep_with_next = True
+    p = doc.add_paragraph(descripcion)
+    p.paragraph_format.space_before = Pt(5)
+    p.paragraph_format.keep_with_next = True
+    p = doc.add_paragraph(f'Verificación o evidencia de la línea base: {evidencia}')
+    p.paragraph_format.space_after = Pt(9)
+
 
 def requisitos():
-    doc = nuevo('Especificación de requisitos de software', 'ERS-01', [
-        'IEEE Std 830-1998: referencia histórica de estructura para especificaciones de requisitos.',
-        'ISO/IEC/IEEE 29148: referencia posterior de ingeniería de requisitos.',
-        'README.md; v2.0/web/backend/app/routes/; v2.0/dyslexia_app/lib/.',
-    ])
+    doc = nuevo('Especificación de requisitos de software', 'ERS-01', [])
     titulo(doc, '1. Introducción')
-    parrafos(doc, 'Propósito: establecer una línea base verificable de los servicios efectivamente identificados en DyslexiaApp. Alcance: app Flutter, API Flask, panel React, modelo de inferencia y persistencia asociada.',
-             'Destinatarios: responsables del proyecto, revisores académicos, equipo de desarrollo y pruebas. La información personal y las credenciales quedan fuera del alcance documental.')
+    doc.add_heading('1.1 Propósito', 2)
+    parrafos(doc, 'Especificar los requisitos de DyslexiaApp para su revisión por los responsables del proyecto, el equipo de desarrollo y pruebas y los revisores académicos.')
+    doc.add_heading('1.2 Alcance', 2)
+    parrafos(doc, 'Aplicación Flutter, API Flask, panel React, modelo de inferencia y persistencia asociada.')
+    doc.add_heading('1.3 Personal involucrado', 2)
+    for rol, responsabilidad in [
+        ('Equipo del proyecto', 'Mantener los requisitos y sus evidencias.'),
+        ('Revisión académica', 'Revisar alcance, trazabilidad y criterios de aceptación.'),
+        ('Desarrollo y pruebas', 'Verificar los requisitos en los componentes correspondientes.'),
+    ]:
+        tabla(doc, None, [
+            ('Nombre', 'Pendiente de confirmación'), ('Rol', rol),
+            ('Categoría profesional', 'Pendiente de confirmación'),
+            ('Responsabilidades', responsabilidad),
+            ('Información de contacto', 'Pendiente de confirmación'),
+            ('Aprobación', 'Pendiente'),
+        ], ficha=True)
+        doc.add_paragraph().paragraph_format.space_after = Pt(0)
+    doc.add_heading('1.4 Definiciones, acrónimos y abreviaturas', 2)
+    tabla(doc, ['Término', 'Definición'], [
+        ('ERS', 'Especificación de requisitos de software.'),
+        ('RF / RNF', 'Requisito funcional / no funcional.'),
+        ('Cribado', 'Evaluación que produce una orientación, sin valor diagnóstico.'),
+        ('APK', 'Paquete de instalación Android.'),
+        ('API', 'Interfaz de programación de aplicaciones.'),
+        ('SMTP', 'Protocolo de transferencia de correo.'),
+        ('TLS', 'Protocolo de seguridad de transporte.'),
+    ])
+    doc.add_heading('1.5 Referencias', 2)
+    tabla(doc, ['Referencia', 'Título', 'Ruta', 'Fecha', 'Autor'], [
+        ('R-01', 'Recommended Practice for Software Requirements Specifications', 'IEEE Std 830-1998', '1998', 'IEEE'),
+        ('R-02', 'Ingeniería de requisitos', 'ISO/IEC/IEEE 29148', '2018', 'ISO/IEC/IEEE'),
+        ('LB', 'Repositorio DyslexiaApp', 'README.md y código, commit 2d35dff', 'Según historial', 'Equipo del proyecto'),
+        ('DAS-01', 'Descripción de arquitectura de software', '03_arquitectura_y_despliegue.pdf', FECHA.isoformat(), 'Equipo del proyecto'),
+        ('TR-01', 'Matriz de trazabilidad', '../matrices/trazabilidad_requisitos.xlsx', FECHA.isoformat(), 'Equipo del proyecto'),
+    ])
+    doc.add_heading('1.6 Resumen', 2)
+    parrafos(doc, 'La sección 2 describe el producto; la sección 3 especifica sus requisitos; la sección 4 reúne la información de trazabilidad.')
     titulo(doc, '2. Descripción general')
-    parrafos(doc, 'El adulto crea perfiles y selecciona actividades. Un docente puede gestionar aulas y asignar actividades. El estudiante accede mediante código. El administrador gestiona el panel y las publicaciones Android.',
-             'La práctica es independiente del cribado y no genera predicción. El resultado es orientativo; no confirma ni descarta dislexia. Las 32 tareas móviles requieren validación prospectiva independiente.',
-             'Dependencias: servicio de API y base de datos, modelo v5.0.0, correo SMTP configurado, almacenamiento de APK y servicio de voz cuando corresponda.')
-    titulo(doc, '3. Requisitos funcionales')
-    tabla(doc, ['ID', 'Requisito', 'Descripción verificable', 'Evidencia'], RF)
-    titulo(doc, '4. Requisitos no funcionales')
-    tabla(doc, ['ID', 'Atributo', 'Requisito', 'Verificación / límite'], RNF)
-    titulo(doc, '5. Interfaces y restricciones')
-    parrafos(doc, 'La aplicación y el panel se comunican con la API mediante HTTP(S); el panel y las cuentas móviles tienen mecanismos de autorización separados. El acceso por código no otorga permisos de adulto.',
-             'Los dispositivos móviles usan almacenamiento local; los datos sincronizados se gestionan en TiDB. El servicio de voz y el correo dependen de proveedores externos. La publicación del APK es manual.',
-             'Las autorizaciones legales versionadas y la colaboración entre centros figuran en el modelo de datos, pero no se presentan como funcionalidades activas de la app.')
-    titulo(doc, '6. Trazabilidad y aprobación')
-    parrafos(doc, 'La matriz de trazabilidad acompaña este documento en formato XLSX. La aprobación, prioridad definitiva y aceptación de interesados quedan pendientes de revisión humana.')
+    doc.add_heading('2.1 Perspectiva del producto', 2)
+    parrafos(doc, 'La aplicación móvil y el panel web tienen funciones diferenciadas y consumen la API del proyecto.')
+    doc.add_heading('2.2 Funcionalidad del producto', 2)
+    parrafos(doc, 'El adulto crea perfiles y selecciona actividades. El docente gestiona aulas y asigna actividades. El estudiante accede mediante código. El administrador gestiona las publicaciones Android. La práctica es independiente del cribado y no genera predicción.')
+    doc.add_heading('2.3 Características de los usuarios', 2)
+    for usuario, habilidades, actividades in [
+        ('Adulto responsable', 'Manejo básico de Android.', 'Gestionar perfiles y consultar resultados.'),
+        ('Docente', 'Manejo básico de Android y gestión de aulas.', 'Gestionar aulas y asignar actividades.'),
+        ('Estudiante', 'Seguir indicaciones e introducir un código.', 'Completar la actividad asignada.'),
+        ('Administrador', 'Manejo de navegador y gestión de publicaciones.', 'Verificar y publicar APK.'),
+    ]:
+        tabla(doc, None, [
+            ('Tipo de usuario', usuario), ('Formación', 'Sin titulación específica documentada.'),
+            ('Habilidades', habilidades), ('Actividades', actividades),
+        ], ficha=True)
+        doc.add_paragraph().paragraph_format.space_after = Pt(0)
+    doc.add_heading('2.4 Restricciones', 2)
+    parrafos(doc, 'La distribución móvil documentada se realiza mediante APK para Android. El resultado es orientativo; no confirma ni descarta dislexia. La publicación del APK es manual.')
+    doc.add_heading('2.5 Suposiciones y dependencias', 2)
+    parrafos(doc, 'La sincronización depende de la conectividad, la API y TiDB. El cribado requiere el modelo v5.0.0; la recuperación de contraseña requiere SMTP. La distribución usa almacenamiento de APK y el servicio de voz depende de su proveedor externo.')
+    doc.add_heading('2.6 Evolución previsible del sistema', 2)
+    parrafos(doc, 'Queda pendiente la validación prospectiva independiente de las 32 tareas móviles. El modelo de datos contempla autorizaciones legales versionadas y colaboración entre centros; su activación no forma parte de esta línea base.')
+    titulo(doc, '3. Requisitos específicos')
+    doc.add_heading('3.1 Requisitos comunes de los interfaces', 2)
+    for numero, titulo_interfaz, detalle in [
+        (1, 'Interfaces de usuario', 'La app recibe credenciales, datos del perfil, códigos y respuestas; muestra actividades, avance y resultados. El panel recibe el APK y muestra su estado de publicación.'),
+        (2, 'Interfaces de hardware', 'Dispositivo Android con pantalla táctil y almacenamiento local para la app. Panel web mediante navegador. No se documentan periféricos específicos.'),
+        (3, 'Interfaces de software', 'Flutter y React intercambian JSON con Flask; SQLite guarda avance local y TiDB recibe la persistencia sincronizada. El modelo recibe datos demográficos y métricas de rondas y devuelve un resultado orientativo.'),
+        (4, 'Interfaces de comunicación', 'HTTPS en producción para clientes y API, MySQL con TLS para TiDB y SMTP con STARTTLS para recuperación. Panel y cuentas móviles usan autorizaciones separadas; el código de estudiante no otorga permisos de adulto.'),
+    ]:
+        doc.add_heading(f'3.1.{numero} {titulo_interfaz}', 3)
+        parrafos(doc, detalle)
+    doc.add_heading('3.2 Requisitos funcionales', 2)
+    for i, requisito in enumerate(RF, 1):
+        doc.add_heading(f'3.2.{i} {requisito[0]} — {requisito[1]}', 3)
+        ficha_requisito(doc, requisito)
+    doc.add_heading('3.3 Requisitos no funcionales', 2)
+    fuentes_rnf = {
+        1: 'API móvil: rutas protegidas y control de titularidad.',
+        2: 'AZURE.md y database_config.py.',
+        3: '.gitignore y configuración del repositorio.',
+        4: 'Interfaz móvil y teacher_flow_test.dart.',
+        5: 'screening_evaluation_service.dart.',
+        6: 'Contratos de la API Flask consumidos por Flutter y React.',
+        7: 'README.md y pantalla de resultados.',
+        8: 'esquema_escolar.sql y DIAGRAMA_MER.dbml.',
+    }
+    for i, (atributo, indices, detalle) in enumerate([
+        ('Requisitos de rendimiento', (), 'La línea base no fija umbrales de latencia, concurrencia ni volumen.'),
+        ('Seguridad', (1, 2, 3), ''),
+        ('Fiabilidad', (5,), 'No hay una tasa de incidentes aprobada.'),
+        ('Disponibilidad', (), 'No hay un objetivo porcentual de disponibilidad documentado. El reintento ante desconexión se especifica en RNF-05.'),
+        ('Mantenibilidad', (8,), 'El equipo de desarrollo mantiene las fuentes al modificar el esquema.'),
+        ('Portabilidad', (6,), 'La distribución móvil documentada corresponde a Android. RNF-06 conserva la compatibilidad de los clientes con la API.'),
+    ], 1):
+        doc.add_heading(f'3.3.{i} {atributo}', 3)
+        if detalle:
+            parrafos(doc, detalle)
+        for indice in indices:
+            ficha_requisito(doc, RNF[indice - 1], 'Restricción' if indice in (2, 3) else 'Requisito',
+                            fuente=fuentes_rnf[indice])
+    doc.add_heading('3.4 Otros requisitos', 2)
+    ficha_requisito(doc, RNF[3], fuente=fuentes_rnf[4])
+    ficha_requisito(doc, RNF[6], 'Restricción', fuente=fuentes_rnf[7])
+    titulo(doc, '4. Apéndices')
+    doc.add_heading('4.1 Trazabilidad', 2)
+    parrafos(doc, 'La matriz TR-01 relaciona requisitos, historias y casos de prueba. La ficha documental reserva la firma y la fecha de validación para las partes.')
     guardar(doc, '01_ers_requisitos.docx')
 
 
@@ -186,7 +454,7 @@ def arquitectura():
     titulo(doc, '2. Vista de contexto y despliegue')
     parrafos(doc, 'La app Flutter accede por HTTPS a una API Flask. El panel React y la API se sirven desde el contenedor en Azure Container Apps, en Canadá Central. La imagen se almacena en Azure Container Registry.',
              'La API se conecta a TiDB Cloud mediante MySQL/TLS y carga el bundle de inferencia v5.0.0. El APK se almacena en Azure Blob Storage privado. Azure Communication Services interviene en el correo de recuperación; el servicio de voz depende de su configuración externa.',
-             'Figura ARQ-01: diagramas/arquitectura_despliegue.svg. La figura representa la disposición observada; su vigencia debe reconfirmarse antes de presentar la tesis.')
+             'Figura ARQ-01: diagramas/arquitectura_despliegue/arquitectura_despliegue.svg. La figura representa la disposición observada; su vigencia debe reconfirmarse antes de presentar la tesis.')
     titulo(doc, '3. Vistas funcionales e integración')
     tabla(doc, ['Componente', 'Responsabilidad', 'Interfaz'], [
         ('Flutter', 'Interacción, juegos, cribado y caché local', 'HTTPS; SQLite; preferencias'),
@@ -215,7 +483,7 @@ def datos():
     assert len(tablas) == 27 and sql.count('FOREIGN KEY') == 39
     titulo(doc, '1. Modelo físico')
     parrafos(doc, 'El esquema de referencia contiene 27 tablas y 39 declaraciones de clave foránea. La fuente SQL es la autoridad para tipos, claves compuestas, índices y acciones referenciales.',
-             'Figura BDD-01: diagramas/modelo_entidad_relacion.svg. La fuente editable está en diagramas/modelo_entidad_relacion.dbml. El diccionario de campos se entrega como diccionario_datos.xlsx.',
+             'Figura BDD-01: diagramas/modelo_entidad_relacion/modelo_entidad_relacion.svg. La fuente editable está en diagramas/modelo_entidad_relacion/modelo_entidad_relacion.dbml. El diccionario de campos se entrega como diccionario_datos.xlsx.',
              'El diagrama distingue relaciones; los atributos opcionales o claves compuestas deben interpretarse con el SQL y el diccionario. Algunas estructuras, como autorizaciones versionadas, no implican un flujo activo en la aplicación.')
     titulo(doc, '2. Inventario de tablas')
     for match in tablas:
@@ -291,46 +559,40 @@ def implementacion():
     guardar(doc, '06_implementacion_integracion_y_operacion.docx')
 
 
+DIAGRAMAS = [
+    ('03_casos_uso', 'UML-01', 'Casos de uso'),
+    ('04_componentes', 'UML-02', 'Componentes'),
+    ('05_clases', 'UML-03', 'Clases principales'),
+    ('06_secuencia_general', 'UML-04', 'Secuencia general'),
+    ('07_secuencia_acceso', 'UML-05', 'Inicio de sesión'),
+    ('08_secuencia_cribado', 'UML-06', 'Cribado libre'),
+    ('09_secuencia_asignacion', 'UML-07', 'Actividad asignada'),
+    ('10_secuencia_recuperacion', 'UML-08', 'Recuperación de contraseña'),
+    ('11_actividad_cribado', 'UML-09', 'Actividad de cribado'),
+    ('12_actividad_practica', 'UML-10', 'Actividad de práctica'),
+    ('arquitectura_despliegue', 'ARQ-01', 'Arquitectura y despliegue'),
+    ('modelo_entidad_relacion', 'BDD-01', 'Modelo entidad-relación'),
+]
+
+
 def diseno():
     doc = nuevo('Modelo UML y descripción de procesos', 'UML-01', [
         'OMG Unified Modeling Language 2.5.1: referencia de notación UML.',
         'v2.0/web/backend/app/models/; v2.0/web/backend/app/routes/; v2.0/dyslexia_app/lib/features/.',
     ])
     titulo(doc, '1. Propósito y perspectiva')
-    parrafos(doc, 'Las vistas describen los actores, componentes y procesos principales de la línea base. Las fuentes PlantUML están en documentacion/diagramas y las versiones SVG son las figuras exportadas para su revisión.',
+    parrafos(doc, 'Las vistas describen los actores, componentes y procesos principales de la línea base. Las fuentes Mermaid editables y sus versiones SVG se encuentran en documentacion/diagramas.',
              'El modelo de clases es una vista simplificada de clases relevantes del backend, no un inventario completo de los tipos Flutter ni un sustituto del modelo físico de datos.')
     titulo(doc, '2. Catálogo de figuras')
     tabla(doc, ['Figura', 'Vista', 'Fuente editable'], [
-        ('UML-01', 'Casos de uso', '03_casos_uso.puml'),
-        ('UML-02', 'Componentes', '04_componentes.puml'),
-        ('UML-03', 'Clases principales', '05_clases.puml'),
-        ('UML-04', 'Secuencia general', '06_secuencia_general.puml'),
-        ('UML-05', 'Inicio de sesión', '07_secuencia_acceso.puml'),
-        ('UML-06', 'Cribado libre', '08_secuencia_cribado.puml'),
-        ('UML-07', 'Actividad asignada', '09_secuencia_asignacion.puml'),
-        ('UML-08', 'Recuperación de contraseña', '10_secuencia_recuperacion.puml'),
-        ('UML-09', 'Actividad: cribado', '11_actividad_cribado.puml'),
-        ('UML-10', 'Actividad: práctica', '12_actividad_practica.puml'),
-        ('ARQ-01', 'Arquitectura y despliegue', '../fuentes/arquitectura.dot'),
-        ('BDD-01', 'Modelo entidad-relación', 'modelo_entidad_relacion.dbml'),
+        (codigo, nombre, fuente + '.mmd') for fuente, codigo, nombre in DIAGRAMAS
     ])
     titulo(doc, '3. Reglas de interpretación')
     parrafos(doc, 'El acceso de estudiante por código autoriza una asignación concreta. La práctica no invoca el modelo. Un cribado asignado puede permanecer pendiente de evaluación tras la entrega.',
              'El código de recuperación no se reproduce en los documentos. El detalle de expiración, revocación y manejo de errores debe contrastarse con las pruebas y el código vigente.',
              'Las figuras expresan recorridos relevantes y omiten detalles de implementación para mejorar la lectura. La vigencia de cada figura debe revisarse si cambian las interfaces o los modelos.')
-    for numero, nombre, descripcion in [
-        ('01', '03_casos_uso.svg', 'Casos de uso'),
-        ('02', '04_componentes.svg', 'Componentes'),
-        ('03', '05_clases.svg', 'Clases principales'),
-        ('04', '06_secuencia_general.svg', 'Secuencia general'),
-        ('05', '07_secuencia_acceso.svg', 'Inicio de sesión'),
-        ('06', '08_secuencia_cribado.svg', 'Cribado libre'),
-        ('07', '09_secuencia_asignacion.svg', 'Actividad asignada'),
-        ('08', '10_secuencia_recuperacion.svg', 'Recuperación de contraseña'),
-        ('09', '11_actividad_cribado.svg', 'Actividad de cribado'),
-        ('10', '12_actividad_practica.svg', 'Actividad de práctica'),
-    ]:
-        figura(doc, nombre, f'Figura UML-{numero}. {descripcion}')
+    for fuente, codigo, nombre in DIAGRAMAS[:10]:
+        figura(doc, fuente + '.svg', f'Figura {codigo}. {nombre}')
     guardar(doc, '07_modelos_y_procesos.docx')
 
 
@@ -368,7 +630,7 @@ def indice():
         'Documentos y diagramas incluidos en este directorio.',
     ])
     titulo(doc, '1. Control del conjunto')
-    parrafos(doc, 'Versión 1.0 de trabajo; elaborada el 22 de diciembre de 2026. Autores institucionales, revisores, firmas y aprobación: pendientes de completar y validar por el responsable.',
+    parrafos(doc, 'Revisión 1.1, 22 de diciembre de 2026. La revisión académica y la aprobación se registrarán en la ficha de cada documento.',
              'Los documentos recogen observaciones técnicas y no certifican conformidad con normas. Las referencias normativas se usan para organizar el contenido y deben revisarse con las fuentes oficiales aplicables.')
     titulo(doc, '2. Inventario')
     tabla(doc, ['Código', 'Documento', 'Formato editable / consulta'], [
@@ -382,10 +644,10 @@ def indice():
         ('MTD-01', 'Memoria técnica de desarrollo', 'DOCX / PDF'),
         ('INT-01', 'Especificación de integración', 'DOCX / PDF'),
         ('DEP-01', 'Procedimiento de despliegue y operación', 'DOCX / PDF'),
-        ('FIG-01…12', 'Diagramas de datos, arquitectura y procesos', 'DBML/DOT/PlantUML; SVG / PDF'),
+        ('FIG-01…12', 'Diagramas de datos, arquitectura y procesos', 'Mermaid; SVG / PDF. Esquema físico también en DBML.'),
     ])
     titulo(doc, '3. Revisión necesaria')
-    parrafos(doc, 'Revisar los requisitos con los interesados, completar prioridades y aprobaciones, y actualizar la línea base antes de su entrega. Adjuntar pruebas en dispositivos físicos y evidencia institucional cuando estén disponibles.',
+    parrafos(doc, 'Revisar los requisitos con los interesados, registrar las aprobaciones y actualizar la línea base antes de su entrega. Adjuntar pruebas en dispositivos físicos y evidencia institucional cuando estén disponibles.',
              'La inferencia es orientativa y no se aporta validación clínica prospectiva de las actividades móviles. Los esquemas y diagramas deben mantenerse sincronizados con cambios futuros.')
     guardar(doc, '00_indice_y_control.docx')
 
@@ -453,13 +715,13 @@ def libro():
         fuentes = '; '.join(row[3] for row in RF if row[0] in req)
         ws.append([ident, actor, accion, req, aceptacion, fuentes, 'Revisión pendiente'])
     r = wb.create_sheet('Requisitos funcionales')
-    r.append(['ID', 'Nombre', 'Descripción', 'Fuente'])
+    r.append(['ID', 'Nombre', 'Descripción', 'Fuente', 'Prioridad'])
     for row in RF:
-        r.append(list(row))
+        r.append([*row, PRIORIDAD_REQUISITOS])
     n = wb.create_sheet('No funcionales')
-    n.append(['ID', 'Atributo', 'Descripción', 'Evidencia y límite'])
+    n.append(['ID', 'Atributo', 'Descripción', 'Evidencia y límite', 'Prioridad'])
     for row in RNF:
-        n.append(list(row))
+        n.append([*row, PRIORIDAD_REQUISITOS])
     casos = wb.create_sheet('Casos de prueba')
     casos.append(['ID', 'Caso', 'Precondición / entrada', 'Resultado esperado', 'Evidencia existente', 'Resultado formal'])
     for row in [
@@ -473,8 +735,10 @@ def libro():
         ('CP-08', 'Actualizar APK en Android', 'Dispositivo real con versión anterior firmada', 'Conservar instalación y datos', 'No se adjunta evidencia', 'Pendiente'),
     ]:
         casos.append(list(row))
-    formato(wb)
-    wb.save(OUT / 'matrices' / 'trazabilidad_requisitos.xlsx')
+    formato(wb, 'Matriz de trazabilidad de requisitos')
+    destino = MATRICES / 'trazabilidad_requisitos' / 'trazabilidad_requisitos.xlsx'
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(destino)
 
 
 def diccionario():
@@ -591,29 +855,73 @@ def diccionario():
                 siguiente = lines[index + 1].strip().rstrip(',') if 'REFERENCES' not in line and index + 1 < len(lines) else ''
                 relaciones.append([nombre, line.strip().rstrip(','), siguiente])
     assert campos.max_row > 200 and relaciones.max_row == 40
-    formato(wb)
-    wb.save(OUT / 'matrices' / 'diccionario_datos.xlsx')
+    formato(wb, 'Diccionario de datos')
+    destino = MATRICES / 'diccionario_datos' / 'diccionario_datos.xlsx'
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(destino)
 
 
-def formato(wb):
+def formato(wb, nombre):
+    cabecera = PatternFill('solid', fgColor='E6E6E6')
     for ws in wb:
         ws.freeze_panes = 'B2'
         ws.auto_filter.ref = ws.dimensions
+        ws.print_title_rows = '1:1'
+        ws.oddHeader.center.text = f'DyslexiaApp — {nombre}'
+        ws.oddHeader.right.text = 'Rev. 1.1'
+        ws.oddFooter.right.text = 'Pág. &P'
         for cell in ws[1]:
-            cell.fill = PatternFill('solid', fgColor='1C3557')
-            cell.font = Font(color='FFFFFF', bold=True)
+            cell.fill = cabecera
+            cell.font = Font(name='Arial', size=10, color='000000', bold=True)
             cell.alignment = Alignment(wrap_text=True, vertical='top')
         for col in ws.columns:
             letra = col[0].column_letter
             ws.column_dimensions[letra].width = min(max(max(len(str(c.value or '')) for c in col) + 2, 16), 64)
         for row in ws.iter_rows(min_row=2):
             for cell in row:
+                cell.font = Font(name='Arial', size=10, color='000000')
                 cell.alignment = Alignment(wrap_text=True, vertical='top')
+    hojas = wb.sheetnames
+    ficha = wb.create_sheet('Ficha del documento', 0)
+    ficha.sheet_view.showGridLines = False
+    ficha.append([nombre])
+    ficha.merge_cells('A1:D1')
+    ficha.append(['Proyecto: DyslexiaApp'])
+    ficha.append([])
+    ficha.append(['Ficha del documento'])
+    ficha.append(['Fecha', 'Revisión', 'Autor', 'Verificado dep. calidad.'])
+    ficha.append([FECHA.strftime('%d/%m/%Y'), '1.1', 'Equipo del proyecto DyslexiaApp', 'Pendiente de firma o sello'])
+    ficha.append([])
+    ficha.append(['Documento validado por las partes en fecha: pendiente.'])
+    ficha.merge_cells('A8:D8')
+    ficha.append(['Por el cliente', None, 'Por la empresa suministradora'])
+    ficha.merge_cells('A9:B9')
+    ficha.merge_cells('C9:D9')
+    ficha.append(['Fdo. D./Dña.: pendiente', None, 'Fdo. D./Dña.: pendiente'])
+    ficha.merge_cells('A10:B10')
+    ficha.merge_cells('C10:D10')
+    ficha.append([])
+    ficha.append(['Contenido'])
+    for hoja in hojas:
+        ficha.append([hoja])
+    for columna, ancho in zip('ABCD', (24, 12, 32, 32)):
+        ficha.column_dimensions[columna].width = ancho
+    for fila in ficha.iter_rows():
+        for celda in fila:
+            celda.font = Font(name='Arial', size=15 if celda.row in (1, 4, 12) else 10,
+                              bold=celda.row in (1, 4, 5, 9, 12), color='000000')
+            if celda.row in (5, 6, 9, 10):
+                borde = Side(style='thin', color='000000')
+                celda.border = Border(top=borde, bottom=borde, left=borde, right=borde)
+                if celda.row in (5, 9):
+                    celda.fill = cabecera
+    ficha.row_dimensions[1].height = 22
+    wb.active = 0
 
 
 def main():
     (OUT / 'documentos').mkdir(parents=True, exist_ok=True)
-    (OUT / 'matrices').mkdir(parents=True, exist_ok=True)
+    MATRICES.mkdir(parents=True, exist_ok=True)
     requisitos()
     historias()
     arquitectura()
@@ -625,9 +933,19 @@ def main():
     integracion()
     despliegue()
     indice()
-    libro()
-    diccionario()
-    print('Generados once documentos DOCX y dos matrices XLSX.')
+    if os.environ.get('DYSLEXIA_DOCS'):
+        for fuente, codigo, nombre in DIAGRAMAS:
+            horizontal = fuente not in {'11_actividad_cribado', '12_actividad_practica'}
+            doc = nuevo(nombre, codigo, [f'Fuente gráfica: diagramas/{fuente}/{fuente}.mmd.'],
+                        diagrama=True, horizontal=horizontal)
+            doc.add_heading(f'1. {nombre}', level=1)
+            if fuente == 'modelo_entidad_relacion':
+                doc.add_paragraph('Vista de claves y relaciones. El diccionario y el archivo DBML detallan los demás atributos y restricciones.')
+            guardar(doc, f'figuras/{fuente}.docx')
+    if not os.environ.get('DYSLEXIA_DOCS') or os.environ.get('DYSLEXIA_MATRICES'):
+        libro()
+        diccionario()
+    print('Generados once documentos DOCX.')
 
 
 if __name__ == '__main__':

@@ -1,0 +1,68 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 15px
+    primaryColor: "#F3F3F3"
+    primaryTextColor: "#000000"
+    primaryBorderColor: "#4B4B4B"
+    lineColor: "#4B4B4B"
+    secondaryColor: "#E5E5E5"
+    tertiaryColor: "#F7F7F7"
+    actorBkg: "#F3F3F3"
+    actorBorder: "#4B4B4B"
+    actorTextColor: "#000000"
+    signalColor: "#222222"
+    signalTextColor: "#000000"
+    labelBoxBkgColor: "#E5E5E5"
+    noteBkgColor: "#F3F3F3"
+  flowchart:
+    htmlLabels: false
+    useMaxWidth: false
+    curve: stepBefore
+  class:
+    htmlLabels: false
+    useMaxWidth: false
+  sequence:
+    useMaxWidth: false
+    mirrorActors: false
+    actorMargin: 26
+  er:
+    htmlLabels: false
+    useMaxWidth: false
+---
+flowchart LR
+  subgraph Clientes["Dispositivos"]
+    Alumno["Estudiante"]
+    App["Android / Flutter"]
+    Local[(SQLite y preferencias)]
+    Web["Navegador / React"]
+    Admin["Administración"]
+    Alumno -->|Código temporal| App
+    App <-->|Avance| Local
+    Admin --> Web
+  end
+  subgraph Azure["Azure · Canadá Central"]
+    subgraph Container["Azure Container Apps"]
+      Panel["Panel React"]
+      API["Flask / Gunicorn"]
+      Modelo["Modelo v5.0.0"]
+      API --> Modelo
+    end
+    ACR["Container Registry"]
+    Blob["Blob Storage · APK"]
+    ACR -->|Imagen| API
+  end
+  App -->|HTTPS| API
+  Web -->|HTTPS| Panel & API
+  App -->|Descarga| Blob
+  Web -->|Carga temporal| Blob
+  API -->|Verificación y publicación| Blob
+  API -->|MySQL / TLS| TiDB[(TiDB Cloud)]
+  API -->|SMTP / STARTTLS| Correo["Azure Communication Services"]
+  API -->|HTTPS| Voz["ElevenLabs"]
+  CI["GitHub Actions"] --> ACR
+  style Clientes fill:#F4F4F4,stroke:#4B4B4B
+  style Azure fill:#E5E5E5,stroke:#4B4B4B
