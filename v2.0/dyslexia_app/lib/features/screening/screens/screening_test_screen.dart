@@ -166,7 +166,7 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
     }
     context.replaceScreen(
       RoundResultsScreen(
-        result: result,
+        result: result.inTaskOrder(),
         userId: widget.userId,
         childId: widget.childId,
         // Solo el test completo genera predicción del modelo ML.
@@ -227,8 +227,8 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
             final showTask =
                 !controller.modalActive && controller.taskInitialized;
 
-            return LoadingOverlay(
-              isLoading: controller.isProcessing,
+            return AbsorbPointer(
+              absorbing: controller.isProcessing,
               child: Stack(
                 children: [
                   Column(
@@ -245,8 +245,8 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
                         elapsedSeconds: controller.elapsedSeconds,
                       ),
                       Expanded(
-                        // Transición animada entre mini-tareas: cada cambio
-                        // de currentTask entra con fade + slide.
+                        // Cada intento entra con el mismo fade + slide, sea
+                        // una tarea nueva o un reintento.
                         child: AnimatedSwitcher(
                           duration: AppMotion.slow,
                           switchInCurve: AppMotion.standard,
@@ -259,7 +259,17 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
                                     begin: const Offset(0, 0.06),
                                     end: Offset.zero,
                                   ).animate(animation),
-                                  child: child,
+                                  // La vista saliente no registra toques.
+                                  child: AnimatedBuilder(
+                                    animation: animation,
+                                    builder: (_, child) => IgnorePointer(
+                                      ignoring:
+                                          animation.status ==
+                                          AnimationStatus.reverse,
+                                      child: child,
+                                    ),
+                                    child: child,
+                                  ),
                                 ),
                               ),
                           child: !showTask
@@ -268,7 +278,7 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
                                 )
                               : SingleChildScrollView(
                                   key: ValueKey(
-                                    'task-${controller.currentTask}',
+                                    'task-${controller.presentation}',
                                   ),
                                   padding: const EdgeInsets.symmetric(
                                     vertical: AppSpacing.lg,

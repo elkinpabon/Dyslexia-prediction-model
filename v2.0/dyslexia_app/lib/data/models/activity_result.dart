@@ -7,6 +7,16 @@ abstract final class ActivityResultKind {
   static const String practice = 'practice';
 }
 
+/// Niveles de riesgo que asigna el modelo en el backend.
+abstract final class RiskLevel {
+  static const String low = 'Bajo';
+  static const String medium = 'Medio';
+  static const String high = 'Alto';
+
+  /// Demasiados fallos para que el modelo pueda estimar el riesgo.
+  static const String inconclusive = 'No concluyente';
+}
+
 /// Modelo de resultado de actividad
 class ActivityResult {
   final String activityId;
@@ -63,16 +73,11 @@ class ActivityResult {
     duration: Duration(seconds: json['durationSeconds']),
   );
 
-  // Obtener nivel de riesgo
-  String get riskLevel {
-    if (probability < 0.3) return "Bajo";
-    if (probability < 0.7) return "Medio";
-    return "Alto";
-  }
+  /// Nivel del modelo. Si un registro antiguo no lo trae, solo se conoce si
+  /// hubo alerta.
+  String get riskLevel =>
+      details['risk_level'] as String? ??
+      (result == 'SÍ' ? RiskLevel.high : RiskLevel.low);
 
-  // Obtener color según resultado
-  int get resultColor {
-    if (result == "SÍ") return 0xFFE57373; // Rojo suave
-    return 0xFF81C784; // Verde suave
-  }
+  bool get isInconclusive => riskLevel == RiskLevel.inconclusive;
 }

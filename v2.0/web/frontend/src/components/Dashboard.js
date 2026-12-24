@@ -36,7 +36,7 @@ export default function Dashboard() {
     { title: 'Riesgo promedio', value: formatPercent(stats.average_risk || 0), note: 'Promedio de probabilidades', icon: <TrendingUpRounded />, color: 'warning.main', bg: '#fcf4e5' },
   ];
   const pieData = [{ name: 'Sin alerta', value: stats.negative_tests || 0 }, { name: 'Con alerta', value: stats.positive_tests || 0 }];
-  const riskData = ['Bajo', 'Medio', 'Alto'].map(name => ({ name, value: results.filter(r => r.risk_level === name).length }));
+  const riskData = ['Bajo', 'Medio', 'Alto', 'No concluyente'].map(name => ({ name, value: results.filter(r => r.risk_level === name).length }));
   const recent = [...results].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 5);
 
   return <Box>

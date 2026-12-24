@@ -238,6 +238,6 @@ y el [modelo vigente](dyslexia_app/MODELO_BASE_DE_DATOS.md).
   evaluación final falla, conserva una cola local para reintentarla.
 - La eliminación local no ejecuta automáticamente el borrado remoto.
 - El panel consume listados paginados con un límite inicial de 200 registros.
-- Algunas pantallas aún muestran “SIN RIESGO” o “Predicción de Dislexia”. Son
-  etiquetas históricas del prototipo, no conclusiones clínicas, y su revisión
-  terminológica está pendiente.
+- Si el acierto queda por debajo del percentil 1 del entrenamiento y no hay
+  alerta, el resultado es “No concluyente”. Fuera de ese extremo el modelo
+  sigue discriminando poco entre perfiles con muchos fallos.

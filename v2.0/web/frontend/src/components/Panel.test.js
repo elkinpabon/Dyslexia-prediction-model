@@ -78,6 +78,7 @@ test('resultados: combina filtros de alerta y riesgo, y ordena por probabilidad'
     { id: 'r1', userName: 'Ana', result: 'SÍ', risk_level: 'Medio', probability: 45 },
     { id: 'r2', userName: 'Luis', result: 'SÍ', risk_level: 'Alto', probability: 80 },
     { id: 'r3', userName: 'Eva', result: 'NO', risk_level: 'Bajo', probability: 10 },
+    { id: 'r4', userName: 'Iván', result: 'NO', risk_level: 'No concluyente', probability: 1.7 },
   ] });
   await render(<Results />);
   await click(Array.from(host.querySelectorAll('[role="button"]')).find(element => element.textContent === 'Probabilidad'));
@@ -90,7 +91,11 @@ test('resultados: combina filtros de alerta y riesgo, y ordena por probabilidad'
   expect(host.querySelectorAll('tbody tr')).toHaveLength(1);
   expect(host.querySelector('tbody tr').textContent).toContain('Luis');
   await click(Array.from(host.querySelectorAll('button')).find(element => element.textContent === 'Limpiar'));
-  expect(host.querySelectorAll('tbody tr')).toHaveLength(3);
+  expect(host.querySelectorAll('tbody tr')).toHaveLength(4);
+  await act(async () => { host.querySelectorAll('[role="combobox"]')[0].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); });
+  await click(Array.from(document.querySelectorAll('[role="option"]')).find(element => element.textContent === 'Sin alerta (NO)'));
+  expect(host.querySelectorAll('tbody tr')).toHaveLength(1);
+  expect(host.querySelector('tbody tr').textContent).toContain('Eva');
 });
 
 test('resultados: error visible y recuperación mediante reintento', async () => {

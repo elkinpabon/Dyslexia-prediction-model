@@ -132,6 +132,7 @@ void main() {
         for (var ordinal = 1; ordinal <= 32; ordinal++)
           RoundData.calculate(
             roundNumber: ordinal,
+            taskNumber: 33 - ordinal,
             clicks: 2,
             hits: 1,
             misses: 1,
@@ -141,6 +142,7 @@ void main() {
 
       final restored = await repository.restore();
       expect(restored.rounds.length, 32);
+      expect(restored.rounds.first.taskNumber, 32);
       expect(restored.elapsedSeconds, 150);
       await repository.submit(restored);
       expect(paths, [

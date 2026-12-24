@@ -26,6 +26,11 @@ export function RiskChip({ level }) {
   return <Chip size="small" variant="outlined" label={level || 'No disponible'} color={{ Bajo: 'success', Medio: 'warning', Alto: 'error' }[level] || 'default'} />;
 }
 
+// Un cribado no concluyente no debe leerse como «sin alerta».
+export const resultLabel = row => row.risk_level === 'No concluyente' ? 'No concluyente' : row.result === 'SÍ' ? 'Con alerta' : row.result === 'NO' ? 'Sin alerta' : row.result || 'No disponible';
+const RESULT_COLORS = { 'Con alerta': 'error', 'Sin alerta': 'success' };
+export const resultColor = row => RESULT_COLORS[resultLabel(row)] || 'default';
+
 export const formatPercent = value => Number.isFinite(Number(value)) && value != null ? `${Number(value).toFixed(1)}%` : '—';
 export const formatDate = value => value && !Number.isNaN(new Date(value).getTime()) ? new Date(value).toLocaleString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 export const formatDuration = value => value != null && Number.isFinite(Number(value)) ? `${Math.floor(Number(value) / 60)} min ${Math.round(Number(value) % 60)} s` : '—';

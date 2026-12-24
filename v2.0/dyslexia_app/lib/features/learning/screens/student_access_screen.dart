@@ -176,6 +176,7 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
     final result = await Navigator.of(context).push<ActivityRoundResult>(
       AppPageRoute(
         builder: (routeContext) => ActivityProgressScope(
+          attemptId: activity.id,
           rounds: activity.rounds,
           elapsedSeconds: activity.elapsedSeconds,
           onProgress: _storeProgress,

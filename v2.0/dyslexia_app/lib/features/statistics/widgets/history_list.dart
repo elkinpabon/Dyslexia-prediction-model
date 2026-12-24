@@ -137,8 +137,8 @@ class _DetailRow extends StatelessWidget {
 
 /// Fila del historial de un niño (resultados de predicción ML).
 ///
-/// Conserva la lógica original: `result == 'SÍ'` implica riesgo, y muestra
-/// confianza, duración y fecha relativa. [onShare] genera el informe PDF
+/// Muestra el nivel que asignó el modelo, la confianza, la duración y la
+/// fecha relativa. [onShare] genera el informe PDF
 /// del cribado para compartirlo con el especialista.
 class ChildHistoryTile extends StatelessWidget {
   final ActivityResult result;
@@ -151,8 +151,12 @@ class ChildHistoryTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = context.colors;
     final style = ActivityStyle.of(result.activityId);
-    final isDyslexia = result.result == 'SÍ';
-    final statusColor = isDyslexia ? AppColors.error : AppColors.success;
+    final (statusColor, statusIcon) = switch (result.riskLevel) {
+      RiskLevel.low => (AppColors.success, Icons.check_circle_rounded),
+      RiskLevel.medium => (AppColors.warning, Icons.warning_amber_rounded),
+      RiskLevel.high => (AppColors.error, Icons.warning_amber_rounded),
+      _ => (AppColors.info, Icons.help_rounded),
+    };
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -172,9 +176,7 @@ class ChildHistoryTile extends StatelessWidget {
               borderRadius: AppRadius.mdAll,
             ),
             child: Icon(
-              isDyslexia
-                  ? Icons.warning_amber_rounded
-                  : Icons.check_circle_rounded,
+              statusIcon,
               color: statusColor,
               size: 24,
             ),
@@ -205,7 +207,9 @@ class ChildHistoryTile extends StatelessWidget {
                         borderRadius: AppRadius.pillAll,
                       ),
                       child: Text(
-                        isDyslexia ? 'Riesgo' : 'Normal',
+                        result.isInconclusive
+                            ? result.riskLevel
+                            : 'Riesgo ${result.riskLevel.toLowerCase()}',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: statusColor,
                           fontWeight: FontWeight.w700,
@@ -216,7 +220,7 @@ class ChildHistoryTile extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Confianza: ${result.confidence.toStringAsFixed(1)}% • '
+                  '${result.isInconclusive ? '' : 'Confianza: ${result.confidence.toStringAsFixed(1)}% • '}'
                   'Tiempo: ${result.duration.inSeconds}s',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.textSecondary,

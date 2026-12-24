@@ -132,6 +132,7 @@ enum PracticeGame {
         : await Navigator.of(context).push<ActivityRoundResult>(
             AppPageRoute<ActivityRoundResult>(
               builder: (routeContext) => ActivityProgressScope(
+                attemptId: attemptId,
                 rounds: rounds,
                 elapsedSeconds: elapsed,
                 isResuming: saved != null,

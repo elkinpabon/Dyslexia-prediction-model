@@ -20,24 +20,35 @@ import '../models/screening_task_bank.dart';
 /// las tareas del niño cuentan para la predicción. La semántica
 /// clicks/hits/misses por ronda no debe cambiar: de ella derivan las features
 /// de distribución del backend.
+///
+/// Las fases, sus tareas y las opciones se presentan en orden aleatorio. Cada
+/// ronda conserva en [RoundData.taskNumber] qué tarea fue, de modo que el
+/// modelo recibe siempre las 32 en el orden del banco.
 class ScreeningTestController extends ChangeNotifier {
   ScreeningTestController({
     required this.userId,
     required this.childId,
     AudioService? audioService,
     ScreeningProgress? resumeFrom,
+    Random? random,
   }) : _audio = audioService ?? AudioService(),
-       _resumeFrom = resumeFrom;
+       _resumeFrom = resumeFrom,
+       _random = random ?? Random();
 
   final String userId;
   final String childId;
   final AudioService _audio;
+  final Random _random;
 
   /// Progreso guardado de un test interrumpido; si no es null, el test
   /// continúa desde esa tarea con las rondas ya completadas.
   final ScreeningProgress? _resumeFrom;
 
   static const int totalTasks = ScreeningPhases.totalTasks;
+  static const int maxAttempts = 3;
+
+  /// Pausa tras cada respuesta, igual si se acierta o se falla.
+  static const Duration answerPause = Duration(milliseconds: 500);
 
   /// La UI muestra la secuencia de modales de inicio de fase (transición en
   /// blanco → instrucciones → cuenta regresiva) y retorna cuando terminan.
@@ -57,7 +68,9 @@ class ScreeningTestController extends ChangeNotifier {
   void Function(ScreeningProgress progress)? onProgressChanged;
 
   // ---- Estado de sesión ----
+  /// Posición dentro de la sesión; [_order] indica qué tarea del banco toca.
   int _currentTask = 0;
+  List<int> _order = List.generate(totalTasks, (index) => index);
   final List<RoundData> _completedRounds = [];
   DateTime? _sessionStartTime;
   DateTime? _taskStartTime;
@@ -77,18 +90,14 @@ class ScreeningTestController extends ChangeNotifier {
   // ---- Estado de la tarea actual ----
   Map<String, dynamic> _taskState = {};
 
-  // Bloqueo de clicks múltiples (dictado y velocidad).
-  bool _taskAnswered = false;
+  /// Intentos hechos en la tarea actual: termina al acertar o al tercero.
+  int _attempts = 0;
 
-  // Contador de fallos consecutivos para reintentos.
-  // Lógica: permite hasta 3 intentos por tarea; cada intento (acierto o
-  // fallo) se cuenta en la métrica final.
-  int _consecutiveMisses = 0;
+  /// Cambia en cada intento para que la vista entre con la misma transición
+  /// al reintentar que al avanzar.
+  int _presentation = 0;
 
-  // ---- Feedback visual (no afecta métricas) ----
   bool _showFeedback = false;
-  bool _lastAnswerCorrect = false;
-  Timer? _feedbackTimer;
 
   /// Cronómetro de sesión: solo reconstruye el chip del HUD que lo escucha
   /// (ValueListenableBuilder), nunca el árbol completo.
@@ -103,19 +112,22 @@ class ScreeningTestController extends ChangeNotifier {
   bool get modalActive => _modalActive;
   bool get taskInitialized => _taskInitialized;
   bool get showFeedback => _showFeedback;
-  bool get lastAnswerCorrect => _lastAnswerCorrect;
+  int get presentation => _presentation;
   Map<String, dynamic> get taskState => _taskState;
-  ScreeningPhaseConfig get phase => ScreeningPhases.forTask(_currentTask);
+  ScreeningPhaseConfig get phase => ScreeningPhases.forTask(currentTaskId);
+
+  /// Tarea del banco que se muestra (0-based).
+  int get currentTaskId => _order[_currentTask];
 
   /// Índice de la tarea actual dentro de su fase (0-based).
-  int get _phaseTaskIndex => _currentTask - phase.firstTask;
+  int get _phaseTaskIndex => currentTaskId - phase.firstTask;
 
   // ========== CICLO DE VIDA ==========
 
   /// Arranca el test: cronómetro + modal de la primera fase.
   ///
-  /// Si hay progreso guardado ([_resumeFrom]), continúa desde la tarea
-  /// siguiente con las rondas y el tiempo ya acumulados.
+  /// Si hay progreso guardado ([_resumeFrom]), continúa con las tareas que
+  /// faltan y el tiempo ya acumulado.
   void start() {
     final resume = _resumeFrom;
     if (resume != null) {
@@ -123,6 +135,7 @@ class ScreeningTestController extends ChangeNotifier {
       _completedRounds.addAll(resume.rounds);
       elapsedSeconds.value = resume.elapsedSeconds;
     }
+    _order = _buildOrder();
 
     // El inicio de sesión se retrocede para que el cronómetro continúe
     // desde el tiempo acumulado del intento anterior.
@@ -146,7 +159,6 @@ class ScreeningTestController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _clock?.cancel();
-    _feedbackTimer?.cancel();
     elapsedSeconds.dispose();
     _audio.stopSpeaking();
     super.dispose();
@@ -154,30 +166,56 @@ class ScreeningTestController extends ChangeNotifier {
 
   // ========== FLUJO DE FASES ==========
 
+  /// Tareas ya hechas y, después, las pendientes mezcladas. Se mantienen
+  /// agrupadas por fase para no repetir las instrucciones en cada tarea; al
+  /// reanudar se termina primero la fase que quedó a medias.
+  List<int> _buildOrder() {
+    final done = [for (final round in _completedRounds) round.taskId - 1];
+    final phases = [...ScreeningPhases.all]..shuffle(_random);
+    if (done.isNotEmpty) {
+      final last = ScreeningPhases.forTask(done.last);
+      phases
+        ..remove(last)
+        ..insert(0, last);
+    }
+    return [
+      ...done,
+      for (final config in phases)
+        ...[
+          for (var i = 0; i < config.taskCount; i++)
+            if (!done.contains(config.firstTask + i)) config.firstTask + i,
+        ]..shuffle(_random),
+    ];
+  }
+
   Future<void> _requestPhaseIntro() async {
     final config = phase;
-    // El intro solo ocurre al inicio de cada fase, por lo que la tarea
-    // actual es siempre la primera de su tipo.
-    final isFirstOfType = _currentTask == config.firstTask;
+    final isFirstOfType = !_order
+        .take(_currentTask)
+        .any((task) => ScreeningPhases.forTask(task) == config);
 
     await onShowPhaseIntro?.call(_currentTask, config, isFirstOfType);
     if (_disposed) return;
 
     // AHORA sí inicializar la tarea - DESPUÉS de cerrar el modal.
     _modalActive = false;
-    _taskInitialized = true;
-    _initializeTaskState();
-    notifyListeners();
+    _startTask();
   }
 
-  void _initializeTaskState() {
+  void _startTask() {
     _currentClicks = 0;
     _currentHits = 0;
     _currentMisses = 0;
-    _consecutiveMisses = 0;
+    _attempts = 0;
+    _taskInitialized = true;
+    _presentTask();
+  }
+
+  /// Muestra la tarea actual, sea el primer intento o un reintento.
+  void _presentTask() {
+    _presentation++;
     _reactionTimes.clear();
-    _showFeedback = false;
-    _taskAnswered = false;
+    _isProcessing = false;
 
     // Capturar _taskStartTime de forma precisa después de que la UI esté
     // lista (sincronizado con el ciclo de rendering, como el original).
@@ -201,7 +239,14 @@ class ScreeningTestController extends ChangeNotifier {
       case ScreeningPhase.completeWord:
         _initCompleteWordTask();
     }
+    notifyListeners();
   }
+
+  /// Copia del estímulo con sus opciones mezcladas, sin tocar el banco.
+  Map<String, dynamic> _withShuffledOptions(Map<String, dynamic> task) => {
+    ...task,
+    'options': List<String>.from(task['options'] as List)..shuffle(_random),
+  };
 
   // ========== TAREAS VISUALES ==========
 
@@ -219,7 +264,6 @@ class ScreeningTestController extends ChangeNotifier {
     final gridSize = _taskState['gridSize'] as Map;
     final totalCells = (gridSize['rows'] as int) * (gridSize['cols'] as int);
 
-    final random = Random(202600 + _currentTask);
     final letters = <String>[target];
     final distractorCount = (totalCells * 0.7).toInt();
     for (int i = 0; i < distractorCount && letters.length < totalCells; i++) {
@@ -227,38 +271,31 @@ class ScreeningTestController extends ChangeNotifier {
     }
     final fillerLetters = [distractor, 'o', 'a', 'e'];
     while (letters.length < totalCells) {
-      letters.add(fillerLetters[random.nextInt(fillerLetters.length)]);
+      letters.add(fillerLetters[_random.nextInt(fillerLetters.length)]);
     }
-    letters.shuffle(random);
+    letters.shuffle(_random);
     _taskState['letters'] = letters;
   }
 
   Future<void> handleVisualTap(String selected) async {
     if (_isProcessing) return;
-    _registerClick(selected == _taskState['target']);
-    await _completeTask();
+    await _answer(selected == _taskState['target']);
   }
 
   // ========== TAREAS AUDITIVAS ==========
 
   void _initAuditoryTask() {
-    // Copia del task para que el shuffle no modifique el banco original.
-    final bank = ScreeningTaskBank.auditoryTasks;
-    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex]);
+    _taskState = _withShuffledOptions(
+      ScreeningTaskBank.auditoryTasks[_phaseTaskIndex],
+    );
     _taskState['played'] = false;
-
-    // Shuffle determinista con seed basada en la tarea (como el original).
-    final options = List<String>.from(_taskState['options'] as List);
-    options.shuffle(Random(202600 + _currentTask));
-    _taskState['options'] = options;
   }
 
   Future<void> playAuditorySound() => _playStimulus('sound');
 
   Future<void> handleAuditoryTap(String selected) async {
     if (!_canAnswerAudioTask) return;
-    _registerClick(selected == _taskState['target']);
-    await _completeTask();
+    await _answer(selected == _taskState['target']);
   }
 
   // ========== TAREAS DE MEMORIA ==========
@@ -268,9 +305,12 @@ class ScreeningTestController extends ChangeNotifier {
     final lengths = ScreeningTaskBank.memorySequenceLengths;
     final length = lengths[taskIndex % lengths.length];
 
-    final allLetters = List<String>.from(ScreeningTaskBank.spanishAlphabet);
-    allLetters.shuffle(Random(202600 + _currentTask));
-    final sequence = allLetters.take(length).toList();
+    // El reintento repite la misma secuencia.
+    final sequence = _attempts > 0
+        ? _taskState['sequence'] as List<String>
+        : ([
+            ...ScreeningTaskBank.spanishAlphabet,
+          ]..shuffle(_random)).take(length).toList();
 
     _taskState = {
       'sequence': sequence,
@@ -337,16 +377,16 @@ class ScreeningTestController extends ChangeNotifier {
     }
 
     if (userInput.length >= sequence.length) {
-      await Future.delayed(const Duration(milliseconds: 100));
-      await _completeTask();
+      await _completeTask(correct: listEquals(userInput, sequence));
     }
   }
 
   // ========== TAREAS DE DICTADO ==========
 
   void _initDictationTask() {
-    final bank = ScreeningTaskBank.dictationWords;
-    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex]);
+    _taskState = _withShuffledOptions(
+      ScreeningTaskBank.dictationWords[_phaseTaskIndex],
+    );
     _taskState['played'] = false;
   }
 
@@ -354,7 +394,6 @@ class ScreeningTestController extends ChangeNotifier {
 
   bool get _canAnswerAudioTask =>
       !_isProcessing &&
-      !_taskAnswered &&
       _taskState['played'] == true &&
       _taskState['playing'] != true;
 
@@ -374,8 +413,7 @@ class ScreeningTestController extends ChangeNotifier {
 
   Future<void> handleDictationTap(String selected) async {
     if (!_canAnswerAudioTask) return;
-    _registerClick(selected == _taskState['word']);
-    await _completeTask();
+    await _answer(selected == _taskState['word']);
   }
 
   // ========== TAREAS DE VELOCIDAD ==========
@@ -386,12 +424,11 @@ class ScreeningTestController extends ChangeNotifier {
   }
 
   Future<void> handleSpeedAnswer(bool userSaysCorrect) async {
-    if (_isProcessing || _taskAnswered) return;
+    if (_isProcessing) return;
     final hasError = _taskState['hasError'] as bool;
     final isCorrect =
         (userSaysCorrect && !hasError) || (!userSaysCorrect && hasError);
-    _registerClick(isCorrect);
-    await _completeTask();
+    await _answer(isCorrect);
   }
 
   // ========== TAREAS DE LETRA INTRUSA ==========
@@ -403,21 +440,20 @@ class ScreeningTestController extends ChangeNotifier {
 
   Future<void> handleWrongLetterTap(int index) async {
     if (_isProcessing) return;
-    _registerClick(index == _taskState['wrongIndex']);
-    await _completeTask();
+    await _answer(index == _taskState['wrongIndex']);
   }
 
   // ========== TAREAS DE COMPLETAR PALABRA ==========
 
   void _initCompleteWordTask() {
-    final bank = ScreeningTaskBank.completeWordTasks;
-    _taskState = Map<String, dynamic>.from(bank[_phaseTaskIndex]);
+    _taskState = _withShuffledOptions(
+      ScreeningTaskBank.completeWordTasks[_phaseTaskIndex],
+    );
   }
 
   Future<void> handleCompleteWordTap(String letter) async {
     if (_isProcessing) return;
-    _registerClick(letter == _taskState['missingLetter']);
-    await _completeTask();
+    await _answer(letter == _taskState['missingLetter']);
   }
 
   // ========== AYUDA CONTEXTUAL ==========
@@ -444,7 +480,14 @@ class ScreeningTestController extends ChangeNotifier {
     }
   }
 
-  Future<void> _completeTask() async {
+  Future<void> _answer(bool isCorrect) {
+    _registerClick(isCorrect);
+    return _completeTask(correct: isCorrect);
+  }
+
+  /// Cierra el intento. Todos los intentos cuentan en las métricas; la tarea
+  /// termina al acertar o al agotar [maxAttempts].
+  Future<void> _completeTask({required bool correct}) async {
     if (_isProcessing) return;
 
     // Validación crítica de invariante de métricas.
@@ -454,55 +497,30 @@ class ScreeningTestController extends ChangeNotifier {
       'clicks($_currentClicks) != hits($_currentHits) + misses($_currentMisses)',
     );
 
-    // Si no hay fallos acumulados, la tarea fue correcta.
-    final wasCorrect = _currentMisses == 0;
-    _flashFeedback(wasCorrect);
+    _attempts++;
+    final finished = correct || _attempts >= maxAttempts;
+    if (finished) _recordRound();
 
-    if (wasCorrect) {
-      _consecutiveMisses = 0;
-      await _proceedToNextTask();
-      return;
-    }
+    // Lo que se ve es idéntico al acertar y al fallar: confirmación neutra,
+    // misma pausa y misma transición de entrada.
+    _isProcessing = true;
+    _showFeedback = true;
+    notifyListeners();
+    await Future.delayed(answerPause);
+    if (_disposed) return;
+    _showFeedback = false;
 
-    _consecutiveMisses++;
-    if (_consecutiveMisses >= 3) {
-      // Después de 3 fallos, ir a la siguiente ronda (sin reintentos).
-      _consecutiveMisses = 0;
-      await _proceedToNextTask();
-      return;
-    }
-
-    // 1er o 2do fallo: permitir reintento manteniendo los fallos contados
-    // (_currentClicks/_currentHits/_currentMisses NO se resetean).
-    _isProcessing = false;
-    _taskAnswered = false;
-    _reactionTimes.clear();
-
-    if (phase.phase == ScreeningPhase.memory) {
-      // Reiniciar completamente la secuencia de memoria.
-      _taskState['userInput'] = <String>[];
-      _taskState['showingIndex'] = 0;
-      _taskState['phase'] = 'showing';
-      notifyListeners();
-      _startSequenceDisplay();
+    if (!finished) {
+      _presentTask();
+    } else if (_currentTask == totalTasks - 1) {
+      _finishTest();
     } else {
-      if (phase.phase == ScreeningPhase.visual) {
-        // El original regeneraba la cuadrícula en cada rebuild del reintento.
-        _generateVisualGrid();
-      }
-      notifyListeners();
+      _advance();
     }
   }
 
-  Future<void> _proceedToNextTask() async {
-    final previousType = phase.activityType;
-
-    _isProcessing = true;
-    _taskAnswered = true;
-    notifyListeners();
-
-    // Tiempo de reacción medio del último intento de la tarea (en los
-    // reintentos la lista se reinicia, así que refleja el intento final).
+  void _recordRound() {
+    // Tiempo de reacción medio del último intento de la tarea.
     final avgReactionMs = _reactionTimes.isEmpty
         ? null
         : (_reactionTimes.reduce((a, b) => a + b) / _reactionTimes.length)
@@ -511,6 +529,7 @@ class ScreeningTestController extends ChangeNotifier {
     _completedRounds.add(
       RoundData.calculate(
         roundNumber: _currentTask + 1,
+        taskNumber: currentTaskId + 1,
         clicks: _currentClicks,
         hits: _currentHits,
         misses: _currentMisses,
@@ -519,7 +538,7 @@ class ScreeningTestController extends ChangeNotifier {
     );
 
     // Estado reanudable: si el test se interrumpe aquí, la próxima
-    // sesión puede continuar en la tarea siguiente.
+    // sesión puede continuar con las tareas que faltan.
     onProgressChanged?.call(
       ScreeningProgress(
         userId: userId,
@@ -530,36 +549,21 @@ class ScreeningTestController extends ChangeNotifier {
         savedAt: DateTime.now(),
       ),
     );
+  }
 
-    // Delay mínimo para animación (idéntico al original).
-    await Future.delayed(const Duration(milliseconds: 100));
-    if (_disposed) return;
-
-    if (_currentTask < totalTasks - 1) {
-      _currentClicks = 0;
-      _currentHits = 0;
-      _currentMisses = 0;
-      _reactionTimes.clear();
-      _taskAnswered = false;
-      _currentTask++;
-      _isProcessing = false;
-      _taskInitialized = false;
-
-      final nextType = phase.activityType;
-      if (previousType != nextType) {
-        // Cambio de fase: mostrar la secuencia de modales de introducción.
-        _modalActive = true;
-        notifyListeners();
-        _requestPhaseIntro();
-      } else {
-        // Misma fase: reiniciar inmediatamente sin modal.
-        _taskInitialized = true;
-        _initializeTaskState();
-        notifyListeners();
-      }
-    } else {
-      _finishTest();
+  void _advance() {
+    final previousPhase = phase.phase;
+    _currentTask++;
+    if (phase.phase == previousPhase) {
+      _startTask();
+      return;
     }
+    // Cambio de fase: mostrar la secuencia de modales de introducción.
+    _taskInitialized = false;
+    _modalActive = true;
+    _isProcessing = false;
+    notifyListeners();
+    _requestPhaseIntro();
   }
 
   void _finishTest() {
@@ -577,19 +581,5 @@ class ScreeningTestController extends ChangeNotifier {
     );
 
     onFinished?.call(activityResult);
-  }
-
-  // ========== FEEDBACK VISUAL ==========
-
-  /// Flash breve (✓/✗) sin bloquear la interacción ni alterar el flujo.
-  void _flashFeedback(bool correct) {
-    _lastAnswerCorrect = correct;
-    _showFeedback = true;
-    _feedbackTimer?.cancel();
-    _feedbackTimer = Timer(const Duration(milliseconds: 700), () {
-      if (_disposed) return;
-      _showFeedback = false;
-      notifyListeners();
-    });
   }
 }

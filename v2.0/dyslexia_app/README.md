@@ -7,13 +7,15 @@ La alerta **no diagnostica ni descarta dislexia**. Su objetivo es indicar cuánd
 resulta recomendable que un especialista realice las evaluaciones
 psicopedagógicas, neuropsicológicas o clínicas correspondientes.
 
-La UI actual aún utiliza “SIN RIESGO” y “PROBABILIDAD DE DISLEXIA” en la tarjeta
-de resultado. Son etiquetas históricas del prototipo y no deben interpretarse
-como descarte o confirmación clínica; su revisión terminológica está pendiente.
+La tarjeta de resultado muestra una sola conclusión: riesgo bajo, medio o alto, o
+“resultado no concluyente” cuando hay demasiados fallos para estimarlo.
 
 ## Funcionalidades
 
-- Cribado de 32 tareas agrupadas en 7 fases.
+- Cribado de 32 tareas agrupadas en 7 fases. Las fases, las tareas de cada fase
+  y las opciones salen en orden aleatorio; al modelo se envían siempre en el
+  orden del banco de tareas.
+- Hasta tres intentos por tarea: termina al acertar y todos los intentos cuentan.
 - Progreso guardado tras cada tarea y reanudación durante 24 horas.
 - Cola local si la evaluación final no puede enviarse al backend.
 - Resultado con probabilidad, nivel de riesgo y recomendación.
@@ -25,7 +27,7 @@ como descarte o confirmación clínica; su revisión terminológica está pendie
 - Voz Katherine en español desde el backend (ElevenLabs), con audio WAV y
   reproducción completa. Requiere conexión y una credencial propia en el servidor;
   consulta [la guía de voz](../web/backend/SPEECH.md).
-- Feedback neutro en el cribado, sin símbolos de acierto o fallo.
+- Feedback neutro en el cribado: misma animación al acertar y al fallar.
 - La app no solicita micrófono ni graba al niño.
 
 ## Arquitectura

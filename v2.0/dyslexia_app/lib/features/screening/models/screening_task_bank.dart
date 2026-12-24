@@ -2,7 +2,8 @@
 ///
 /// IMPORTANTE: estas 32 tareas alimentan el modelo ML del backend mediante sus
 /// métricas agregadas. No cambiar contenidos, orden ni cantidades sin revisar
-/// el contrato de features y la validación del modelo.
+/// el contrato de features y la validación del modelo. Este orden es el que
+/// recibe el modelo; al niño se le presentan mezcladas.
 abstract final class ScreeningTaskBank {
   /// Tareas 1-5: discriminación visual (target/distractor + cuadrícula).
   static final List<Map<String, dynamic>> visualTasks = [

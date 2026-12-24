@@ -50,7 +50,7 @@ class ScreeningReportService {
     String? tutorName,
   }) async {
     final doc = pw.Document();
-    final riskLevel = (result.details['risk_level'] as String?) ?? '—';
+    final riskLevel = result.riskLevel;
     final riskColor = _riskColors[riskLevel] ?? _inkSoft;
     final recommendation =
         (result.details['recommendation'] as String?) ?? '';
@@ -222,16 +222,17 @@ class ScreeningReportService {
       ),
       child: pw.Row(
         children: [
-          metric('Indicadores compatibles\ncon dislexia', result.result),
-          metric(
-            'Probabilidad calibrada',
-            '${result.probability.toStringAsFixed(1)}%',
-          ),
           metric('Nivel de riesgo', riskLevel, color: riskColor),
-          metric(
-            'Confianza del modelo',
-            '${result.confidence.toStringAsFixed(0)}%',
-          ),
+          if (!result.isInconclusive) ...[
+            metric(
+              'Probabilidad calibrada',
+              '${result.probability.toStringAsFixed(1)}%',
+            ),
+            metric(
+              'Confianza del modelo',
+              '${result.confidence.toStringAsFixed(0)}%',
+            ),
+          ],
           metric('Tareas evaluadas', totalRounds),
         ],
       ),

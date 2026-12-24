@@ -398,8 +398,29 @@ def validated_rounds(value, maximum, *, screening):
             metrics[key] = number
         if screening and metrics['hits'] + metrics['misses'] != metrics['clicks']:
             raise AccountError('Los aciertos y errores no coinciden con las respuestas.')
+        # El cribado se presenta en orden aleatorio: task_number dice qué tarea fue.
+        task = row.get('task_number') if screening else None
+        if task is not None:
+            if type(task) is not int or not 1 <= task <= maximum:
+                raise AccountError('La tarea indicada no es válida.')
+            metrics['task_number'] = task
         rounds.append({'round_number': i, **metrics})
+    if len({task_of(row) for row in rounds}) != len(rounds):
+        raise AccountError('Las tareas no pueden repetirse.')
     return rounds
+
+
+def task_of(row):
+    # Las versiones anteriores de la app seguían el orden del banco de tareas.
+    return row.get('task_number', row['round_number'])
+
+
+def rounds_in_task_order(rounds):
+    """Orden del banco, que es el que esperan el modelo y el historial."""
+    return [
+        {**{key: value for key, value in row.items() if key != 'task_number'}, 'round_number': task_of(row)}
+        for row in sorted(rounds, key=task_of)
+    ]
 
 
 def record_progress(attempt, data, *, finish=False):
@@ -441,7 +462,7 @@ def record_progress(attempt, data, *, finish=False):
         attempt.session_id = sesion.id
         db.session.add_all(ActivityRound(
             space_id=sesion.space_id, session_id=sesion.id, version_id=sesion.version_id, **round_data,
-        ) for round_data in rounds)
+        ) for round_data in rounds_in_task_order(rounds))
         if attempt.activity != 'screening_test':
             attempt.completed_at = now
         else:
@@ -484,7 +505,7 @@ def evaluate_assignment(attempt):
         'childName': child.name,
         'durationSeconds': attempt.elapsed_seconds,
         'user': attempt.demographics,
-        'activities': [{'name': attempt.activity, 'rounds': saved_rounds(attempt.id)}],
+        'activities': [{'name': attempt.activity, 'rounds': rounds_in_task_order(saved_rounds(attempt.id))}],
     }
     user, rounds = validate_evaluation_payload(payload)
     prediction = inference_service.predict(user, rounds)

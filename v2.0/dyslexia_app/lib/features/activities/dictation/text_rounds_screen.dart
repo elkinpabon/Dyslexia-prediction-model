@@ -10,6 +10,7 @@ import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/game_instructions_dialog.dart';
 import '../shared/activity_progress_scope.dart';
+import '../shared/round_order.dart';
 import 'logic/dictation_evaluator.dart';
 import 'widgets/dictation_answer_field.dart';
 import 'widgets/dictation_result_card.dart';
@@ -48,6 +49,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
 
   // Estado de rondas
   int _currentRound = 1;
+  List<int> _order = const [];
   final List<RoundData> _completedRounds = [];
 
   // Estado de ronda actual
@@ -74,6 +76,9 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
   bool _feedbackCorrect = false;
 
   String _currentWord = '';
+
+  /// Ejercicio que toca en la ronda actual.
+  int get _item => _order[_currentRound - 1];
 
   @override
   void initState() {
@@ -105,6 +110,10 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
       return;
     }
     final assigned = ActivityProgressScope.of(context);
+    _order = shuffledRounds(
+      DictationEvaluator.totalRounds,
+      attemptId: assigned?.attemptId,
+    );
     _completedRounds.addAll(assigned?.rounds ?? []);
     _currentRound = _completedRounds.length + 1;
     _totalSeconds = assigned?.elapsedSeconds ?? 0;
@@ -130,7 +139,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     _hasSubmitted = false;
     _hasText = false;
     _textController.clear();
-    _currentWord = DictationEvaluator.wordForRound(_currentRound);
+    _currentWord = DictationEvaluator.wordForRound(_item);
 
     setState(() {});
 

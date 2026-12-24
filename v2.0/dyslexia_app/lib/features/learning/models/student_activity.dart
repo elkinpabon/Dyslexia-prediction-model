@@ -31,6 +31,7 @@ class StudentActivity {
           for (final row in json['rounds'] as List)
             RoundData(
               roundNumber: row['round_number'] as int,
+              taskNumber: row['task_number'] as int?,
               clicks: row['clicks'] as int,
               hits: row['hits'] as int,
               misses: row['misses'] as int,
@@ -52,6 +53,7 @@ class StudentActivity {
       for (final round in rounds)
         {
           'round_number': round.roundNumber,
+          if (round.taskNumber != null) 'task_number': round.taskNumber,
           'clicks': round.clicks,
           'hits': round.hits,
           'misses': round.misses,

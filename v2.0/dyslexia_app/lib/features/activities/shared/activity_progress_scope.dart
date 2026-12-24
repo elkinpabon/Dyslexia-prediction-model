@@ -4,6 +4,7 @@ import '../../../data/models/round_data.dart';
 
 /// Avance compartido por el juego libre y el acceso por código.
 class ActivityProgressScope extends InheritedWidget {
+  final String attemptId;
   final List<RoundData> rounds;
   final int elapsedSeconds;
   final bool isResuming;
@@ -13,6 +14,7 @@ class ActivityProgressScope extends InheritedWidget {
 
   const ActivityProgressScope({
     super.key,
+    required this.attemptId,
     required this.rounds,
     required this.elapsedSeconds,
     this.isResuming = false,

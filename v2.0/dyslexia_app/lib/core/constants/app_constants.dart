@@ -44,8 +44,4 @@ abstract final class AppConstants {
   // de resultados vive en SQLite) ----
   static const String keyUserProfile = "user_profile";
   static const String keySelectedChildId = "selected_child_id";
-
-  // ---- Niveles de riesgo ----
-  static const double lowRiskThreshold = 0.3;
-  static const double highRiskThreshold = 0.7;
 }

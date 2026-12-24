@@ -113,6 +113,38 @@ def test_submission_persists_without_model_and_retries_once(client, app, monkeyp
         assert db.session.scalar(db.select(db.func.count()).select_from(Result)) == 1
 
 
+def test_random_order_reaches_model_in_bank_order(client, app, monkeypatch):
+    adult = register(client)
+    attempt = assign(client, adult, child(client, adult))
+    student = enter(client, code(client, adult, attempt))
+    client.post('/api/student/start', headers=student)
+    # Se presentan al revés: la tarea n tiene n aciertos.
+    shuffled = [{'round_number': i, 'task_number': 33 - i, 'clicks': 33 - i, 'hits': 33 - i, 'misses': 0,
+                 'score': 33 - i} for i in range(1, 33)]
+    repeated = [shuffled[0], {**shuffled[1], 'task_number': 32}]
+    assert client.put('/api/student/progress', json={'rounds': repeated}, headers=student).status_code == 400
+    outside = [{**shuffled[0], 'task_number': 33}]
+    assert client.put('/api/student/progress', json={'rounds': outside}, headers=student).status_code == 400
+    assert client.put('/api/student/progress', json={'rounds': shuffled[:5]}, headers=student).status_code == 200
+    assert client.get('/api/student/session', headers=student).json['data']['rounds'] == shuffled[:5]
+
+    received, predict = [], api.inference_service.predict
+
+    def spy(user, rounds):
+        received.extend(rounds)
+        return predict(user, rounds)
+
+    monkeypatch.setattr(api.inference_service, 'predict', spy)
+    assert client.post('/api/student/submit', json={'rounds': shuffled}, headers=student).status_code == 200
+    if not received:
+        retry = f"/api/learning/assignments/{attempt['id']}/evaluate"
+        assert client.post(retry, headers=auth(adult)).status_code == 200
+    assert [row['hits'] for row in received] == list(range(1, 33))
+    with app.app_context():
+        result = db.session.scalar(db.select(Result))
+        assert [(row.round_number, row.hits) for row in result.rounds] == [(n, n) for n in range(1, 33)]
+
+
 def test_practice_does_not_invoke_prediction(client, app):
     adult = register(client)
     assignment = assign(client, adult, child(client, adult), 'audio_dictation')

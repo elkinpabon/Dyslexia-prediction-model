@@ -10,6 +10,7 @@ import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/activity_shell.dart';
 import '../shared/activity_progress_scope.dart';
+import '../shared/round_order.dart';
 import '../shared/game_instructions_dialog.dart';
 import 'logic/sequence_rounds_logic.dart';
 import 'widgets/listen_panel.dart';
@@ -52,6 +53,7 @@ class _SequenceRoundsActivityScreenState
 
   // Estado de rondas
   int _currentRound = 1;
+  List<int> _order = const [];
   final List<RoundData> _completedRounds = [];
 
   // Estado de ronda actual
@@ -67,6 +69,9 @@ class _SequenceRoundsActivityScreenState
   DateTime? _activityStartTime;
   Timer? _globalTimer;
   int _totalSeconds = 0;
+
+  /// Ejercicio que toca en la ronda actual.
+  int get _item => _order[_currentRound - 1];
 
   @override
   void initState() {
@@ -98,6 +103,10 @@ class _SequenceRoundsActivityScreenState
       return;
     }
     final assigned = ActivityProgressScope.of(context);
+    _order = shuffledRounds(
+      _totalRounds,
+      attemptId: assigned?.attemptId,
+    );
     _completedRounds.addAll(assigned?.rounds ?? []);
     _currentRound = _completedRounds.length + 1;
     _totalSeconds = assigned?.elapsedSeconds ?? 0;
@@ -115,14 +124,14 @@ class _SequenceRoundsActivityScreenState
   }
 
   void _startRound() {
-    final config = _logic.roundFor(_currentRound);
+    final config = _logic.roundFor(_item);
 
     setState(() {
       _clickCount = 0;
       _correctClicks = 0;
       _incorrectClicks = 0;
       _targetLetter = config.target;
-      _optionLetters = _logic.shuffledOptionsFor(_currentRound);
+      _optionLetters = _logic.shuffledOptionsFor(_item);
       _selectedLetter = null;
       _showFeedback = false;
     });
@@ -147,7 +156,7 @@ class _SequenceRoundsActivityScreenState
   }
 
   void _onRepeatAudio() {
-    _playPhonemeSound(_logic.roundFor(_currentRound).audio);
+    _playPhonemeSound(_logic.roundFor(_item).audio);
   }
 
   void _onLetterTap(String letter) {

@@ -5,7 +5,7 @@ import SearchRounded from '@mui/icons-material/SearchRounded';
 import PeopleAltRounded from '@mui/icons-material/PeopleAltRounded';
 import FaceRounded from '@mui/icons-material/FaceRounded';
 import { apiService } from '../services/api';
-import { EmptyState, LoadError, LoadingState, PageHeader, RiskChip, formatDate, formatPercent } from './PanelUI';
+import { EmptyState, LoadError, LoadingState, PageHeader, RiskChip, resultLabel, formatDate, formatPercent } from './PanelUI';
 
 export default function Users() {
   const [rows, setRows] = useState([]);
@@ -80,7 +80,7 @@ export default function Users() {
         ['Tutor', selected?.tutorName], ['ID del tutor', selected?.tutorId], ...(selected?.childId ? [['Niño', selected.childName], ['Edad', `${selected.childAge} años`], ['ID del niño', selected.childId]] : []),
       ].map(([label, value]) => <Grid item xs={12} sm={6} key={label}><Typography variant="caption" color="text.secondary">{label}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{value || '—'}</Typography></Grid>)}</Grid>
         <Typography variant="h6" sx={{ mb: 2 }}>Evaluaciones ({evaluations.length})</Typography>
-        {detailsLoading ? <LoadingState /> : detailsError ? <Alert severity="error" action={<Button color="inherit" onClick={() => viewDetails(selected)}>Reintentar</Button>}>{detailsError}</Alert> : evaluations.length ? <TableContainer><Table sx={{ minWidth: 520 }} size="small"><TableHead><TableRow><TableCell>Actividad</TableCell><TableCell>Fecha</TableCell><TableCell>Resultado</TableCell><TableCell>Probabilidad</TableCell><TableCell>Riesgo</TableCell></TableRow></TableHead><TableBody>{evaluations.map((r, i) => <TableRow key={r.id ?? i}><TableCell>{r.activity_name || '—'}</TableCell><TableCell>{formatDate(r.timestamp)}</TableCell><TableCell>{r.result === 'SÍ' ? 'Con alerta' : r.result === 'NO' ? 'Sin alerta' : r.result || '—'}</TableCell><TableCell>{formatPercent(r.probability)}</TableCell><TableCell><RiskChip level={r.risk_level} /></TableCell></TableRow>)}</TableBody></Table></TableContainer> : <EmptyState title="Sin evaluaciones registradas" />}
+        {detailsLoading ? <LoadingState /> : detailsError ? <Alert severity="error" action={<Button color="inherit" onClick={() => viewDetails(selected)}>Reintentar</Button>}>{detailsError}</Alert> : evaluations.length ? <TableContainer><Table sx={{ minWidth: 520 }} size="small"><TableHead><TableRow><TableCell>Actividad</TableCell><TableCell>Fecha</TableCell><TableCell>Resultado</TableCell><TableCell>Probabilidad</TableCell><TableCell>Riesgo</TableCell></TableRow></TableHead><TableBody>{evaluations.map((r, i) => <TableRow key={r.id ?? i}><TableCell>{r.activity_name || '—'}</TableCell><TableCell>{formatDate(r.timestamp)}</TableCell><TableCell>{resultLabel(r)}</TableCell><TableCell>{formatPercent(r.probability)}</TableCell><TableCell><RiskChip level={r.risk_level} /></TableCell></TableRow>)}</TableBody></Table></TableContainer> : <EmptyState title="Sin evaluaciones registradas" />}
       </DialogContent><DialogActions><Button variant="outlined" onClick={() => setSelected(null)}>Cerrar</Button></DialogActions>
     </Dialog>
   </Box>;

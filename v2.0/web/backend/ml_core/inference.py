@@ -24,21 +24,29 @@ from ml_core.features import FEATURE_COLUMNS, build_feature_frame, payload_to_ro
 RISK_LOW = "Bajo"
 RISK_MEDIUM = "Medio"
 RISK_HIGH = "Alto"
+RISK_INCONCLUSIVE = "No concluyente"
 
 _RECOMMENDATIONS = {
     RISK_LOW: (
-        "El desempeno esta dentro de rangos esperados. No se observan "
-        "indicadores significativos de dislexia en este cribado."
+        "El cribado no generó una alerta. Esto no descarta la dislexia: si "
+        "persisten las dificultades de lectura o escritura, consulte con un "
+        "especialista."
     ),
     RISK_MEDIUM: (
         "Se observan algunos indicadores compatibles con dislexia. Se "
         "recomienda repetir el cribado y consultar con un especialista "
-        "si el patron persiste."
+        "si el patrón persiste."
     ),
     RISK_HIGH: (
-        "El patron de respuestas es compatible con riesgo de dislexia. Se "
-        "recomienda una evaluacion profesional especializada. Este resultado "
-        "NO es un diagnostico."
+        "El patrón de respuestas es compatible con riesgo de dislexia. Se "
+        "recomienda una evaluación profesional especializada. Este resultado "
+        "NO es un diagnóstico."
+    ),
+    RISK_INCONCLUSIVE: (
+        "Hubo tantas respuestas incorrectas que el modelo no puede estimar el "
+        "riesgo. Este resultado no significa ausencia de dislexia. Repita la "
+        "prueba con acompañamiento y, si las dificultades continúan, consulte "
+        "con un especialista."
     ),
 }
 
@@ -138,22 +146,32 @@ class InferenceService:
         )
 
         is_ood = age_out or len(ood_flags) >= 2
+
+        # Casi todo fallado queda por debajo de lo visto en entrenamiento y el
+        # modelo devuelve una probabilidad minima, igual que si todo fuera
+        # correcto. Sin alerta, ese "Bajo" seria enganoso: no se concluye.
+        # Una alerta si se mantiene.
+        inconclusive = not prediction and self._below_training_range(features)
+        if inconclusive:
+            risk_level = RISK_INCONCLUSIVE
+
         recommendation = _RECOMMENDATIONS[risk_level]
         if age_out:
             confidence *= 0.6
             recommendation += (
-                f" Nota: la edad ({int(age)} anos) esta fuera del rango con "
-                f"el que se entreno el modelo ({int(age_range[0])}-"
-                f"{int(age_range[1])} anos); este resultado debe "
+                f" Nota: la edad ({int(age)} años) está fuera del rango con "
+                f"el que se entrenó el modelo ({int(age_range[0])}-"
+                f"{int(age_range[1])} años); este resultado debe "
                 "interpretarse con especial cautela."
             )
         elif is_ood:
             confidence *= 0.6
-            recommendation += (
-                " Nota: el patron de respuestas esta fuera del rango tipico "
-                "del modelo, por lo que este resultado tiene menor "
-                "confiabilidad; se sugiere repetir la prueba."
-            )
+            if not inconclusive:
+                recommendation += (
+                    " Nota: el patrón de respuestas está fuera del rango "
+                    "típico del modelo, por lo que este resultado tiene menor "
+                    "confiabilidad; se sugiere repetir la prueba."
+                )
 
         elapsed_ms = (time.perf_counter() - started) * 1000
 
@@ -165,6 +183,7 @@ class InferenceService:
             "recommendation": recommendation,
             "trace": {
                 "out_of_distribution": is_ood,
+                "inconclusive": inconclusive,
                 "age_out_of_range": age_out,
                 "applied_threshold": round(applied_threshold, 4),
                 "ood_features": ood_flags,
@@ -206,6 +225,15 @@ class InferenceService:
             return default
         key = str(int(float(features[feature].iloc[0])))
         return float(spec.get("thresholds", {}).get(key, default))
+
+    def _below_training_range(self, features: pd.DataFrame) -> bool:
+        """Acierto por debajo del percentil 1 visto en entrenamiento."""
+        ranges = self._card.get("ood_ranges", {})
+        return any(
+            float(features[name].iloc[0]) < ranges[name][0]
+            for name in ("global_accuracy", "accuracy_mean")
+            if name in ranges
+        )
 
     def _out_of_distribution_flags(self, features: pd.DataFrame) -> List[str]:
         """Features fuera del rango [p1, p99] visto en entrenamiento."""

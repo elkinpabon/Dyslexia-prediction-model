@@ -10,6 +10,7 @@ import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/activity_shell.dart';
 import '../shared/activity_progress_scope.dart';
+import '../shared/round_order.dart';
 import '../shared/game_instructions_dialog.dart';
 import 'logic/speed_rounds_logic.dart';
 import 'widgets/round_result_card.dart';
@@ -49,6 +50,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
 
   // Estado de rondas
   int _currentRound = 1;
+  List<int> _order = const [];
   final List<RoundData> _completedRounds = [];
 
   // Estado de ronda actual
@@ -62,6 +64,9 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
   DateTime? _activityStartTime;
   Timer? _globalTimer;
   int _totalSeconds = 0;
+
+  /// Ejercicio que toca en la ronda actual.
+  int get _item => _order[_currentRound - 1];
 
   @override
   void initState() {
@@ -93,6 +98,10 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
       return;
     }
     final assigned = ActivityProgressScope.of(context);
+    _order = shuffledRounds(
+      _totalRounds,
+      attemptId: assigned?.attemptId,
+    );
     _completedRounds.addAll(assigned?.rounds ?? []);
     _currentRound = _completedRounds.length + 1;
     _totalSeconds = assigned?.elapsedSeconds ?? 0;
@@ -115,7 +124,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
       _tappedIndices.clear();
       _hasSubmitted = false;
       _evaluation = null;
-      _sentence = _logic.sentenceFor(_currentRound);
+      _sentence = _logic.sentenceFor(_item);
     });
 
     Future.delayed(_roundInstructionDelay, () {
