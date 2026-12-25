@@ -20,6 +20,10 @@ abstract final class AppConstants {
 
   static const Duration apiTimeout = Duration(seconds: 30);
 
+  // ---- Población objetivo del proyecto ----
+  static const int minChildAge = 7;
+  static const int maxChildAge = 12;
+
   // ---- IDs de actividad ----
   static const String activitySequence = "sequence";
   static const String activityMirror = "mirror";

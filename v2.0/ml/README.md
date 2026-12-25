@@ -378,8 +378,8 @@ a la aplicación se necesita una validación prospectiva con las 32 tareas
 móviles y un estándar de referencia profesional independiente.
 
 La población de entrenamiento tiene entre 7 y 17 años. Una salida para edades
-fuera de ese intervalo es una extrapolación y no cuenta con el mismo respaldo,
-aunque el backend acepte técnicamente edades de 3 a 25 y emita una advertencia.
+fuera de ese intervalo es una extrapolación y no cuenta con el mismo respaldo.
+La aplicación se dirige a niños de 7 a 12 años y el backend rechaza otras edades.
 
 ## Limitaciones metodológicas
 

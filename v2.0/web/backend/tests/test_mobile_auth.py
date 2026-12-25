@@ -1,6 +1,6 @@
 import os
 import sys
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from app import create_app
 from app.config import TestingConfig
-from app.models.database import ActivityRound, Child, TestResult, User, db
+from app.models.database import ActivityRound, Child, TestResult, User, db, edad_en
 from app.models.mobile_auth import SesionAcceso
 from app.routes import api
 from app.routes.mobile import _attempts
@@ -44,11 +44,17 @@ def auth(session):
     return {**KEY, 'Authorization': 'Bearer ' + session['access_token']}
 
 
+def nacimiento(edad, dias=30):
+    """Fecha de quien cumplió esa edad hace los días indicados."""
+    dia = date.today() - timedelta(days=dias)
+    return date(dia.year - edad, dia.month, min(dia.day, 28)).isoformat()
+
+
 def child(client, session, client_id='child-one'):
     response = client.post('/api/mobile/children', headers=auth(session), json={
         'name': 'Perfil de prueba', 'age': 8, 'gender': 'Female', 'consent': True,
         'native_lang': False, 'other_lang': True, 'client_id': client_id,
-        'birth_date': '2018-01-02', 'notes': 'Prueba de sincronización',
+        'birth_date': nacimiento(8), 'notes': 'Prueba de sincronización',
     })
     assert response.status_code in (200, 201)
     return response.json['data']
@@ -336,3 +342,55 @@ def test_resolving_a_mobile_identity_uses_one_database_query(client, app):
         finally:
             event.remove(engine, 'before_cursor_execute', capture)
     assert len(statements) == 1
+
+
+def test_perfiles_solo_de_7_a_12_anos(client):
+    session = register(client)
+
+    def crear(**datos):
+        return client.post('/api/mobile/children', headers=auth(session), json={
+            'name': 'Perfil', 'gender': 'Male', 'consent': True, **datos})
+
+    for edad in (7, 12):
+        assert crear(age=edad).status_code == 201
+    for edad in (1, 6, 13, 25, 8.5, True, '8', None):
+        respuesta = crear(age=edad)
+        assert respuesta.status_code == 400
+        assert '7 y 12' in respuesta.json['message']
+    # La fecha de nacimiento manda sobre la edad enviada.
+    assert crear(age=8, birth_date=nacimiento(13)).status_code == 400
+    assert crear(age=8, birth_date=nacimiento(6)).status_code == 400
+    creado = crear(age=8, birth_date=nacimiento(11))
+    assert creado.status_code == 201 and creado.json['data']['age'] == 11
+    ruta = '/api/mobile/children/' + creado.json['data']['id']
+    editar = {'name': 'Perfil', 'gender': 'Male', 'consent': True}
+    assert client.put(ruta, headers=auth(session), json={**editar, 'age': 13}).status_code == 400
+    assert client.put(ruta, headers=auth(session), json={**editar, 'age': 12}).status_code == 200
+
+
+def test_edad_cumplida_en_el_limite():
+    assert edad_en(date(2019, 12, 24), date(2026, 12, 24)) == 7
+    assert edad_en(date(2019, 12, 25), date(2026, 12, 24)) == 6
+    assert edad_en(date(2013, 12, 25), date(2026, 12, 24)) == 12
+    assert edad_en(date(2013, 12, 24), date(2026, 12, 24)) == 13
+
+
+def test_perfil_antiguo_fuera_de_rango_no_inicia_cribado(client, app):
+    session = register(client)
+    perfil = child(client, session)
+    with app.app_context():
+        registro = db.session.get(Child, perfil['id'])
+        registro.birth_date = date.fromisoformat(nacimiento(13))
+        db.session.commit()
+    assert client.get('/api/mobile/children', headers=auth(session)).json['data'][0]['age'] == 13
+    payload = valid_payload()
+    payload.update(userId=session['profile']['id'], childId=perfil['id'])
+    respuesta = client.post('/api/activities/rounds/evaluate', headers=auth(session), json=payload)
+    assert respuesta.status_code == 400 and '7 a 12' in respuesta.json['message']
+    ruta = f"/api/learning/students/{perfil['id']}/assignments"
+    cribado = client.post(ruta, headers=auth(session),
+                          json={'activity': 'screening_test', 'client_id': 'test_assignment_02'})
+    assert cribado.status_code == 400 and '7 a 12' in cribado.json['message']
+    practica = client.post(ruta, headers=auth(session),
+                           json={'activity': 'audio_dictation', 'client_id': 'test_assignment_03'})
+    assert practica.status_code == 201

@@ -190,7 +190,8 @@ export default function LearningDashboard({ admin = false }) {
             {['classroom', 'profile'].includes(dialog.kind) && <TextField autoFocus required label="Nombre" value={dialog.name}
               inputProps={{ maxLength: 100 }} onChange={event => setDialog({ ...dialog, name: event.target.value })} />}
             {dialog.kind === 'profile' && <>
-              <TextField required label="Edad" type="number" value={dialog.age} inputProps={{ min: 1, max: 25, step: 1 }}
+              <TextField required label="Edad" type="number" value={dialog.age} helperText="De 7 a 12 años"
+                inputProps={{ min: 7, max: 12, step: 1 }}
                 onChange={event => setDialog({ ...dialog, age: event.target.value })} />
               <TextField required select label="Perfil" value={dialog.gender} onChange={event => setDialog({ ...dialog, gender: event.target.value })}>
                 <MenuItem value="Male">Niño</MenuItem><MenuItem value="Female">Niña</MenuItem>

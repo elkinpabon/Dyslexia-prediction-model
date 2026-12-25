@@ -230,9 +230,9 @@ y el [modelo vigente](dyslexia_app/MODELO_BASE_DE_DATOS.md).
 
 - Falta validación prospectiva de las tareas móviles frente a un estándar
   profesional independiente.
-- La población de entrenamiento tiene 7–17 años. La API admite 3–25 y advierte
-  cuando extrapola fuera de 7–17; la app todavía no impide perfiles fuera de
-  ese rango respaldado.
+- La aplicación está dirigida a niños de 7 a 12 años. La app, el panel y la API
+  rechazan otras edades al guardar un perfil o iniciar un cribado. El modelo se
+  entrenó con registros de 7–17 años.
 - La mitigación por subgrupos reduce la disparidad, pero no demuestra paridad.
 - La app requiere que el backend esté disponible para iniciar un cribado; si la
   evaluación final falla, conserva una cola local para reintentarla.

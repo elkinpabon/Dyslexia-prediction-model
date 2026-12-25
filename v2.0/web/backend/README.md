@@ -105,7 +105,7 @@ evaluación definitiva corresponde a profesionales cualificados.
 `ml_core/schema.py` exige:
 
 - cuerpo JSON y objeto `user`;
-- edad entre 3 y 25 años;
+- edad entre 7 y 12 años;
 - género `Male`, `Female`, `M` o `F`;
 - lista no vacía de actividades;
 - exactamente 32 rondas concatenadas;
@@ -114,8 +114,9 @@ evaluación definitiva corresponde a profesionales cualificados.
 
 El contrato exige las 32 rondas del cribado. Una prueba incompleta no genera
 una predicción porque la validación disponible no respalda resultados parciales.
-El entrenamiento cubre edades de 7 a 17; entre 3–6 y 18–25 la respuesta se marca
-como fuera del rango entrenado. Edades fuera de 3–25 son rechazadas.
+La población objetivo es de 7 a 12 años y otras edades se rechazan, también al
+guardar un perfil o asignar un cribado. Si hay fecha de nacimiento, la edad se
+calcula con ella. El entrenamiento cubre de 7 a 17 años.
 
 ## Endpoints
 

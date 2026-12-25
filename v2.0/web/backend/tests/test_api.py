@@ -178,24 +178,21 @@ class TestEvaluate:
 
     def test_rechaza_edad_invalida(self, client):
         payload = valid_payload()
-        payload["user"]["age"] = 99
-        response = client.post(
-            "/api/activities/rounds/evaluate", json=payload, headers=admin_headers(client)
-        )
-        assert response.status_code == 400
+        for age in (6, 13, 99):
+            payload["user"]["age"] = age
+            response = client.post(
+                "/api/activities/rounds/evaluate", json=payload, headers=admin_headers(client)
+            )
+            assert response.status_code == 400
+            assert "7 a 12" in response.get_json()["message"]
 
     def test_edad_fuera_de_rango_de_entrenamiento_advierte(self, client):
-        # El modelo se entreno con edades 7-17; el esquema admite 3-25.
-        # Fuera de ese rango la prediccion se devuelve con advertencia
-        # explicita y confianza degradada.
+        # La API solo admite 7-12; el servicio de inferencia conserva su
+        # propia advertencia fuera de las edades de entrenamiento (7-17).
         payload = valid_payload()
-        payload["user"]["age"] = 20
-        payload["childAge"] = 20
-        response = client.post(
-            "/api/predict", json=payload, headers=admin_headers(client)
+        data = api.inference_service.predict(
+            {**payload["user"], "age": 20}, payload["activities"][0]["rounds"]
         )
-        assert response.status_code == 200
-        data = response.get_json()["data"]
         assert data["trace"]["age_out_of_range"] is True
         assert "edad" in data["recommendation"]
 

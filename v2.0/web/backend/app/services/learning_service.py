@@ -17,6 +17,7 @@ from app.models.learning import (
     StudentAccessCode, StudentCodeRate, StudentSession, VersionActividad,
 )
 from app.services.mobile_auth_service import AccountError, token_hash
+from ml_core.schema import AGE_RANGE
 
 
 ACTIVITIES = {
@@ -208,13 +209,22 @@ def dashboard(owner_id, *, admin=False):
         'is_teacher': adult_role(owner_id) if not admin else False,
         'classrooms': [{'id': row.id, 'name': row.name} for row in db.session.scalars(classes)],
         'students': [
-            {'id': child.id, 'name': child.name, 'age': child.age, 'classroom_id': classroom_id,
+            {'id': child.id, 'name': child.name, 'age': child.current_age, 'classroom_id': classroom_id,
              'assignment': attempts.get(child.id)}
             for child, classroom_id in db.session.execute(students)
         ],
         'activities': [{'id': key, 'name': label, 'rounds': rounds}
                        for key, (label, rounds) in ACTIVITIES.items()],
     }
+
+
+def check_screening_age(child, activity):
+    if activity != 'screening_test':
+        return
+    low, high = AGE_RANGE
+    if child.current_age is None or not low <= child.current_age <= high:
+        raise AccountError(f'La prueba de cribado está dirigida a niños de {low} a {high} años.',
+                           400, 'AGE_OUT_OF_RANGE')
 
 
 def create_assignment(owner_id, child_id, data):
@@ -236,10 +246,11 @@ def create_assignment(owner_id, child_id, data):
     ).limit(1).with_for_update())
     if active:
         raise AccountError('Continúa o cancela primero la actividad asignada.', 409, 'ASSIGNMENT_ACTIVE')
+    check_screening_age(child, activity)
     attempt = LearningAssignment(
         id=uuid4().hex, space_id=child.space_id, owner_id=owner_id, child_id=child.id, client_id=client_id,
         activity=activity, expected_rounds=ACTIVITIES[activity][1], created_at=datetime.utcnow(),
-        demographics={'age': child.age, 'gender': child.gender,
+        demographics={'age': child.current_age, 'gender': child.gender,
                        'native_lang': child.native_lang, 'other_lang': child.other_lang},
     )
     db.session.add(attempt)
@@ -266,7 +277,10 @@ def _code_digest(code):
 def issue_code(attempt):
     if attempt.submitted_at:
         raise AccountError('La actividad ya fue entregada.', 409, 'ASSIGNMENT_SUBMITTED')
-    check_authorization(owned_child(attempt.owner_id, attempt.child_id))
+    child = owned_child(attempt.owner_id, attempt.child_id)
+    check_authorization(child)
+    if attempt.started_at is None:
+        check_screening_age(child, attempt.activity)
     now = datetime.utcnow()
     db.session.execute(delete(StudentAccessCode).where(StudentAccessCode.expires_at <= now))
     db.session.execute(update(StudentAccessCode).where(
@@ -489,7 +503,7 @@ def student_history(owner_id, child_id):
 def evaluate_assignment(attempt):
     # El mismo guardado de resultados y sus rondas se usa en el cribado tradicional.
     from app.routes.api import _build_test_result, db_service, inference_service
-    from ml_core import validate_evaluation_payload
+    from ml_core import PayloadValidationError, validate_evaluation_payload
 
     if attempt.completed_at:
         return
@@ -507,7 +521,10 @@ def evaluate_assignment(attempt):
         'user': attempt.demographics,
         'activities': [{'name': attempt.activity, 'rounds': rounds_in_task_order(saved_rounds(attempt.id))}],
     }
-    user, rounds = validate_evaluation_payload(payload)
+    try:
+        user, rounds = validate_evaluation_payload(payload)
+    except PayloadValidationError as error:
+        raise AccountError(str(error), 400, 'SCREENING_NOT_VALID') from None
     prediction = inference_service.predict(user, rounds)
     sesion = db.session.get(SesionActividad, (attempt.space_id, attempt.session_id))
     trabajo = db.session.get(TrabajoCribado, (attempt.space_id, attempt.session_id))

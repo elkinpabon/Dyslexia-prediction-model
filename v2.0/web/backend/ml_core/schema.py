@@ -11,7 +11,8 @@ from typing import Any, Dict, List, Tuple
 MAX_ROUNDS = 32
 MIN_ROUNDS = 32
 MAX_METRIC_VALUE = 10_000
-AGE_RANGE = (3, 25)
+# Población objetivo del proyecto: niños de 7 a 12 años.
+AGE_RANGE = (7, 12)
 
 
 class PayloadValidationError(ValueError):
@@ -40,7 +41,7 @@ def validate_evaluation_payload(data: Any) -> Tuple[Dict[str, Any], List[Dict[st
     age = user.get("age")
     if not isinstance(age, (int, float)) or not (AGE_RANGE[0] <= age <= AGE_RANGE[1]):
         raise PayloadValidationError(
-            f"'user.age' debe ser un numero entre {AGE_RANGE[0]} y {AGE_RANGE[1]}"
+            f"La prueba está dirigida a niños de {AGE_RANGE[0]} a {AGE_RANGE[1]} años."
         )
 
     gender = str(user.get("gender", "")).lower()

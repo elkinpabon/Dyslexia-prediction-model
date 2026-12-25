@@ -1,7 +1,7 @@
 """
 Modelos de base de datos para el sistema de predicción de dislexia
 """
-from datetime import datetime
+from datetime import date, datetime
 from sqlalchemy.types import TypeDecorator
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.dialects.mysql import DATETIME, DOUBLE
@@ -78,6 +78,12 @@ class User(db.Model):
         }
 
 
+def edad_en(nacimiento, hoy=None):
+    """Años cumplidos hoy por quien nació en la fecha indicada."""
+    hoy = hoy or date.today()
+    return hoy.year - nacimiento.year - ((hoy.month, hoy.day) < (nacimiento.month, nacimiento.day))
+
+
 class Child(db.Model):
     """Alumno y datos de sincronización del perfil móvil."""
     __tablename__ = 'alumnos'
@@ -104,12 +110,17 @@ class Child(db.Model):
     created_at = db.Column('creado_en', timestamp_type, default=datetime.utcnow, nullable=False)
     updated_at = db.Column('actualizado_en', timestamp_type, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
     
+    @property
+    def current_age(self):
+        """Con fecha de nacimiento la edad avanza; si no, vale la declarada."""
+        return edad_en(self.birth_date) if self.birth_date else self.age
+
     def to_dict(self):
         return {
             'id': self.id,
             'user_id': self.user_id,
             'name': self.name,
-            'age': self.age,
+            'age': self.current_age,
             'gender': self.gender,
             'birth_date': self.birth_date.isoformat() if self.birth_date else None,
             'created_at': self.created_at.isoformat() if self.created_at else None,

@@ -121,11 +121,18 @@ class TestSchema:
         with pytest.raises(PayloadValidationError, match="user"):
             validate_evaluation_payload({"activities": []})
 
-    def test_rejects_bad_age(self):
+    @pytest.mark.parametrize("age", [6, 13, 99, None])
+    def test_rejects_ages_outside_7_to_12(self, age):
         bad = self.payload()
-        bad["user"]["age"] = 99
-        with pytest.raises(PayloadValidationError, match="age"):
+        bad["user"]["age"] = age
+        with pytest.raises(PayloadValidationError, match="7 a 12"):
             validate_evaluation_payload(bad)
+
+    @pytest.mark.parametrize("age", [7, 12])
+    def test_accepts_age_limits(self, age):
+        good = self.payload()
+        good["user"]["age"] = age
+        assert validate_evaluation_payload(good)[0]["age"] == age
 
     def test_rejects_too_few_rounds(self):
         bad = self.payload(activities=[{"name": "x", "rounds": make_rounds(2)}])

@@ -12,10 +12,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
-from app.models.database import Child, TestResult, db
+from app.models.database import Child, TestResult, db, edad_en
 from app.services import mobile_auth_service as accounts
 from app.utils.helpers import Response
 from app.utils.mobile_auth import mobile_required
+from ml_core.schema import AGE_RANGE
 
 mobile_bp = Blueprint('mobile', __name__, url_prefix='/api')
 _attempts, _attempt_lock = OrderedDict(), Lock()
@@ -138,8 +139,6 @@ def child_input(data):
     name, age, gender = data.get('name'), data.get('age'), data.get('gender', 'Male')
     if not isinstance(name, str) or not 1 <= len(name.strip()) <= 100:
         raise accounts.AccountError('Ingresa un nombre de hasta 100 caracteres.')
-    if isinstance(age, bool) or not isinstance(age, int) or not 1 <= age <= 25:
-        raise accounts.AccountError('La edad del niño debe estar entre 1 y 25 años.')
     if gender not in ('Male', 'Female', 'M', 'F'):
         raise accounts.AccountError('Género no válido.')
     if data.get('consent') is not True:
@@ -152,6 +151,11 @@ def child_input(data):
         birthday = date.fromisoformat(birthday) if birthday else None
     except (ValueError, TypeError):
         raise accounts.AccountError('Fecha de nacimiento no válida.') from None
+    if birthday:
+        age = edad_en(birthday)
+    if isinstance(age, bool) or not isinstance(age, int) or not AGE_RANGE[0] <= age <= AGE_RANGE[1]:
+        raise accounts.AccountError(
+            f'La edad del niño debe estar entre {AGE_RANGE[0]} y {AGE_RANGE[1]} años.', 400, 'AGE_OUT_OF_RANGE')
     notes = data.get('notes')
     if notes is not None and (not isinstance(notes, str) or len(notes) > 4000):
         raise accounts.AccountError('Las notas no pueden superar 4000 caracteres.')

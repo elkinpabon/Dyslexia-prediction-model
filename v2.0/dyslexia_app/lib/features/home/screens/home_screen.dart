@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/child_profile.dart';
@@ -370,6 +371,20 @@ class _HomeScreenState extends State<HomeScreen> {
           context,
           'Abre Perfiles y confirma la autorización del niño antes de iniciar la prueba.',
         );
+        return;
+      }
+      if (!ChildProfile.isTargetAge(child.age)) {
+        final review = await showAppConfirmDialog(
+          context,
+          title:
+              'Prueba para niños de ${AppConstants.minChildAge} a '
+              '${AppConstants.maxChildAge} años',
+          message:
+              'El perfil de ${child.name} indica ${child.age} años. '
+              'Si no es correcto, corrige la edad en Perfiles.',
+          confirmLabel: 'Ir a Perfiles',
+        );
+        if (review && mounted) _openProfiles();
         return;
       }
       if (!_isConnected) {

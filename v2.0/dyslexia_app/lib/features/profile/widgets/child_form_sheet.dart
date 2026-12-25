@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/child_profile.dart';
 import '../../../data/services/api_exception.dart';
@@ -72,8 +73,8 @@ class _ChildFormSheetState extends State<ChildFormSheet> {
   late final TextEditingController _nameController = TextEditingController(
     text: widget.child?.name ?? '',
   );
-  static const minAge = 1;
-  static const maxAge = 25;
+  static const minAge = AppConstants.minChildAge;
+  static const maxAge = AppConstants.maxChildAge;
   late int? _age = widget.child?.age;
   late final TextEditingController _notesController = TextEditingController(
     text: widget.child?.notes ?? '',
@@ -110,16 +111,9 @@ class _ChildFormSheetState extends State<ChildFormSheet> {
     return null;
   }
 
-  int? _ageAt(DateTime? birthday) {
-    if (birthday == null) return null;
-    final today = DateUtils.dateOnly(DateTime.now());
-    final birthdayPassed =
-        today.month > birthday.month ||
-        (today.month == birthday.month && today.day >= birthday.day);
-    return today.year - birthday.year - (birthdayPassed ? 0 : 1);
-  }
+  int? _ageAt(DateTime? birthday) => ChildProfile.ageFrom(birthday);
 
-  bool _validAge(int? age) => age != null && age >= minAge && age <= maxAge;
+  bool _validAge(int? age) => ChildProfile.isTargetAge(age);
 
   Future<void> _pickDate() async {
     final today = DateUtils.dateOnly(DateTime.now());

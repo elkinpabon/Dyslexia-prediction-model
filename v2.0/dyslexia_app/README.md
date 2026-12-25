@@ -244,9 +244,9 @@ exclusivas de desarrollo.
   recomienda evaluación profesional.
 - El modelo fue entrenado con Dytective; falta validar prospectivamente las
   actividades móviles frente a evaluaciones profesionales independientes.
-- El rango entrenado es 7–17 años. La API acepta 3–25 y advierte la
-  extrapolación fuera de 7–17; la app todavía permite crear perfiles fuera de
-  esos intervalos y una edad fuera de 3–25 será rechazada al evaluar.
+- La aplicación está dirigida a niños de 7 a 12 años: no se guardan perfiles ni
+  se inicia el cribado con otras edades. Un perfil anterior fuera de ese rango
+  conserva su historial y sus juegos. El modelo se entrenó con 7–17 años.
 - Deben completarse las 32 tareas para el flujo normal de la aplicación.
 - La eliminación remota y la sincronización completa no están implementadas.
 - La recuperación por correo requiere configurar un servidor SMTP propio.

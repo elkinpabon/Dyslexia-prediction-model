@@ -225,9 +225,9 @@ def evaluate_rounds():
         if not child.consent:
             return Response.error('Confirma el consentimiento del tutor antes de evaluar.', 403)
         data = {**data, 'userId': g.mobile_user.id, 'userName': g.mobile_user.name,
-                'childName': child.name, 'childAge': child.age}
+                'childName': child.name, 'childAge': child.current_age}
         if isinstance(data.get('user'), dict):
-            data['user'] = {**data['user'], 'age': child.age, 'gender': child.gender,
+            data['user'] = {**data['user'], 'age': child.current_age, 'gender': child.gender,
                             'native_lang': child.native_lang,
                             'other_lang': child.other_lang}
 
