@@ -14,12 +14,16 @@ import '../shared/game_instructions_dialog.dart';
 import '../shared/activity_progress_scope.dart';
 import '../shared/round_order.dart';
 import 'logic/dictation_evaluator.dart';
+import 'logic/dictation_keyboard.dart';
 import 'widgets/dictation_answer_field.dart';
+import 'widgets/dictation_letter_keyboard.dart';
 import 'widgets/dictation_result_card.dart';
 import 'widgets/listen_again_button.dart';
 
 /// Actividad 4: Dictado Auditivo (PLOS ONE - Dyspector)
-/// Audio de palabra → escribir la palabra en un campo de texto.
+/// Audio de palabra → escribir la palabra tocando un mosaico de letras
+/// propio (las de la palabra y las que se confunden con ellas); el teclado
+/// del sistema no se abre.
 /// Validación ortográfica usando similitud de cadenas (PLN básico).
 /// 10 rondas con palabras de dificultad progresiva.
 /// Genera: clicks, hits, misses, score, accuracy, missrate para dataset.
@@ -46,8 +50,15 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
   static const Duration _feedbackDuration = Duration(milliseconds: 800);
   static const Duration _finishDelay = Duration(milliseconds: 1500);
 
-  /// Ancho máximo del área de juego (tablets en horizontal).
-  static const double _maxContentWidth = 560;
+  /// Tamaño máximo del área de juego (tablets en horizontal).
+  static const double _maxContentWidth = 1040;
+  static const double _maxContentHeight = 520;
+
+  /// Alto libre por debajo del cual se usa la disposición baja.
+  static const double _lowBodyHeight = 400;
+
+  /// Tope de letras: la palabra más larga tiene 11.
+  static const int _maxLetters = 14;
 
   // Estado de rondas
   int _currentRound = 1;
@@ -64,11 +75,11 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
   Timer? _globalTimer;
   int _totalSeconds = 0;
 
-  // Input de texto
-  final TextEditingController _textController = TextEditingController();
+  // Lo que el niño lleva escrito y las teclas del mosaico de la ronda.
+  String _typed = '';
+  List<String> _keys = const [];
   String _userInput = '';
   bool _hasSubmitted = false;
-  bool _hasText = false;
 
   // La actividad arranca tras la instrucción hablada.
   bool _started = false;
@@ -91,7 +102,6 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
   @override
   void dispose() {
     _globalTimer?.cancel();
-    _textController.dispose();
     AudioService().stopSpeaking();
     super.dispose();
   }
@@ -103,8 +113,9 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
       icon: Icons.keyboard_rounded,
       accent: _accent,
       instructions:
-          'Escucha la palabra, escríbela en el espacio de respuesta y pulsa Enviar. '
-          'Puedes escucharla de nuevo antes de responder. Jugarás 10 rondas.',
+          'Escucha la palabra y toca las letras para escribirla. '
+          'Puedes borrar o escucharla de nuevo. Al terminar, toca Enviar. '
+          'Jugarás 10 rondas.',
     );
     if (!mounted) return;
     if (!start) {
@@ -139,9 +150,9 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     _incorrectClicks = 0;
     _userInput = '';
     _hasSubmitted = false;
-    _hasText = false;
-    _textController.clear();
+    _typed = '';
     _currentWord = DictationEvaluator.wordForRound(_item);
+    _keys = DictationKeyboard.keysFor(_currentWord);
 
     setState(() {});
 
@@ -163,11 +174,21 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     AudioService().speak(_currentWord, rate: 0.4, pitch: 1.0);
   }
 
+  void _onLetter(String letter) {
+    if (_hasSubmitted || _typed.length >= _maxLetters) return;
+    setState(() => _typed += letter);
+  }
+
+  void _onDelete() {
+    if (_hasSubmitted || _typed.isEmpty) return;
+    setState(() => _typed = _typed.substring(0, _typed.length - 1));
+  }
+
   void _onSubmit() {
-    if (_hasSubmitted || _textController.text.trim().isEmpty) return;
+    if (_hasSubmitted || _typed.isEmpty) return;
 
     setState(() {
-      _userInput = _textController.text.trim().toLowerCase();
+      _userInput = _typed;
       _hasSubmitted = true;
       _clickCount = _userInput.length; // cada letra es un click
     });
@@ -301,7 +322,6 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
   @override
   Widget build(BuildContext context) {
     final compact = context.isCompactLandscape;
-    final typing = _isTypingOnPhone(context);
     return AppScaffold(
       accent: _accent,
       body: Padding(
@@ -315,14 +335,9 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
             : AppSpacing.screen,
         child: Column(
           children: [
-            // Con el teclado abierto en celular quedan unos 100 dp de alto:
-            // la barra superior se oculta para que quepa lo que se escribe.
-            if (!typing) ...[
-              _buildTopBar(),
-              SizedBox(height: compact ? AppSpacing.sm : AppSpacing.xl),
-            ],
+            _buildTopBar(),
+            SizedBox(height: compact ? AppSpacing.sm : AppSpacing.xl),
             Expanded(
-              key: const ValueKey('dictation-body'),
               child: Stack(
                 children: [
                   AnimatedSwitcher(
@@ -346,10 +361,6 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     );
   }
 
-  /// Celular en horizontal con el teclado abierto: casi no queda alto libre.
-  static bool _isTypingOnPhone(BuildContext context) =>
-      context.isCompactLandscape && MediaQuery.viewInsetsOf(context).bottom > 0;
-
   Widget _buildTopBar() {
     return ActivityTopBar(
       accent: _accent,
@@ -365,134 +376,150 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     );
   }
 
+  /// Escuchar a la izquierda y escribir a la derecha. Todo cabe a la vez,
+  /// sin deslizar y sin teclado del sistema: se escribe tocando el mosaico.
   Widget _buildGameArea() {
-    final compact = context.isCompactLandscape;
-    // Mientras se escribe en celular solo queda a la vista lo necesario:
-    // escuchar de nuevo, la palabra escrita y enviar.
-    final typing = _isTypingOnPhone(context);
-    final field = DictationAnswerField(
-      controller: _textController,
-      enabled: !_hasSubmitted,
-      dense: typing,
-      onChanged: (value) => setState(() => _hasText = value.trim().isNotEmpty),
-      onSubmitted: _onSubmit,
-    );
-    final outcome = _buildOutcome(compact, typing: typing);
-    if (compact) {
-      // Escuchar a la izquierda y escribir a la derecha: caben a la vez y
-      // el campo queda arriba, visible aun con el teclado abierto. El campo
-      // ocupa siempre el mismo lugar del árbol para no perder el foco (y con
-      // él el teclado) al cambiar de disposición.
-      return SingleChildScrollView(
-        key: const ValueKey('game'),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 2,
-              child: Column(
-                children: [
-                  if (!typing) ...[
-                    const _DictationBanner(),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                  ListenAgainButton(onTap: _playWord, dense: typing),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(
-              flex: 3,
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: field),
-                      if (typing && !_hasSubmitted) ...[
-                        const SizedBox(width: AppSpacing.md),
-                        AppButton(
-                          label: 'Enviar',
-                          icon: Icons.send_rounded,
-                          color: _accent,
-                          onPressed: _hasText ? _onSubmit : null,
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  outcome,
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    return SingleChildScrollView(
+    return LayoutBuilder(
       key: const ValueKey('game'),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-          child: Column(
-            children: [
-              const _DictationBanner(),
-              const SizedBox(height: AppSpacing.xxl),
-              ListenAgainButton(onTap: _playWord),
-              const SizedBox(height: AppSpacing.xxl),
-              field,
-              const SizedBox(height: AppSpacing.xxl),
-              outcome,
-            ],
-          ),
-        ),
+      // Con poco alto libre se usa la versión baja aunque la pantalla no
+      // sea un celular (ventana partida, letra del sistema ampliada).
+      builder: (context, constraints) => _buildGame(
+        compact:
+            context.isCompactLandscape ||
+            constraints.maxHeight < _lowBodyHeight,
       ),
     );
   }
 
-  /// Botones para responder o, ya enviada, la corrección de la ronda.
-  Widget _buildOutcome(bool compact, {bool typing = false}) {
-    final buttonSize = compact ? AppButtonSize.medium : AppButtonSize.large;
-    // Escribiendo en celular «Enviar» va junto al campo; aquí abajo quedaría
-    // tapado por el teclado.
-    if (typing && !_hasSubmitted) return const SizedBox.shrink();
-    return AnimatedSwitcher(
-      duration: AppMotion.base,
-      switchInCurve: AppMotion.standard,
-      switchOutCurve: AppMotion.standard,
-      child: _hasSubmitted
-          ? DictationResultCard(
-              key: const ValueKey('result'),
-              targetWord: _currentWord,
-              userInput: _userInput,
-              accuracy: DictationEvaluator.accuracyFor(
-                hits: _correctClicks,
-                targetWord: _currentWord,
+  Widget _buildGame({required bool compact}) {
+    final gap = compact ? AppSpacing.sm : AppSpacing.lg;
+    final fieldHeight = compact
+        ? DictationAnswerField.compactHeight
+        : DictationAnswerField.height;
+
+    // Si la consigna no cabe en el alto libre se encoge entera.
+    final listen = FitToScreen(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const _DictationBanner(),
+          SizedBox(height: compact ? AppSpacing.md : AppSpacing.xl),
+          ListenAgainButton(onTap: _playWord),
+        ],
+      ),
+    );
+
+    final answer = Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: DictationAnswerField(
+                text: _typed,
+                enabled: !_hasSubmitted,
+                compact: compact,
               ),
-              isSuccess: _feedbackCorrect,
-            )
-          : Wrap(
-              key: const ValueKey('actions'),
-              alignment: WrapAlignment.center,
-              spacing: AppSpacing.md,
-              runSpacing: AppSpacing.sm,
-              children: [
-                AppButton(
-                  label: 'Enviar',
-                  icon: Icons.send_rounded,
-                  size: buttonSize,
-                  color: _accent,
-                  onPressed: _hasText ? _onSubmit : null,
-                ),
-                const SizedBox(width: AppSpacing.lg),
-                AppButton.ghost(
-                  label: 'Saltar',
-                  icon: Icons.skip_next_rounded,
-                  size: buttonSize,
-                  color: _accent,
-                  onPressed: _skipRound,
-                ),
-              ],
             ),
+            if (!_hasSubmitted) ...[
+              SizedBox(width: gap),
+              DictationDeleteKey(
+                size: fieldHeight,
+                onTap: _typed.isEmpty ? null : _onDelete,
+              ),
+            ],
+          ],
+        ),
+        SizedBox(height: gap),
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: AppMotion.base,
+            switchInCurve: AppMotion.standard,
+            switchOutCurve: AppMotion.standard,
+            child: _hasSubmitted ? _buildResult() : _buildKeyboard(compact),
+          ),
+        ),
+      ],
+    );
+
+    final game = Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(flex: 2, child: listen),
+        SizedBox(width: compact ? AppSpacing.lg : AppSpacing.xxl),
+        Expanded(flex: 3, child: answer),
+      ],
+    );
+    if (compact) return game;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: _maxContentWidth,
+          maxHeight: _maxContentHeight,
+        ),
+        child: game,
+      ),
+    );
+  }
+
+  /// Mosaico de letras y, debajo, enviar o saltar la ronda.
+  Widget _buildKeyboard(bool compact) {
+    final buttonSize = compact ? AppButtonSize.medium : AppButtonSize.large;
+    return Column(
+      key: const ValueKey('keys'),
+      children: [
+        Expanded(
+          child: DictationLetterKeyboard(
+            letters: _keys,
+            enabled: !_hasSubmitted,
+            onLetter: _onLetter,
+          ),
+        ),
+        SizedBox(height: compact ? AppSpacing.sm : AppSpacing.lg),
+        // Con la letra del sistema ampliada los dos botones se encogen
+        // antes que salirse de la columna.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppButton(
+                label: 'Enviar',
+                icon: Icons.send_rounded,
+                size: buttonSize,
+                color: _accent,
+                onPressed: _typed.isEmpty ? null : _onSubmit,
+              ),
+              const SizedBox(width: AppSpacing.lg),
+              AppButton.ghost(
+                label: 'Saltar',
+                icon: Icons.skip_next_rounded,
+                size: buttonSize,
+                color: _accent,
+                onPressed: _skipRound,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Corrección de la ronda ya enviada.
+  Widget _buildResult() {
+    return Align(
+      key: const ValueKey('result'),
+      alignment: Alignment.topCenter,
+      child: SingleChildScrollView(
+        child: DictationResultCard(
+          targetWord: _currentWord,
+          userInput: _userInput,
+          accuracy: DictationEvaluator.accuracyFor(
+            hits: _correctClicks,
+            targetWord: _currentWord,
+          ),
+          isSuccess: _feedbackCorrect,
+        ),
+      ),
     );
   }
 }

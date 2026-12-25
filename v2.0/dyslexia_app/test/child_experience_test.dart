@@ -1,7 +1,12 @@
+import 'dart:math';
+
 import 'package:dyslexia_app/core/theme/app_theme.dart';
+import 'package:dyslexia_app/features/activities/dictation/logic/dictation_evaluator.dart';
+import 'package:dyslexia_app/features/activities/dictation/logic/dictation_keyboard.dart';
 import 'package:dyslexia_app/features/activities/dictation/widgets/dictation_answer_field.dart';
+import 'package:dyslexia_app/features/activities/dictation/widgets/dictation_letter_keyboard.dart';
 import 'package:dyslexia_app/features/results/widgets/celebration_header.dart';
-import 'package:dyslexia_app/shared/widgets/game/round_progress_hud.dart';
+import 'package:dyslexia_app/shared/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,54 +16,107 @@ Widget _app(Widget child) => MaterialApp(
 );
 
 void main() {
-  group('Dictado', () {
-    testWidgets('el teclado no sugiere ni corrige la palabra dictada', (
+  group('Mosaico de letras del Dictado', () {
+    test('toda palabra se puede escribir con sus teclas', () {
+      for (final word in DictationEvaluator.words) {
+        final keys = DictationKeyboard.keysFor(word, random: Random(1));
+        for (final letter in word.split('')) {
+          expect(keys, contains(letter), reason: '«$word» necesita «$letter»');
+        }
+        expect(keys.toSet().length, keys.length, reason: 'teclas repetidas');
+      }
+    });
+
+    test('no es el abecedario: letras de la palabra y sus parecidas', () {
+      for (final word in DictationEvaluator.words) {
+        final keys = DictationKeyboard.keysFor(word, random: Random(1));
+        final letters = word.split('').toSet();
+        final extra = keys.where((key) => !letters.contains(key)).toList();
+
+        expect(
+          keys.length,
+          inInclusiveRange(
+            DictationKeyboard.minKeys,
+            DictationKeyboard.maxKeys,
+          ),
+          reason: word,
+        );
+        expect(extra.length, greaterThanOrEqualTo(3), reason: word);
+        // Cada tecla de más se confunde con alguna letra de la palabra.
+        final confusable = {
+          for (final letter in letters)
+            ...?DictationKeyboard.confusables[letter],
+        };
+        for (final key in extra) {
+          expect(confusable, contains(key), reason: '«$key» en «$word»');
+        }
+        // Solo minúsculas: «b», «d», «p» y «q» solo se confunden así.
+        for (final key in keys) {
+          expect(key, key.toLowerCase());
+        }
+      }
+    });
+
+    test('las confusiones típicas están entre las opciones', () {
+      List<String> keys(String word) => DictationKeyboard.keysFor(word);
+      expect(keys('libro'), containsAll(['b', 'd']));
+      expect(keys('perro'), containsAll(['p', 'q']));
+      expect(keys('mesa'), containsAll(['m', 'n', 's', 'c']));
+      expect(keys('ventana'), containsAll(['v', 'b']));
+    });
+
+    test('las teclas salen en distinto orden', () {
+      final orders = {
+        for (var seed = 0; seed < 8; seed++)
+          DictationKeyboard.keysFor('mariposa', random: Random(seed)).join(),
+      };
+      expect(orders.length, greaterThan(1));
+    });
+
+    testWidgets('tocar una letra la entrega y no abre el teclado', (
       tester,
     ) async {
+      final typed = <String>[];
       await tester.pumpWidget(
         _app(
-          DictationAnswerField(
-            controller: TextEditingController(),
-            enabled: true,
+          SizedBox(
+            width: 420,
+            height: 200,
+            child: DictationLetterKeyboard(
+              letters: const ['c', 'a', 's', 'z', 'e', 'o', 'k', 'q'],
+              enabled: true,
+              onLetter: typed.add,
+            ),
           ),
         ),
       );
 
-      final field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.autocorrect, isFalse);
-      expect(field.enableSuggestions, isFalse);
-      expect(field.enableIMEPersonalizedLearning, isFalse);
-      expect(field.textCapitalization, TextCapitalization.none);
-      expect(
-        field.spellCheckConfiguration,
-        const SpellCheckConfiguration.disabled(),
-      );
-      expect(field.keyboardType, TextInputType.text);
+      for (final letter in ['c', 'a', 's', 'a']) {
+        await tester.tap(find.text(letter));
+        await tester.pump();
+      }
+      expect(typed.join(), 'casa');
+      expect(find.byType(EditableText), findsNothing);
+      expect(tester.testTextInput.hasAnyClients, isFalse);
+      // Todas las teclas caben y miden al menos 48 dp.
+      for (final tile in find.byType(OptionTile).evaluate()) {
+        expect(tile.size!.shortestSide, greaterThanOrEqualTo(48));
+      }
     });
 
-    testWidgets('con el teclado abierto en celular el campo cabe en 80 dp', (
+    testWidgets('la casilla muestra la pista y luego lo escrito', (
       tester,
     ) async {
-      Future<double> heightOf({required bool dense}) async {
-        await tester.pumpWidget(
-          _app(
-            DictationAnswerField(
-              key: ValueKey(dense),
-              controller: TextEditingController(text: 'bicicleta'),
-              enabled: true,
-              dense: dense,
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        return tester.getSize(find.byType(DictationAnswerField)).height;
-      }
+      await tester.pumpWidget(
+        _app(const DictationAnswerField(text: '', enabled: true)),
+      );
+      expect(find.text(DictationAnswerField.hint), findsOneWidget);
 
-      final normal = await heightOf(dense: false);
-      final dense = await heightOf(dense: true);
-      expect(dense, lessThan(normal));
-      expect(dense, lessThanOrEqualTo(80));
+      await tester.pumpWidget(
+        _app(const DictationAnswerField(text: 'bicicleta', enabled: true)),
+      );
       expect(find.text('bicicleta'), findsOneWidget);
+      expect(find.text(DictationAnswerField.hint), findsNothing);
     });
   });
 

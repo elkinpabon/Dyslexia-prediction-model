@@ -2,30 +2,33 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 
-/// Campo de respuesta grande, centrado y amigable para que el niño
-/// escriba la palabra dictada.
+/// Casilla grande donde aparece lo que el niño va escribiendo con el
+/// mosaico de letras. No es un campo de texto: no abre el teclado del
+/// sistema.
 class DictationAnswerField extends StatelessWidget {
-  final TextEditingController controller;
+  /// Letras escritas hasta ahora.
+  final String text;
   final bool enabled;
-  final ValueChanged<String>? onChanged;
-  final VoidCallback? onSubmitted;
 
-  /// Versión baja para celular con el teclado abierto: queda tan poco alto
-  /// libre que el campo normal se recorta y el niño no ve lo que escribe.
-  final bool dense;
+  /// Versión baja para celulares en horizontal.
+  final bool compact;
 
   const DictationAnswerField({
     super.key,
-    required this.controller,
+    required this.text,
     required this.enabled,
-    this.onChanged,
-    this.onSubmitted,
-    this.dense = false,
+    this.compact = false,
   });
 
+  /// Texto de la casilla mientras está vacía.
+  static const String hint = 'Toca las letras';
+
+  static const double height = 88;
+  static const double compactHeight = 56;
   static const double _fontSize = 36;
-  static const double _denseFontSize = 30;
+  static const double _compactFontSize = 30;
   static const double _hintFontSize = 24;
+  static const double _compactHintFontSize = 20;
   static const double _letterSpacing = 4;
   static const double _borderWidth = 2.4;
   static const double _enabledBorderAlpha = 0.6;
@@ -36,14 +39,14 @@ class DictationAnswerField extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     const accent = AppColors.activityDictation;
+    final empty = text.isEmpty;
 
     return AnimatedContainer(
       duration: AppMotion.base,
       curve: AppMotion.standard,
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSpacing.xl,
-        vertical: dense ? 0 : AppSpacing.md,
-      ),
+      height: compact ? compactHeight : height,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: AppRadius.lgAll,
@@ -55,45 +58,24 @@ class DictationAnswerField extends StatelessWidget {
         ),
         boxShadow: AppShadows.low(accent),
       ),
-      child: TextField(
-        controller: controller,
-        enabled: enabled,
-        // El teclado no debe sugerir ni corregir la palabra: es un dictado y
-        // la ortografía la pone el niño. Al quitar las sugerencias Android
-        // muestra el teclado con fila de números, más alto: por eso existe
-        // [dense] para celular.
-        keyboardType: TextInputType.text,
-        autocorrect: false,
-        enableSuggestions: false,
-        enableIMEPersonalizedLearning: false,
-        textCapitalization: TextCapitalization.none,
-        spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
-        textInputAction: TextInputAction.done,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: dense ? _denseFontSize : _fontSize,
-          fontWeight: FontWeight.w800,
-          letterSpacing: _letterSpacing,
-          color: colors.textPrimary,
+      // Una palabra larga se encoge antes que salirse de la casilla.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          empty ? hint : text,
+          maxLines: 1,
+          style: empty
+              ? TextStyle(
+                  color: colors.textSecondary.withValues(alpha: _hintAlpha),
+                  fontSize: compact ? _compactHintFontSize : _hintFontSize,
+                )
+              : TextStyle(
+                  fontSize: compact ? _compactFontSize : _fontSize,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: _letterSpacing,
+                  color: colors.textPrimary,
+                ),
         ),
-        decoration: InputDecoration(
-          hintText: 'Escribe aquí...',
-          hintStyle: TextStyle(
-            color: colors.textSecondary.withValues(alpha: _hintAlpha),
-            fontSize: _hintFontSize,
-          ),
-          filled: false,
-          isDense: dense,
-          contentPadding: dense
-              ? const EdgeInsets.symmetric(vertical: AppSpacing.sm)
-              : null,
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          disabledBorder: InputBorder.none,
-        ),
-        onChanged: onChanged,
-        onSubmitted: (_) => onSubmitted?.call(),
       ),
     );
   }

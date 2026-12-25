@@ -197,6 +197,13 @@ modelo:
 4. Dictado auditivo.
 5. Detección de errores ortográficos.
 
+En el Dictado el niño no usa el teclado del sistema (sugiere y corrige la
+palabra): escribe tocando un mosaico de entre 8 y 12 letras minúsculas, que son
+las de la palabra dictada y las que se suelen confundir con ellas (b/d/p/q,
+m/n, c/s/z, b/v…). La tabla de confusiones está en
+`lib/features/activities/dictation/logic/dictation_keyboard.dart` y es un
+criterio de diseño del juego, no una tabla clínica.
+
 Su progreso no debe interpretarse como alerta ni evaluación de dislexia.
 
 ## Configuración y ejecución
@@ -247,11 +254,11 @@ exclusivas de desarrollo.
 cribado y los cinco juegos en tres tamaños (640×360, 891×411 y 1280×800) y
 fallan si alguna opción queda fuera de la pantalla, mide menos de 44 dp o hay
 que deslizar para verla. `games_layout_test.dart` comprueba además que en el
-Dictado, con el teclado abierto en un celular, lo que se escribe, «Escuchar de
-nuevo» y «Enviar» quedan a la vista. `child_experience_test.dart` verifica que
-el teclado del Dictado no sugiere ni corrige la palabra y que el cribado habla
-de «tareas» y los juegos de «rondas». No sustituyen la prueba en un dispositivo
-físico.
+Dictado se escribe tocando el mosaico de letras, sin campo de texto ni teclado
+del sistema. `child_experience_test.dart` verifica que el mosaico trae todas
+las letras de cada palabra más letras que se confunden con ellas (nunca el
+abecedario completo) y que el cribado habla de «tareas» y los juegos de
+«rondas». No sustituyen la prueba en un dispositivo físico.
 
 `resume_flows_test.dart` comprueba que cada juego se retoma en la ronda
 siguiente a la última guardada, tanto desde «Actividades recientes» como cuando

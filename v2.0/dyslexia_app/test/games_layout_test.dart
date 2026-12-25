@@ -2,6 +2,8 @@ import 'package:dyslexia_app/core/theme/app_theme.dart';
 import 'package:dyslexia_app/data/models/round_data.dart';
 import 'package:dyslexia_app/data/services/audio/audio_service.dart';
 import 'package:dyslexia_app/features/activities/dictation/text_rounds_screen.dart';
+import 'package:dyslexia_app/features/activities/dictation/widgets/dictation_answer_field.dart';
+import 'package:dyslexia_app/features/activities/dictation/widgets/dictation_letter_keyboard.dart';
 import 'package:dyslexia_app/features/activities/dictation/widgets/dictation_result_card.dart';
 import 'package:dyslexia_app/features/activities/dictation/widgets/listen_again_button.dart';
 import 'package:dyslexia_app/features/activities/memory/memory_rounds_screen.dart';
@@ -56,7 +58,8 @@ const _visibleTypes = <Type>[
   OptionTile,
   AppButton,
   ListenAgainButton,
-  TextField,
+  DictationAnswerField,
+  DictationDeleteKey,
   TargetLetterPanel,
   ListenPanel,
   SentenceBoard,
@@ -263,62 +266,43 @@ void main() {
         size,
         const TextRoundsActivityScreen(userId: 'tutor', childId: 'perfil'),
         rounds: (check) async {
-          await waitFor(tester, find.byType(TextField));
+          await waitFor(tester, find.byType(DictationLetterKeyboard));
           check('ronda 1');
-          await tester.enterText(find.byType(TextField), 'casa');
-          await wait(tester, 300);
-          await tester.tap(find.text('Enviar'));
-          await waitFor(tester, find.byType(DictationResultCard));
-          check('ronda 1 con resultado');
-        },
-      );
-      expect(problems, isEmpty, reason: problems.join('\n'));
-    });
-  }
 
-  // El teclado sin sugerencias de Android deja libres unos 110 dp de alto.
-  for (final size in const [Size(640, 360), Size(891, 411)]) {
-    testWidgets('Dictado Auditivo se puede escribir con el teclado abierto en '
-        '${size.width.round()}×${size.height.round()}', (tester) async {
-      const freeHeight = 110.0;
-      final problems = await play(
-        tester,
-        size,
-        const TextRoundsActivityScreen(userId: 'tutor', childId: 'perfil'),
-        rounds: (check) async {
-          await waitFor(tester, find.byType(TextField));
-          await tester.showKeyboard(find.byType(TextField));
-          tester.view.viewInsets = FakeViewPadding(
-            bottom: size.height - freeHeight,
-          );
-          await wait(tester, 600);
-          // Palabra corta: la fuente de las pruebas es más ancha que Lexend.
-          await tester.enterText(find.byType(TextField), 'casa');
-          await wait(tester, 300);
-          check('escribiendo');
-
-          // Lo que escribe, escuchar de nuevo y enviar quedan sobre el
-          // teclado; la barra de la ronda cede su sitio.
-          for (final type in [TextField, ListenAgainButton, AppButton]) {
-            expect(find.byType(type), findsOneWidget, reason: '$type');
-            expect(
-              tester.getRect(find.byType(type)).bottom,
-              lessThanOrEqualTo(freeHeight),
-              reason: '$type queda tapado por el teclado',
-            );
-          }
-          expect(find.text('casa'), findsOneWidget);
-          expect(find.text('Ronda 1/10'), findsNothing);
+          // Se escribe con el mosaico: no hay campo de texto ni teclado del
+          // sistema, y solo están las letras de la palabra y sus parecidas.
+          expect(find.byType(EditableText), findsNothing);
+          expect(tester.testTextInput.hasAnyClients, isFalse);
+          final keys = tester
+              .widgetList<OptionTile>(find.byType(OptionTile))
+              .toList();
+          expect(keys.length, inInclusiveRange(8, 12));
+          expect(find.text(DictationAnswerField.hint), findsOneWidget);
           expect(
-            tester.testTextInput.hasAnyClients,
-            isTrue,
-            reason: 'el campo perdió el foco al cambiar la disposición',
+            tester.widget<AppButton>(find.widgetWithText(AppButton, 'Enviar')),
+            isA<AppButton>().having((b) => b.onPressed, 'onPressed', isNull),
           );
 
+          final typed = keys.take(3).map((key) => key.text).join();
+          for (final key in keys.take(3)) {
+            await tester.tap(find.byKey(ValueKey('letra-${key.text}')));
+            await tester.pump();
+          }
+          expect(find.text(typed), findsOneWidget);
+          check('ronda 1 escribiendo');
+
+          // Borrar quita la última letra; tocarla de nuevo la repone.
+          await tester.tap(find.byType(DictationDeleteKey));
+          await tester.pump();
+          expect(find.text(typed.substring(0, 2)), findsOneWidget);
+          await tester.tap(find.byKey(ValueKey('letra-${keys[2].text}')));
+          await tester.pump();
+          expect(find.text(typed), findsOneWidget);
+          expect(tester.testTextInput.hasAnyClients, isFalse);
+
           await tester.tap(find.text('Enviar'));
-          tester.view.resetViewInsets();
           await waitFor(tester, find.byType(DictationResultCard));
-          expect(find.text('Ronda 1/10'), findsOneWidget);
+          expect(find.textContaining('Tu respuesta: $typed'), findsOneWidget);
           check('ronda 1 con resultado');
         },
       );
