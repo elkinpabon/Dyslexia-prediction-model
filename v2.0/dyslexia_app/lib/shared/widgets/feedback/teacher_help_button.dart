@@ -9,10 +9,14 @@ class TeacherHelpButton extends StatelessWidget {
   final TeacherHelp topic;
   final bool showLabel;
 
+  /// Color del botón cuando va sobre un fondo de color.
+  final Color? color;
+
   const TeacherHelpButton({
     super.key,
     required this.topic,
     this.showLabel = false,
+    this.color,
   });
 
   @override
@@ -113,6 +117,7 @@ class TeacherHelpButton extends StatelessWidget {
         message: title,
         child: TextButton.icon(
           style: TextButton.styleFrom(
+            foregroundColor: color,
             minimumSize: const Size(0, AppSpacing.huge),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           ),
@@ -122,6 +127,11 @@ class TeacherHelpButton extends StatelessWidget {
         ),
       );
     }
-    return IconButton(tooltip: title, icon: icon, onPressed: openHelp);
+    return IconButton(
+      tooltip: title,
+      icon: icon,
+      color: color,
+      onPressed: openHelp,
+    );
   }
 }

@@ -4,14 +4,19 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/round_data.dart';
 import '../../../shared/widgets/widgets.dart';
 
-/// Detalle por ronda: clicks, aciertos, fallos y barra de precisión.
+/// Detalle por ronda: toques, aciertos, fallos y barra de precisión.
 ///
-/// Preserva la información del detalle original (clicks | aciertos | fallos
-/// más el porcentaje de precisión con color semántico por ronda).
-class RoundsBreakdownList extends StatelessWidget {
+/// Con [collapsible] empieza plegado: las 32 tareas del cribado ocupan
+/// varias pantallas y no deben separar al adulto de la conclusión.
+class RoundsBreakdownList extends StatefulWidget {
   final List<RoundData> rounds;
+  final bool collapsible;
 
-  const RoundsBreakdownList({super.key, required this.rounds});
+  const RoundsBreakdownList({
+    super.key,
+    required this.rounds,
+    this.collapsible = false,
+  });
 
   /// Umbral visual: precisión "buena" por ronda (mismo criterio que la
   /// pantalla original).
@@ -19,23 +24,65 @@ class RoundsBreakdownList extends StatelessWidget {
   static const double _badgeSize = 40;
 
   @override
+  State<RoundsBreakdownList> createState() => _RoundsBreakdownListState();
+}
+
+class _RoundsBreakdownListState extends State<RoundsBreakdownList> {
+  late bool _open = !widget.collapsible;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final rounds = widget.rounds;
+    final title = Text(
+      widget.collapsible
+          ? 'Detalle de las ${rounds.length} tareas'
+          : 'Detalle de rondas',
+      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+    );
 
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Detalle de rondas',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+          if (!widget.collapsible)
+            title
+          else
+            Semantics(
+              button: true,
+              expanded: _open,
+              child: InkWell(
+                borderRadius: AppRadius.mdAll,
+                onTap: () => setState(() => _open = !_open),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Row(
+                    children: [
+                      Expanded(child: title),
+                      Text(
+                        _open ? 'Ocultar' : 'Ver',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Icon(
+                        _open
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded,
+                        color: AppColors.primary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          for (var i = 0; i < rounds.length; i++) ...[
-            if (i > 0) const SizedBox(height: AppSpacing.md),
-            _RoundRow(round: rounds[i]),
+          if (_open) ...[
+            const SizedBox(height: AppSpacing.lg),
+            for (var i = 0; i < rounds.length; i++) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.md),
+              _RoundRow(round: rounds[i]),
+            ],
           ],
         ],
       ),
@@ -86,7 +133,7 @@ class _RoundRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Clicks: ${round.clicks}  ·  Aciertos: ${round.hits}  ·  Fallos: ${round.misses}',
+                  'Toques: ${round.clicks}  ·  Aciertos: ${round.hits}  ·  Fallos: ${round.misses}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.textSecondary,
                   ),

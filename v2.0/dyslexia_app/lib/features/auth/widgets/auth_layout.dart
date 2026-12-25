@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/backgrounds/botanical_background.dart';
+import '../../../shared/widgets/backgrounds/wave_background.dart';
 import '../../../shared/widgets/controls/theme_toggle_button.dart';
 
 /// Layout responsivo de las pantallas de autenticación (landscape).
 ///
-/// - Fondo botánico discreto en los bordes.
-/// - Botón de tema claro/oscuro en la esquina superior derecha.
+/// - Fondo de ondas suaves, el mismo del menú principal.
+/// - Botón de tema claro/oscuro flotando en la esquina superior izquierda,
+///   sin quitarle alto al formulario.
 /// - Ancho >= [breakpoint]: branding a la izquierda y formulario a la
 ///   derecha, cada uno con su propio scroll para convivir con el teclado.
 /// - Ancho menor: columna única con scroll.
@@ -30,21 +31,9 @@ class AuthLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        if (showBackground) const Positioned.fill(child: BotanicalBackground()),
+        if (showBackground) const Positioned.fill(child: WaveBackground()),
         Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xxl,
-                AppSpacing.md,
-                AppSpacing.xl,
-                0,
-              ),
-              child: const Align(
-                alignment: Alignment.centerRight,
-                child: ThemeToggleButton(),
-              ),
-            ),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -66,7 +55,7 @@ class AuthLayout extends StatelessWidget {
                             child: SingleChildScrollView(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: AppSpacing.xxxl,
-                                vertical: AppSpacing.xxl,
+                                vertical: AppSpacing.lg,
                               ),
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
@@ -91,6 +80,8 @@ class AuthLayout extends StatelessWidget {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            // Deja libre la esquina del botón de tema.
+                            const SizedBox(height: AppSpacing.xxl),
                             branding,
                             const SizedBox(height: AppSpacing.xxl),
                             form,
@@ -103,6 +94,11 @@ class AuthLayout extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        const Positioned(
+          left: AppSpacing.lg,
+          top: AppSpacing.md,
+          child: ThemeToggleButton(),
         ),
       ],
     );

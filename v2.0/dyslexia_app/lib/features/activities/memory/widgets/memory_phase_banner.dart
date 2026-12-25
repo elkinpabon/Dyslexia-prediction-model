@@ -18,12 +18,19 @@ class MemoryPhaseBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const accent = AppColors.activityMemory;
+    final compact = context.isCompactLandscape;
+    final textTheme = Theme.of(context).textTheme;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xxl,
-        vertical: AppSpacing.lg,
-      ),
+      padding: compact
+          ? const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.md,
+            )
+          : const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xxl,
+              vertical: AppSpacing.lg,
+            ),
       decoration: BoxDecoration(
         color: accent.withValues(alpha: _fillAlpha),
         borderRadius: AppRadius.lgAll,
@@ -35,7 +42,7 @@ class MemoryPhaseBanner extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: _iconSize, color: accent),
+          Icon(icon, size: compact ? 26 : _iconSize, color: accent),
           const SizedBox(width: AppSpacing.md),
           Flexible(
             child: AnimatedSwitcher(
@@ -46,10 +53,8 @@ class MemoryPhaseBanner extends StatelessWidget {
                 text,
                 textAlign: TextAlign.center,
                 key: ValueKey(text),
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: accent,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: (compact ? textTheme.titleMedium : textTheme.titleLarge)
+                    ?.copyWith(color: accent, fontWeight: FontWeight.w800),
               ),
             ),
           ),

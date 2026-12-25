@@ -238,6 +238,18 @@ y el [modelo vigente](dyslexia_app/MODELO_BASE_DE_DATOS.md).
   evaluación final falla, conserva una cola local para reintentarla.
 - La eliminación local no ejecuta automáticamente el borrado remoto.
 - El panel consume listados paginados con un límite inicial de 200 registros.
-- Si el acierto queda por debajo del percentil 1 del entrenamiento y no hay
-  alerta, el resultado es “No concluyente”. Fuera de ese extremo el modelo
-  sigue discriminando poco entre perfiles con muchos fallos.
+- Sin alerta, el resultado es “No concluyente” si el acierto queda por debajo
+  del percentil 1 del entrenamiento o si el patrón de respuestas es atípico
+  (dos o más indicadores fuera del rango de entrenamiento y ninguno por rendir
+  mejor). Rendir mejor que los perfiles de entrenamiento no invalida un
+  resultado sin alerta.
+- Dentro del rango de entrenamiento el modelo no es monótono: en simulaciones
+  con las reglas de la app, los perfiles con más fallos no siempre reciben más
+  probabilidad que los de fallo moderado. Corregirlo exige reentrenar y validar
+  con datos propios de la app.
+- La app identifica cada prueba al enviarla: si se reenvía (por ejemplo, tras
+  un corte de red), el servidor devuelve el resultado ya guardado en lugar de
+  crear otro.
+- El servidor se detiene cuando no hay uso y puede tardar cerca de un minuto en
+  volver a responder. La app lo despierta al abrirse, espera hasta 75 s y avisa
+  mientras tanto.

@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../controllers/screening_test_controller.dart';
 import '../models/screening_phase.dart';
 import 'instruction_panel.dart';
+import 'phase_layout.dart';
 import 'letter_cell.dart';
 
 /// Fase de letra intrusa (tareas 36-41): tocar la letra que no pertenece
@@ -26,36 +27,31 @@ class WrongLetterPhaseView extends StatelessWidget {
     final word = task['word'] as String;
     final letters = word.split('');
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        InstructionPanel(
-          icon: Icons.search_rounded,
-          accent: phase.accent,
-          text: instruction,
-        ),
-        const SizedBox(height: AppSpacing.xxl),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: AppSpacing.xs,
-          children: List.generate(letters.length, (index) {
-            return LetterCell(
-              text: letters[index],
-              accent: phase.accent,
-              width: _width(letters.length),
-              height: _height(letters.length),
-              fontSize: _fontSize(letters.length),
-              onTap: () => controller.handleWrongLetterTap(index),
-            );
-          }),
-        ),
-        const SizedBox(height: AppSpacing.xxl),
-        PhaseHelpButton(
-          helpText: phase.helpText,
-          accent: phase.accent,
-          onSpeak: controller.speakHelp,
-        ),
-      ],
+    return PhaseLayout(
+      prompt: InstructionPanel(
+        icon: Icons.search_rounded,
+        accent: phase.accent,
+        text: instruction,
+      ),
+      answers: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: AppSpacing.xs,
+        children: List.generate(letters.length, (index) {
+          return LetterCell(
+            text: letters[index],
+            accent: phase.accent,
+            width: _width(letters.length),
+            height: _height(letters.length),
+            fontSize: _fontSize(letters.length),
+            onTap: () => controller.handleWrongLetterTap(index),
+          );
+        }),
+      ),
+      help: PhaseHelpButton(
+        helpText: phase.helpText,
+        accent: phase.accent,
+        onSpeak: controller.speakHelp,
+      ),
     );
   }
 }

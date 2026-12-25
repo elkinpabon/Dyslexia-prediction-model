@@ -8,6 +8,7 @@ import '../../../data/models/round_data.dart';
 import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
+import '../shared/activity_shell.dart';
 import '../shared/game_instructions_dialog.dart';
 import '../shared/activity_progress_scope.dart';
 import '../shared/round_order.dart';
@@ -298,14 +299,22 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final compact = context.isCompactLandscape;
     return AppScaffold(
       accent: _accent,
       body: Padding(
-        padding: AppSpacing.screen,
+        padding: compact
+            ? const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              )
+            : AppSpacing.screen,
         child: Column(
           children: [
             _buildTopBar(),
-            const SizedBox(height: AppSpacing.xl),
+            SizedBox(height: compact ? AppSpacing.sm : AppSpacing.xl),
             Expanded(
               child: Stack(
                 children: [
@@ -331,39 +340,62 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
   }
 
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        TapScale(
-          onTap: () => Navigator.of(context).pop(),
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            decoration: BoxDecoration(
-              color: _accent.withValues(alpha: 0.12),
-              borderRadius: AppRadius.mdAll,
-            ),
-            child: const Icon(Icons.arrow_back_rounded, color: _accent),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.lg),
-        Expanded(
-          child: RoundProgressHud(
-            currentRound: _currentRound,
-            totalRounds: DictationEvaluator.totalRounds,
-            accent: _accent,
-            trailing: [
-              HudChip(
-                icon: Icons.timer_rounded,
-                label: _formatTime(_totalSeconds),
-                color: _accent,
-              ),
-            ],
-          ),
+    return ActivityTopBar(
+      accent: _accent,
+      currentRound: _currentRound,
+      totalRounds: DictationEvaluator.totalRounds,
+      trailing: [
+        HudChip(
+          icon: Icons.timer_rounded,
+          label: _formatTime(_totalSeconds),
+          color: _accent,
         ),
       ],
     );
   }
 
   Widget _buildGameArea() {
+    final compact = context.isCompactLandscape;
+    final field = DictationAnswerField(
+      controller: _textController,
+      enabled: !_hasSubmitted,
+      onChanged: (value) => setState(() => _hasText = value.trim().isNotEmpty),
+      onSubmitted: _onSubmit,
+    );
+    final outcome = _buildOutcome(compact);
+    if (compact) {
+      // Escuchar a la izquierda y escribir a la derecha: caben a la vez y
+      // el campo queda arriba, visible aun con el teclado abierto.
+      return SingleChildScrollView(
+        key: const ValueKey('game'),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 2,
+              child: Column(
+                children: [
+                  const _DictationBanner(),
+                  const SizedBox(height: AppSpacing.md),
+                  ListenAgainButton(onTap: _playWord),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.lg),
+            Expanded(
+              flex: 3,
+              child: Column(
+                children: [
+                  field,
+                  const SizedBox(height: AppSpacing.md),
+                  outcome,
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return SingleChildScrollView(
       key: const ValueKey('game'),
       child: Center(
@@ -375,57 +407,57 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
               const SizedBox(height: AppSpacing.xxl),
               ListenAgainButton(onTap: _playWord),
               const SizedBox(height: AppSpacing.xxl),
-              DictationAnswerField(
-                controller: _textController,
-                enabled: !_hasSubmitted,
-                onChanged: (value) =>
-                    setState(() => _hasText = value.trim().isNotEmpty),
-                onSubmitted: _onSubmit,
-              ),
+              field,
               const SizedBox(height: AppSpacing.xxl),
-              AnimatedSwitcher(
-                duration: AppMotion.base,
-                switchInCurve: AppMotion.standard,
-                switchOutCurve: AppMotion.standard,
-                child: _hasSubmitted
-                    ? DictationResultCard(
-                        key: const ValueKey('result'),
-                        targetWord: _currentWord,
-                        userInput: _userInput,
-                        accuracy: DictationEvaluator.accuracyFor(
-                          hits: _correctClicks,
-                          targetWord: _currentWord,
-                        ),
-                        isSuccess: _feedbackCorrect,
-                      )
-                    : Wrap(
-                        key: const ValueKey('actions'),
-                        alignment: WrapAlignment.center,
-                        spacing: AppSpacing.md,
-                        runSpacing: AppSpacing.sm,
-                        children: [
-                          AppButton(
-                            label: 'Enviar',
-                            icon: Icons.send_rounded,
-                            size: AppButtonSize.large,
-                            color: _accent,
-                            onPressed: _hasText ? _onSubmit : null,
-                          ),
-                          const SizedBox(width: AppSpacing.lg),
-                          AppButton.ghost(
-                            label: 'Saltar',
-                            icon: Icons.skip_next_rounded,
-                            size: AppButtonSize.large,
-                            color: _accent,
-                            onPressed: _skipRound,
-                          ),
-                        ],
-                      ),
-              ),
+              outcome,
             ],
           ),
         ),
       ),
+    );
+  }
+
+  /// Botones para responder o, ya enviada, la corrección de la ronda.
+  Widget _buildOutcome(bool compact) {
+    final buttonSize = compact ? AppButtonSize.medium : AppButtonSize.large;
+    return AnimatedSwitcher(
+      duration: AppMotion.base,
+      switchInCurve: AppMotion.standard,
+      switchOutCurve: AppMotion.standard,
+      child: _hasSubmitted
+          ? DictationResultCard(
+              key: const ValueKey('result'),
+              targetWord: _currentWord,
+              userInput: _userInput,
+              accuracy: DictationEvaluator.accuracyFor(
+                hits: _correctClicks,
+                targetWord: _currentWord,
+              ),
+              isSuccess: _feedbackCorrect,
+            )
+          : Wrap(
+              key: const ValueKey('actions'),
+              alignment: WrapAlignment.center,
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
+              children: [
+                AppButton(
+                  label: 'Enviar',
+                  icon: Icons.send_rounded,
+                  size: buttonSize,
+                  color: _accent,
+                  onPressed: _hasText ? _onSubmit : null,
+                ),
+                const SizedBox(width: AppSpacing.lg),
+                AppButton.ghost(
+                  label: 'Saltar',
+                  icon: Icons.skip_next_rounded,
+                  size: buttonSize,
+                  color: _accent,
+                  onPressed: _skipRound,
+                ),
+              ],
+            ),
     );
   }
 }
@@ -442,12 +474,15 @@ class _DictationBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const accent = AppColors.activityDictation;
+    final compact = context.isCompactLandscape;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xxl,
-        vertical: AppSpacing.lg,
-      ),
+      padding: compact
+          ? const EdgeInsets.all(AppSpacing.md)
+          : const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xxl,
+              vertical: AppSpacing.lg,
+            ),
       decoration: BoxDecoration(
         color: accent.withValues(alpha: _fillAlpha),
         borderRadius: AppRadius.lgAll,

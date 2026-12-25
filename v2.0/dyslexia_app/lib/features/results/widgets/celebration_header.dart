@@ -2,18 +2,27 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 
-/// Cabecera celebratoria de la pantalla de resultados.
+/// Cabecera de la pantalla de resultados.
 ///
-/// Trofeo con entrada "playful" (una sola vez), mensaje de felicitación
-/// y chip con el número de rondas completadas.
+/// En los juegos de práctica celebra con un trofeo. En el cribado solo
+/// confirma que la prueba terminó: felicitar ahí se leería como un buen
+/// resultado, y la conclusión la da únicamente la evaluación.
 class CelebrationHeader extends StatelessWidget {
   final String activityName;
   final int roundsCompleted;
+
+  /// `false` en el cribado: sin trofeo ni felicitación.
+  final bool celebrate;
+
+  /// Versión reducida para celulares en horizontal.
+  final bool compact;
 
   const CelebrationHeader({
     super.key,
     required this.activityName,
     required this.roundsCompleted,
+    this.celebrate = true,
+    this.compact = false,
   });
 
   static const double _trophySize = 96;
@@ -24,6 +33,8 @@ class CelebrationHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.colors;
+    final tint = celebrate ? AppColors.warning : AppColors.primary;
+    final badge = compact ? 56.0 : _trophySize;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -36,26 +47,30 @@ class CelebrationHeader extends StatelessWidget {
           builder: (context, value, child) =>
               Transform.scale(scale: value, child: child),
           child: Container(
-            width: _trophySize,
-            height: _trophySize,
+            width: badge,
+            height: badge,
             decoration: BoxDecoration(
-              gradient: AppColors.gradientOf(AppColors.warning),
+              gradient: AppColors.gradientOf(tint),
               shape: BoxShape.circle,
-              boxShadow: AppShadows.high(AppColors.warning),
+              boxShadow: AppShadows.high(tint),
             ),
-            child: const Icon(
-              Icons.emoji_events_rounded,
-              size: _trophyIconSize,
+            child: Icon(
+              celebrate
+                  ? Icons.emoji_events_rounded
+                  : Icons.assignment_turned_in_rounded,
+              size: badge * _trophyIconSize / _trophySize,
               color: Colors.white,
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.xl),
+        SizedBox(height: compact ? AppSpacing.sm : AppSpacing.xl),
         Text(
-          '¡Lo lograste!',
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          celebrate ? '¡Lo lograste!' : 'Prueba completada',
+          style:
+              (compact
+                      ? theme.textTheme.titleLarge
+                      : theme.textTheme.headlineMedium)
+                  ?.copyWith(fontWeight: FontWeight.w800),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -66,18 +81,20 @@ class CelebrationHeader extends StatelessWidget {
           ),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: AppSpacing.md),
+        SizedBox(height: compact ? AppSpacing.sm : AppSpacing.md),
         Container(
-          padding: const EdgeInsets.symmetric(
+          padding: EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
-            vertical: AppSpacing.sm,
+            vertical: compact ? AppSpacing.xs : AppSpacing.sm,
           ),
           decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.12),
             borderRadius: AppRadius.pillAll,
           ),
           child: Text(
-            '$roundsCompleted tareas completadas',
+            compact
+                ? '$roundsCompleted tareas'
+                : '$roundsCompleted tareas completadas',
             style: theme.textTheme.labelLarge?.copyWith(
               color: AppColors.primary,
               fontWeight: FontWeight.w700,

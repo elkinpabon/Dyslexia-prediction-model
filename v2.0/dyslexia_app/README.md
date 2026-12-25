@@ -1,14 +1,17 @@
 # DyslexiaApp - aplicación de alerta temprana
 
-Aplicación Flutter orientada a tablet y uso horizontal. Ejecuta un cribado de
-32 tareas y solicita al backend una alerta orientativa de riesgo de dislexia.
+Aplicación Flutter de uso horizontal para tablet y celular. Ejecuta un cribado
+de 32 tareas y solicita al backend una alerta orientativa de riesgo de dislexia.
 
 La alerta **no diagnostica ni descarta dislexia**. Su objetivo es indicar cuándo
 resulta recomendable que un especialista realice las evaluaciones
 psicopedagógicas, neuropsicológicas o clínicas correspondientes.
 
 La tarjeta de resultado muestra una sola conclusión: riesgo bajo, medio o alto, o
-“resultado no concluyente” cuando hay demasiados fallos para estimarlo.
+“resultado no concluyente” cuando hay demasiados fallos o un patrón de
+respuestas demasiado atípico para estimarlo. En el cribado la pantalla de
+resultados muestra primero esa conclusión y no felicita: solo confirma que la
+prueba terminó.
 
 ## Funcionalidades
 
@@ -22,6 +25,9 @@ La tarjeta de resultado muestra una sola conclusión: riesgo bajo, medio o alto,
 - Informe PDF compartible para apoyar la consulta profesional.
 - Cinco juegos de práctica con instrucciones escritas y habladas, que esperan
   a que se pulse **A jugar** antes de comenzar.
+- Cribado y juegos completos en pantalla también en un celular horizontal: la
+  consigna va a un lado y las respuestas al otro, las cuadrículas se reparten
+  en más columnas y nada exige deslizar para responder.
 - Historial y estadísticas locales por niño.
 - Cuentas, perfiles y consentimiento almacenados en el dispositivo.
 - Voz Katherine en español desde el backend (ElevenLabs), con audio WAV y
@@ -236,6 +242,11 @@ real para verificar registro, cierre y reapertura, migración de versiones y
 contraseñas antiguas, recuperación y conservación de una base que no puede abrirse.
 En Windows utiliza la biblioteca SQLite del sistema; las dependencias FFI son
 exclusivas de desarrollo.
+
+`screening_layout_test.dart` y `games_layout_test.dart` abren las 32 tareas del
+cribado y los cinco juegos en tres tamaños (640×360, 891×411 y 1280×800) y
+fallan si alguna opción queda fuera de la pantalla, mide menos de 44 dp o hay
+que deslizar para verla. No sustituyen la prueba en un dispositivo físico.
 
 ## Alcance y limitaciones
 

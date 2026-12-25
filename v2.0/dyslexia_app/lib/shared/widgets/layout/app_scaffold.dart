@@ -12,6 +12,9 @@ class AppScaffold extends StatelessWidget {
   final bool useGradient;
   final Color? accent;
 
+  /// Decoración detrás del contenido; llega hasta los bordes de la pantalla.
+  final Widget? background;
+
   const AppScaffold({
     super.key,
     required this.body,
@@ -19,6 +22,7 @@ class AppScaffold extends StatelessWidget {
     this.floatingActionButton,
     this.useGradient = true,
     this.accent,
+    this.background,
   });
 
   @override
@@ -46,7 +50,14 @@ class AppScaffold extends StatelessWidget {
               : null,
           color: useGradient ? null : colors.background,
         ),
-        child: SafeArea(child: body),
+        child: background == null
+            ? SafeArea(child: body)
+            : Stack(
+                children: [
+                  Positioned.fill(child: background!),
+                  SafeArea(child: body),
+                ],
+              ),
       ),
     );
   }

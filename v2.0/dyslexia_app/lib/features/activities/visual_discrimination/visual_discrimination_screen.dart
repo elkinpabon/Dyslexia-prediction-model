@@ -265,6 +265,7 @@ class _VisualDiscriminationActivityScreenState
   @override
   Widget build(BuildContext context) {
     final spec = _spec;
+    final compact = context.isCompactLandscape;
 
     return ActivityShell(
       title: 'Discriminación Visual',
@@ -281,20 +282,26 @@ class _VisualDiscriminationActivityScreenState
                 // Panel izquierdo: letra objetivo + métricas en vivo.
                 Expanded(
                   flex: 2,
-                  child: SingleChildScrollView(
-                    child: TargetLetterPanel(
-                      targetLetter: spec.targetLetter,
-                      accent: _accent,
-                      clicks: _clicks,
-                      hits: _hits,
-                      misses: _misses,
-                    ),
+                  child: Builder(
+                    builder: (context) {
+                      final panel = TargetLetterPanel(
+                        targetLetter: spec.targetLetter,
+                        accent: _accent,
+                        clicks: _clicks,
+                        hits: _hits,
+                        misses: _misses,
+                      );
+                      return compact
+                          ? FitToScreen(child: panel)
+                          : SingleChildScrollView(child: panel);
+                    },
                   ),
                 ),
-                const SizedBox(width: AppSpacing.xxl),
-                // Área de juego: grid de letras + flash de feedback.
+                SizedBox(width: compact ? AppSpacing.lg : AppSpacing.xxl),
+                // Área de juego: grid de letras + flash de feedback. En
+                // celular recibe más ancho: es lo que el niño toca.
                 Expanded(
-                  flex: 3,
+                  flex: compact ? 5 : 3,
                   child: Stack(
                     children: [
                       AnimatedSwitcher(

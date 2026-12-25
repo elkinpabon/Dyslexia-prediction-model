@@ -8,7 +8,8 @@ abstract final class AppConstants {
   //   flutter build apk --dart-define=API_URL=https://mi-backend/api
   static const String apiBaseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: "https://dyslexiapp-web.agreeablerock-74ad6cd1.canadacentral.azurecontainerapps.io/api",
+    defaultValue:
+        "https://dyslexiapp-web.agreeablerock-74ad6cd1.canadacentral.azurecontainerapps.io/api",
   );
 
   /// Clave compartida con el backend (header X-Api-Key). Sobreescribir en
@@ -18,7 +19,12 @@ abstract final class AppConstants {
     defaultValue: 'dyslexia-dev-key',
   );
 
-  static const Duration apiTimeout = Duration(seconds: 30);
+  /// El servidor se apaga cuando nadie lo usa y tarda hasta unos 50 s en
+  /// volver a arrancar: la espera debe cubrir ese arranque en frío.
+  static const Duration apiTimeout = Duration(seconds: 75);
+
+  /// A partir de aquí se avisa de que el servidor está arrancando.
+  static const Duration slowServerNotice = Duration(seconds: 8);
 
   // ---- Población objetivo del proyecto ----
   static const int minChildAge = 7;

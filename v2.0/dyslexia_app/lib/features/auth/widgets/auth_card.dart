@@ -5,17 +5,20 @@ import '../../../core/theme/app_theme.dart';
 /// Tarjeta contenedora de los formularios de autenticación:
 /// icono, título, subtítulo y contenido, con bordes redondeados y sombra
 /// suave de marca.
+///
+/// Sin [icon] ni [subtitle] queda solo el título, alineado a la izquierda:
+/// es la versión ligera que usa el inicio de sesión.
 class AuthCard extends StatelessWidget {
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final Widget child;
-  final IconData icon;
+  final IconData? icon;
 
   const AuthCard({
     super.key,
     required this.title,
-    required this.subtitle,
     required this.child,
+    this.subtitle,
     this.icon = Icons.auto_stories_rounded,
   });
 
@@ -26,7 +29,7 @@ class AuthCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.xxl),
+      padding: EdgeInsets.all(icon == null ? AppSpacing.xl : AppSpacing.xxl),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: AppRadius.xlAll,
@@ -51,34 +54,42 @@ class AuthCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: Alignment.center,
-            child: Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                gradient: AppColors.primaryGradient,
-                borderRadius: BorderRadius.circular(19),
-                boxShadow: AppShadows.medium(AppColors.primary),
+          if (icon != null) ...[
+            Align(
+              alignment: Alignment.center,
+              child: Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  gradient: AppColors.primaryGradient,
+                  borderRadius: BorderRadius.circular(19),
+                  boxShadow: AppShadows.medium(AppColors.primary),
+                ),
+                child: Icon(icon, color: Colors.white, size: 30),
               ),
-              child: Icon(icon, color: Colors.white, size: 30),
             ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.lg),
+          ],
           Text(
             title,
-            textAlign: TextAlign.center,
-            style: textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w800,
+            textAlign: icon == null ? TextAlign.start : TextAlign.center,
+            style:
+                (icon == null
+                        ? textTheme.headlineSmall
+                        : textTheme.headlineMedium)
+                    ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              subtitle!,
+              textAlign: icon == null ? TextAlign.start : TextAlign.center,
+              style: textTheme.bodyMedium?.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
-          ),
-          const SizedBox(height: AppSpacing.xxl),
+          ],
+          SizedBox(height: icon == null ? AppSpacing.lg : AppSpacing.xxl),
           child,
         ],
       ),

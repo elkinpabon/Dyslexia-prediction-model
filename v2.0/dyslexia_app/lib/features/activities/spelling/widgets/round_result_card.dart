@@ -38,24 +38,26 @@ class RoundResultCard extends StatelessWidget {
             color: color,
           ),
           const SizedBox(width: AppSpacing.lg),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Errores encontrados: ${evaluation.hits} de ${evaluation.totalErrors}',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Errores encontrados: ${evaluation.hits} de ${evaluation.totalErrors}',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              Text(
-                'Falsos positivos: ${evaluation.falsePositives} · '
-                'Precisión: $accuracyPercent%',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.textSecondary,
+                Text(
+                  'Falsos positivos: ${evaluation.falsePositives} · '
+                  'Precisión: $accuracyPercent%',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

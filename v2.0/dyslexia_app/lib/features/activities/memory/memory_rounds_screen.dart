@@ -8,6 +8,7 @@ import '../../../data/models/round_data.dart';
 import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
+import '../shared/activity_shell.dart';
 import '../shared/game_instructions_dialog.dart';
 import '../shared/activity_progress_scope.dart';
 import 'logic/memory_round_generator.dart';
@@ -271,36 +272,75 @@ class _MemoryRoundsActivityScreenState
 
   @override
   Widget build(BuildContext context) {
+    final compact = context.isCompactLandscape;
+    final banner = MemoryPhaseBanner(
+      icon: switch (_phase) {
+        _MemoryPhase.showing => Icons.visibility_rounded,
+        _MemoryPhase.input => Icons.touch_app_rounded,
+        _ => Icons.psychology_rounded,
+      },
+      text: switch (_phase) {
+        _MemoryPhase.showing => 'Memoriza la secuencia...',
+        _MemoryPhase.input => '¡Repite la secuencia!',
+        _ => 'Preparado...',
+      },
+    );
+    final answering =
+        _phase == _MemoryPhase.input || _phase == _MemoryPhase.feedback;
+    final content = AnimatedSwitcher(
+      duration: AppMotion.base,
+      switchInCurve: AppMotion.standard,
+      switchOutCurve: AppMotion.standard,
+      child: _buildPhaseContent(compact),
+    );
     return AppScaffold(
       accent: _accent,
       body: Padding(
-        padding: AppSpacing.screen,
+        padding: compact
+            ? const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              )
+            : AppSpacing.screen,
         child: Column(
           children: [
             _buildTopBar(),
-            const SizedBox(height: AppSpacing.xl),
-            MemoryPhaseBanner(
-              icon: switch (_phase) {
-                _MemoryPhase.showing => Icons.visibility_rounded,
-                _MemoryPhase.input => Icons.touch_app_rounded,
-                _ => Icons.psychology_rounded,
-              },
-              text: switch (_phase) {
-                _MemoryPhase.showing => 'Memoriza la secuencia...',
-                _MemoryPhase.input => '¡Repite la secuencia!',
-                _ => 'Preparado...',
-              },
-            ),
-            const SizedBox(height: AppSpacing.xl),
+            SizedBox(height: compact ? AppSpacing.sm : AppSpacing.xl),
+            if (!compact) ...[banner, const SizedBox(height: AppSpacing.xl)],
             Expanded(
               child: Stack(
                 children: [
-                  AnimatedSwitcher(
-                    duration: AppMotion.base,
-                    switchInCurve: AppMotion.standard,
-                    switchOutCurve: AppMotion.standard,
-                    child: _buildPhaseContent(),
-                  ),
+                  // En celular la consigna y la secuencia van a la
+                  // izquierda y las teclas a la derecha: todo a la vista.
+                  if (compact)
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: FitToScreen(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                banner,
+                                if (answering) ...[
+                                  const SizedBox(height: AppSpacing.md),
+                                  MemorySlotRow(
+                                    target: _targetSequence,
+                                    user: _userSequence,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.lg),
+                        Expanded(flex: 3, child: content),
+                      ],
+                    )
+                  else
+                    content,
                   AnswerFeedbackOverlay(
                     show: _showFeedback,
                     correct: _feedbackCorrect,
@@ -315,39 +355,21 @@ class _MemoryRoundsActivityScreenState
   }
 
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        TapScale(
-          onTap: () => Navigator.of(context).pop(),
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            decoration: BoxDecoration(
-              color: _accent.withValues(alpha: 0.12),
-              borderRadius: AppRadius.mdAll,
-            ),
-            child: const Icon(Icons.arrow_back_rounded, color: _accent),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.lg),
-        Expanded(
-          child: RoundProgressHud(
-            currentRound: _currentRound,
-            totalRounds: MemoryRoundGenerator.totalRounds,
-            accent: _accent,
-            trailing: [
-              HudChip(
-                icon: Icons.timer_rounded,
-                label: _formatTime(_totalSeconds),
-                color: _accent,
-              ),
-            ],
-          ),
+    return ActivityTopBar(
+      accent: _accent,
+      currentRound: _currentRound,
+      totalRounds: MemoryRoundGenerator.totalRounds,
+      trailing: [
+        HudChip(
+          icon: Icons.timer_rounded,
+          label: _formatTime(_totalSeconds),
+          color: _accent,
         ),
       ],
     );
   }
 
-  Widget _buildPhaseContent() {
+  Widget _buildPhaseContent(bool compact) {
     switch (_phase) {
       case _MemoryPhase.preparing:
         return const _PreparingView(key: ValueKey('preparing'));
@@ -365,6 +387,15 @@ class _MemoryRoundsActivityScreenState
         );
       case _MemoryPhase.input:
       case _MemoryPhase.feedback:
+        if (compact) {
+          return MemoryElementGrid(
+            key: const ValueKey('input'),
+            elements: MemoryRoundGenerator.elements,
+            enabled: _phase == _MemoryPhase.input,
+            onElementTap: _onElementTap,
+            fill: true,
+          );
+        }
         return SingleChildScrollView(
           key: const ValueKey('input'),
           child: Column(

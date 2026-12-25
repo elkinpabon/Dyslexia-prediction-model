@@ -3,12 +3,19 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/feedback/teacher_help_button.dart';
 
+/// Tarjeta de acceso del menú principal: fondo de color propio, icono
+/// grande y un dibujo de fondo que identifica la actividad de un vistazo.
 class MainMenuCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final String description;
+
+  /// Icono del distintivo junto al título.
   final IconData icon;
-  final Color accent;
+
+  /// Dibujo grande y tenue del fondo.
+  final IconData decorIcon;
+  final Gradient gradient;
   final String actionLabel;
   final TeacherHelp helpTopic;
   final VoidCallback onTap;
@@ -19,7 +26,8 @@ class MainMenuCard extends StatelessWidget {
     required this.subtitle,
     required this.description,
     required this.icon,
-    required this.accent,
+    required this.decorIcon,
+    required this.gradient,
     required this.onTap,
     required this.helpTopic,
     required this.actionLabel,
@@ -28,60 +36,130 @@ class MainMenuCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Material(
-      color: colors.surface,
-      shape: RoundedRectangleBorder(
+    final deep = gradient.colors.last;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: gradient,
         borderRadius: AppRadius.lgAll,
-        side: BorderSide(color: colors.outlineVariant),
+        boxShadow: AppShadows.medium(deep),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
+      child: Stack(
+        children: [
+          // Adornos: no reciben toques ni se anuncian al lector de pantalla.
+          Positioned(
+            right: -34,
+            top: -46,
+            child: _Bubble(size: 150, alpha: 0.10),
+          ),
+          Positioned(
+            right: -16,
+            bottom: -26,
+            child: ExcludeSemantics(
+              child: Icon(
+                decorIcon,
+                size: 148,
+                color: Colors.white.withValues(alpha: 0.16),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(AppSpacing.sm),
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.12),
-                        borderRadius: AppRadius.mdAll,
-                      ),
-                      child: Icon(icon, color: accent),
+                    Row(
+                      children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(icon, color: deep, size: 30),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                subtitle,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Text(title, style: theme.textTheme.titleMedium),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      description,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                ),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: deep,
+                      ),
+                      onPressed: onTap,
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: Text(actionLabel),
+                    ),
+                    TeacherHelpButton(
+                      topic: helpTopic,
+                      showLabel: true,
+                      color: Colors.white,
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(subtitle, style: theme.textTheme.labelLarge),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  description,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
               ],
             ),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              children: [
-                FilledButton(onPressed: onTap, child: Text(actionLabel)),
-                TeacherHelpButton(topic: helpTopic, showLabel: true),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  final double size;
+  final double alpha;
+
+  const _Bubble({required this.size, required this.alpha});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: alpha),
+        shape: BoxShape.circle,
       ),
     );
   }

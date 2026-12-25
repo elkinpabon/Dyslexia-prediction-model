@@ -101,101 +101,131 @@ class _GameInstructionsDialogState extends State<GameInstructionsDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.xxl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+    final compact = context.isCompactLandscape;
+    final intro = widget.isResuming ? 'Retoma tu práctica' : 'Antes de jugar';
+    final close = IconButton(
+      tooltip: 'Volver al menú',
+      onPressed: () => Navigator.pop(context, false),
+      icon: const Icon(Icons.close_rounded),
+    );
+    return DialogFrame(
+      maxWidth: 560,
+      padding: AppSpacing.xxl,
+      actions: LayoutBuilder(
+        builder: (context, constraints) {
+          final listen = AppButton.outline(
+            label: 'Escuchar',
+            icon: Icons.volume_up_rounded,
+            color: widget.accent,
+            expanded: true,
+            isLoading: _reading,
+            onPressed: _reading ? null : _read,
+          );
+          final start = AppButton(
+            label: widget.isResuming ? 'Continuar' : 'A jugar',
+            icon: Icons.play_arrow_rounded,
+            color: widget.accent,
+            expanded: true,
+            onPressed: _starting ? null : _start,
+          );
+          if (constraints.maxWidth < 420) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                listen,
+                const SizedBox(height: AppSpacing.md),
+                start,
+              ],
+            );
+          }
+          return Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.isResuming
-                          ? 'Retoma tu práctica'
-                          : 'Antes de jugar',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: widget.accent,
+              Expanded(child: listen),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(child: start),
+            ],
+          );
+        },
+      ),
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (compact)
+            // En celular todo el encabezado va en una fila: el alto es
+            // para la explicación.
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: widget.accent.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(widget.icon, size: 24, color: widget.accent),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        intro,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: widget.accent,
+                        ),
                       ),
+                      Text(
+                        widget.title,
+                        style: theme.textTheme.titleLarge,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                close,
+              ],
+            )
+          else ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    intro,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: widget.accent,
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Volver al menú',
-                    onPressed: () => Navigator.pop(context, false),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: widget.accent.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
                 ),
-                child: Icon(widget.icon, color: widget.accent, size: 38),
+                close,
+              ],
+            ),
+            DialogHeading(
+              icon: widget.icon,
+              color: widget.accent,
+              title: widget.title,
+            ),
+          ],
+          SizedBox(height: compact ? AppSpacing.sm : AppSpacing.xl),
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(compact ? AppSpacing.md : AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: context.colors.surfaceAlt,
+              borderRadius: AppRadius.mdAll,
+            ),
+            child: Text(
+              widget.instructions,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                height: compact ? 1.4 : 1.65,
               ),
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                widget.title,
-                style: theme.textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: context.colors.surfaceAlt,
-                  borderRadius: AppRadius.mdAll,
-                ),
-                child: Text(
-                  widget.instructions,
-                  style: theme.textTheme.bodyLarge?.copyWith(height: 1.65),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final listen = AppButton.outline(
-                    label: 'Escuchar',
-                    icon: Icons.volume_up_rounded,
-                    color: widget.accent,
-                    expanded: true,
-                    isLoading: _reading,
-                    onPressed: _reading ? null : _read,
-                  );
-                  final start = AppButton(
-                    label: widget.isResuming ? 'Continuar' : 'A jugar',
-                    icon: Icons.play_arrow_rounded,
-                    color: widget.accent,
-                    expanded: true,
-                    onPressed: _starting ? null : _start,
-                  );
-                  if (constraints.maxWidth < 420) {
-                    return Column(
-                      children: [
-                        listen,
-                        const SizedBox(height: AppSpacing.md),
-                        start,
-                      ],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(child: listen),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(child: start),
-                    ],
-                  );
-                },
-              ),
-            ],
+              textAlign: TextAlign.center,
+            ),
           ),
-        ),
+          if (!compact) const SizedBox(height: AppSpacing.md),
+        ],
       ),
     );
   }

@@ -55,9 +55,10 @@ class SentenceBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final compact = context.isCompactLandscape;
 
     return Container(
-      padding: AppSpacing.card,
+      padding: compact ? const EdgeInsets.all(AppSpacing.md) : AppSpacing.card,
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: AppRadius.xlAll,
@@ -66,20 +67,33 @@ class SentenceBoard extends StatelessWidget {
       ),
       child: Center(
         child: Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.md,
+          spacing: compact ? AppSpacing.sm : AppSpacing.md,
+          runSpacing: compact ? AppSpacing.sm : AppSpacing.md,
           alignment: WrapAlignment.center,
           children: [
             for (int index = 0; index < sentence.words.length; index++)
               Builder(
                 builder: (context) {
                   final (state, tileAccent) = _visualFor(index);
-                  return OptionTile(
-                    text: sentence.words[index],
-                    fontSize: _wordFontSize,
-                    accent: tileAccent,
-                    state: state,
-                    onTap: submitted ? null : () => onWordTap(index),
+                  // Sin esto cada palabra se estira a todo el ancho y la
+                  // frase deja de leerse como una frase.
+                  return IntrinsicWidth(
+                    child: OptionTile(
+                      text: sentence.words[index],
+                      fontSize: compact ? 24 : _wordFontSize,
+                      padding: compact
+                          ? const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
+                              vertical: AppSpacing.md,
+                            )
+                          : const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.xl,
+                              vertical: AppSpacing.lg,
+                            ),
+                      accent: tileAccent,
+                      state: state,
+                      onTap: submitted ? null : () => onWordTap(index),
+                    ),
                   );
                 },
               ),

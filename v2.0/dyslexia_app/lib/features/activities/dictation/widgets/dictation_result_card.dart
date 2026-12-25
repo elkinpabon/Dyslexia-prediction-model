@@ -29,11 +29,28 @@ class DictationResultCard extends StatelessWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final tone = isSuccess ? AppColors.success : AppColors.warning;
+    final compact = context.isCompactLandscape;
+
+    final icon = Icon(
+      isSuccess ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+      size: compact ? 32 : _iconSize,
+      color: tone,
+    );
+    final answer = Text(
+      'Palabra correcta: $targetWord',
+      textAlign: compact ? TextAlign.start : TextAlign.center,
+      style: (compact ? textTheme.titleMedium : textTheme.titleLarge)?.copyWith(
+        fontWeight: FontWeight.w800,
+        color: colors.textPrimary,
+      ),
+    );
 
     return FadeSlideIn(
       child: Container(
         width: double.infinity,
-        padding: AppSpacing.card,
+        padding: compact
+            ? const EdgeInsets.all(AppSpacing.md)
+            : AppSpacing.card,
         decoration: BoxDecoration(
           color: tone.withValues(alpha: _fillAlpha),
           borderRadius: AppRadius.lgAll,
@@ -42,42 +59,53 @@ class DictationResultCard extends StatelessWidget {
             width: _borderWidth,
           ),
         ),
-        child: Column(
-          children: [
-            Icon(
-              isSuccess
-                  ? Icons.check_circle_rounded
-                  : Icons.error_outline_rounded,
-              size: _iconSize,
-              color: tone,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Palabra correcta: $targetWord',
-              textAlign: TextAlign.center,
-              style: textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: colors.textPrimary,
+        // En celular va en una fila: bajo el campo queda poco alto.
+        child: compact
+            ? Row(
+                children: [
+                  icon,
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        answer,
+                        Text(
+                          'Tu respuesta: $userInput · '
+                          'Precisión: ${(accuracy * 100).toStringAsFixed(0)}%',
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                children: [
+                  icon,
+                  const SizedBox(height: AppSpacing.md),
+                  answer,
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Tu respuesta: $userInput',
+                    textAlign: TextAlign.center,
+                    style: textTheme.titleMedium?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Precisión: ${(accuracy * 100).toStringAsFixed(0)}%',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: tone,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Tu respuesta: $userInput',
-              textAlign: TextAlign.center,
-              style: textTheme.titleMedium?.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Precisión: ${(accuracy * 100).toStringAsFixed(0)}%',
-              style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: tone,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

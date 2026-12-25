@@ -21,7 +21,8 @@ class RegisterScreen extends StatefulWidget {
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends State<RegisterScreen>
+    with SlowServerHint<RegisterScreen> {
   final _logger = Logger();
   final _nameController = TextEditingController();
   final _ageController = TextEditingController();
@@ -34,6 +35,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _isLoading = false;
   bool _isTeacher = false;
   String? _errorMessage;
+
+  /// Tras un envío fallido, los errores se corrigen en vivo.
+  bool _submitted = false;
 
   @override
   void dispose() {
@@ -49,9 +53,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _register() async {
     if (_isLoading) return;
     if (!_formKey.currentState!.validate()) {
-      setState(
-        () => _errorMessage = 'Revisa los campos marcados antes de continuar.',
-      );
+      setState(() {
+        _submitted = true;
+        _errorMessage = 'Revisa los campos marcados antes de continuar.';
+      });
       return;
     }
     FocusScope.of(context).unfocus();
@@ -60,6 +65,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _isLoading = true;
       _errorMessage = null;
     });
+    watchSlowServer();
 
     try {
       final newUser = await MobileAuthService().register(
@@ -72,9 +78,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
 
       if (mounted) {
-        Navigator.of(
-          context,
-        ).pushReplacementNamed(AppRoutes.home, arguments: newUser.id);
+        // El inicio pasa a ser la única pantalla: si quedara el login
+        // debajo, «Volver al inicio» o el botón atrás llevarían a él.
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          AppRoutes.home,
+          (_) => false,
+          arguments: newUser.id,
+        );
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _errorMessage = e.message);
@@ -86,6 +96,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
       }
     } finally {
+      stopWatchingSlowServer();
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -121,9 +132,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   passwordController: _passwordController,
                   confirmPasswordController: _confirmPasswordController,
                   isLoading: _isLoading,
+                  validateLive: _submitted,
                   isTeacher: _isTeacher,
                   onRoleChanged: (value) => setState(() => _isTeacher = value),
-                  errorMessage: _errorMessage,
+                  errorMessage: serverIsSlow
+                      ? SlowServerHint.message
+                      : _errorMessage,
+                  messageType: serverIsSlow
+                      ? StatusBannerType.info
+                      : StatusBannerType.error,
                   onSubmit: _register,
                 ),
               ),
@@ -151,9 +168,13 @@ class _RegisterForm extends StatelessWidget {
   final TextEditingController passwordController;
   final TextEditingController confirmPasswordController;
   final bool isLoading;
+
+  /// `true` después del primer envío fallido.
+  final bool validateLive;
   final bool isTeacher;
   final ValueChanged<bool> onRoleChanged;
   final String? errorMessage;
+  final StatusBannerType messageType;
   final VoidCallback onSubmit;
 
   const _RegisterForm({
@@ -165,17 +186,25 @@ class _RegisterForm extends StatelessWidget {
     required this.passwordController,
     required this.confirmPasswordController,
     required this.isLoading,
+    required this.validateLive,
     required this.isTeacher,
     required this.onRoleChanged,
     required this.errorMessage,
+    required this.messageType,
     required this.onSubmit,
   });
+
+  /// Cada campo avisa de su error al salir de él, no mientras se escribe
+  /// ni por tocar otro campo.
+  static const _onLeave = AutovalidateMode.onUnfocus;
 
   @override
   Widget build(BuildContext context) {
     return Form(
       key: formKey,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
+      autovalidateMode: validateLive
+          ? AutovalidateMode.onUserInteraction
+          : AutovalidateMode.disabled,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -192,6 +221,7 @@ class _RegisterForm extends StatelessWidget {
           AppTextField(
             controller: nameController,
             enabled: !isLoading,
+            autovalidateMode: _onLeave,
             label: 'Nombre Completo',
             hint: 'Tu nombre completo',
             prefixIcon: Icons.person_outline,
@@ -210,6 +240,7 @@ class _RegisterForm extends StatelessWidget {
           AppTextField(
             controller: ageController,
             enabled: !isLoading,
+            autovalidateMode: _onLeave,
             label: 'Edad',
             hint: 'Tu edad',
             prefixIcon: Icons.cake_outlined,
@@ -230,6 +261,7 @@ class _RegisterForm extends StatelessWidget {
           AppTextField(
             controller: usernameController,
             enabled: !isLoading,
+            autovalidateMode: _onLeave,
             label: 'Usuario',
             autocorrect: false,
             autofillHints: const [AutofillHints.newUsername],
@@ -248,6 +280,7 @@ class _RegisterForm extends StatelessWidget {
           AppTextField(
             controller: emailController,
             enabled: !isLoading,
+            autovalidateMode: _onLeave,
             label: 'Email',
             autocorrect: false,
             autofillHints: const [AutofillHints.email],
@@ -271,6 +304,7 @@ class _RegisterForm extends StatelessWidget {
           AppTextField(
             controller: passwordController,
             enabled: !isLoading,
+            autovalidateMode: _onLeave,
             label: 'Contraseña',
             autofillHints: const [AutofillHints.newPassword],
             hint: 'Mínimo 8 caracteres, con letras y números',
@@ -298,6 +332,7 @@ class _RegisterForm extends StatelessWidget {
           AppTextField(
             controller: confirmPasswordController,
             enabled: !isLoading,
+            autovalidateMode: _onLeave,
             label: 'Confirmar Contraseña',
             hint: 'Repite tu contraseña',
             prefixIcon: Icons.lock_outline,
@@ -328,9 +363,14 @@ class _RegisterForm extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 OutlinedButton.icon(
+                  // Sin campo activo, el teclado no reaparece al volver y
+                  // la casilla de aceptación queda a la vista.
                   onPressed: isLoading
                       ? null
-                      : () => context.pushScreen(const TermsScreen()),
+                      : () {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          context.pushScreen(const TermsScreen());
+                        },
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, AppSpacing.huge),
                   ),
@@ -353,7 +393,12 @@ class _RegisterForm extends StatelessWidget {
                           'He leído y acepto los términos y condiciones',
                         ),
                         value: field.value ?? false,
-                        onChanged: isLoading ? null : field.didChange,
+                        onChanged: isLoading
+                            ? null
+                            : (accepted) {
+                                FocusManager.instance.primaryFocus?.unfocus();
+                                field.didChange(accepted);
+                              },
                       ),
                       if (field.hasError)
                         Semantics(
@@ -372,7 +417,7 @@ class _RegisterForm extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xxl),
-          AuthFormMessage(message: errorMessage),
+          AuthFormMessage(message: errorMessage, type: messageType),
           AppButton.primary(
             label: isLoading ? 'Registrando...' : 'Crear Cuenta',
             icon: Icons.app_registration,

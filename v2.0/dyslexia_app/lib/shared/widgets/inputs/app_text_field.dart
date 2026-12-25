@@ -30,6 +30,9 @@ class AppTextField extends StatefulWidget {
   final TextAlign textAlign;
   final TextStyle? style;
 
+  /// Cuándo se muestra el error de [validator] sin enviar el formulario.
+  final AutovalidateMode? autovalidateMode;
+
   const AppTextField({
     super.key,
     this.controller,
@@ -52,6 +55,7 @@ class AppTextField extends StatefulWidget {
     this.autofillHints,
     this.textAlign = TextAlign.start,
     this.style,
+    this.autovalidateMode,
   });
 
   @override
@@ -60,6 +64,16 @@ class AppTextField extends StatefulWidget {
 
 class _AppTextFieldState extends State<AppTextField> {
   late bool _obscured = widget.obscure;
+
+  // El botón del ojo no participa en "siguiente": el foco debe pasar al
+  // campo que sigue, no quedarse en el botón.
+  final _toggleFocus = FocusNode(skipTraversal: true, canRequestFocus: false);
+
+  @override
+  void dispose() {
+    _toggleFocus.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +85,7 @@ class _AppTextFieldState extends State<AppTextField> {
       keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
       validator: widget.validator,
+      autovalidateMode: widget.autovalidateMode,
       onChanged: widget.onChanged,
       onFieldSubmitted: widget.onSubmitted,
       inputFormatters: widget.inputFormatters,
@@ -88,6 +103,10 @@ class _AppTextFieldState extends State<AppTextField> {
         prefixIcon: widget.prefixIcon != null ? Icon(widget.prefixIcon) : null,
         suffixIcon: widget.obscure
             ? IconButton(
+                focusNode: _toggleFocus,
+                tooltip: _obscured
+                    ? 'Mostrar contraseña'
+                    : 'Ocultar contraseña',
                 onPressed: () => setState(() => _obscured = !_obscured),
                 icon: AnimatedSwitcher(
                   duration: AppMotion.fast,

@@ -5,6 +5,122 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../buttons/app_button.dart';
 
+/// Marco común de los diálogos: el cuerpo se desplaza si no cabe y las
+/// acciones quedan siempre a la vista.
+///
+/// En un celular horizontal hay muy poco alto: con las acciones dentro del
+/// desplazamiento, el botón para continuar quedaba cortado.
+class DialogFrame extends StatelessWidget {
+  final Widget body;
+  final Widget? actions;
+  final double maxWidth;
+  final double padding;
+
+  const DialogFrame({
+    super.key,
+    required this.body,
+    this.actions,
+    this.maxWidth = 440,
+    this.padding = AppSpacing.xxxl,
+  });
+
+  /// Lado de la burbuja del icono según el alto disponible.
+  static double iconSize(BuildContext context) =>
+      context.isCompactLandscape ? 48 : 72;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.isCompactLandscape;
+    final pad = compact ? AppSpacing.lg : padding;
+    return Dialog(
+      insetPadding: compact
+          ? const EdgeInsets.symmetric(horizontal: 24, vertical: 12)
+          : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      child: ConstrainedBox(
+        // Más ancho en celular: el texto ocupa menos líneas.
+        constraints: BoxConstraints(
+          maxWidth: compact && maxWidth < 600 ? 600 : maxWidth,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  pad,
+                  pad,
+                  pad,
+                  actions == null ? pad : AppSpacing.md,
+                ),
+                child: body,
+              ),
+            ),
+            if (actions != null)
+              Padding(
+                padding: EdgeInsets.fromLTRB(pad, 0, pad, pad),
+                child: actions,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Burbuja de color con el icono del diálogo y su título: en columna, o en
+/// fila cuando el alto es escaso.
+class DialogHeading extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+
+  const DialogHeading({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.title,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.isCompactLandscape;
+    final size = DialogFrame.iconSize(context);
+    final bubble = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, size: size * 0.53, color: color),
+    );
+    final text = Text(
+      title,
+      style: Theme.of(context).textTheme.headlineSmall,
+      textAlign: TextAlign.center,
+    );
+    if (compact) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          bubble,
+          const SizedBox(width: AppSpacing.md),
+          Flexible(child: text),
+        ],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        bubble,
+        const SizedBox(height: AppSpacing.xl),
+        text,
+      ],
+    );
+  }
+}
+
 /// Diálogo estándar: icono en burbuja de color, título, mensaje y acciones.
 class AppDialog extends StatelessWidget {
   final IconData icon;
@@ -27,57 +143,39 @@ class AppDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.xxxl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 38, color: iconColor),
+    final compact = context.isCompactLandscape;
+    return DialogFrame(
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DialogHeading(icon: icon, color: iconColor, title: title),
+          if (message != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              message!,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: context.colors.textSecondary,
               ),
-              const SizedBox(height: AppSpacing.xl),
-              Text(
-                title,
-                style: theme.textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              if (message != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  message!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: context.colors.textSecondary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-              if (content != null) ...[
-                const SizedBox(height: AppSpacing.xl),
-                content!,
-              ],
-              if (actions.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.xxl),
-                OverflowBar(
-                  alignment: MainAxisAlignment.center,
-                  overflowAlignment: OverflowBarAlignment.center,
-                  spacing: AppSpacing.md,
-                  overflowSpacing: AppSpacing.sm,
-                  children: actions,
-                ),
-              ],
-            ],
-          ),
-        ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+          if (content != null) ...[
+            SizedBox(height: compact ? AppSpacing.md : AppSpacing.xl),
+            content!,
+          ],
+          if (actions.isNotEmpty && !compact)
+            const SizedBox(height: AppSpacing.md),
+        ],
       ),
+      actions: actions.isEmpty
+          ? null
+          : OverflowBar(
+              alignment: MainAxisAlignment.center,
+              overflowAlignment: OverflowBarAlignment.center,
+              spacing: AppSpacing.md,
+              overflowSpacing: AppSpacing.sm,
+              children: actions,
+            ),
     );
   }
 }

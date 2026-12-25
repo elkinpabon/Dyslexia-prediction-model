@@ -43,6 +43,9 @@ class ConnectionStatusButton extends StatelessWidget {
             !isChecking && !isConnected
                 ? '$status. Comprueba tu conexión a internet y vuelve a intentarlo. '
                       'El servicio puede tardar unos segundos en estar disponible.'
+                : isChecking
+                ? '$status Si el servicio estaba en reposo, puede tardar '
+                      'hasta un minuto en responder.'
                 : status,
           ),
           actions: [

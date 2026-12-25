@@ -1,11 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../logic/visual_discrimination_logic.dart';
 
-/// Grid cuadrado de letras tocables construido con [OptionTile].
+/// Letras tocables construidas con [OptionTile], siempre completas en
+/// pantalla.
 ///
+/// En tablet la cuadrícula es cuadrada. En un celular horizontal las mismas
+/// letras se reparten en más columnas y menos filas: así ninguna queda fuera
+/// de la pantalla ni se vuelve demasiado pequeña para tocarla.
 /// Cada celda refleja su estado: reposo, acierto (verde) o error (rojo).
 class LetterGrid extends StatelessWidget {
   final VisualRoundSpec spec;
@@ -44,40 +50,44 @@ class LetterGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fontSize = _fontSizeFor(spec.gridSize);
-
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = spec.gridSize;
-        final minWidth = columns * 48 + (columns - 1) * AppSpacing.sm;
-        final width = constraints.maxHeight.clamp(
-          minWidth.clamp(0, constraints.maxWidth),
-          constraints.maxWidth,
+        final fit = GridFit.best(
+          count: spec.letters.length,
+          space: constraints.biggest,
+          spacing: AppSpacing.sm,
+          minColumns: spec.gridSize,
         );
+        // La letra nunca supera la mitad de su casilla.
+        final fontSize = math.min(_fontSizeFor(spec.gridSize), fit.cell * 0.5);
         return Center(
-          child: SizedBox(width: width.toDouble(), child: _buildGrid(fontSize)),
-        );
-      },
-    );
-  }
-
-  Widget _buildGrid(double fontSize) {
-    return GridView.builder(
-      shrinkWrap: true,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: spec.gridSize,
-        mainAxisSpacing: AppSpacing.sm,
-        crossAxisSpacing: AppSpacing.sm,
-        childAspectRatio: 1,
-      ),
-      itemCount: spec.letters.length,
-      itemBuilder: (context, index) {
-        return OptionTile(
-          text: spec.letters[index].toUpperCase(),
-          fontSize: fontSize,
-          accent: accent,
-          state: _stateFor(index),
-          onTap: () => onLetterTap(index),
+          child: SizedBox(
+            width: fit.width,
+            height: fit.height,
+            child: GridView.builder(
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              // El borde resaltado de las casillas de la orilla no se corta.
+              clipBehavior: Clip.none,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: fit.columns,
+                mainAxisSpacing: AppSpacing.sm,
+                crossAxisSpacing: AppSpacing.sm,
+                childAspectRatio: 1,
+              ),
+              itemCount: spec.letters.length,
+              itemBuilder: (context, index) {
+                return OptionTile(
+                  text: spec.letters[index].toUpperCase(),
+                  fontSize: fontSize,
+                  padding: EdgeInsets.zero,
+                  accent: accent,
+                  state: _stateFor(index),
+                  onTap: () => onLetterTap(index),
+                );
+              },
+            ),
+          ),
         );
       },
     );

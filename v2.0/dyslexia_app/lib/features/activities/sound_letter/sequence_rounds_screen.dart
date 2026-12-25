@@ -103,10 +103,7 @@ class _SequenceRoundsActivityScreenState
       return;
     }
     final assigned = ActivityProgressScope.of(context);
-    _order = shuffledRounds(
-      _totalRounds,
-      attemptId: assigned?.attemptId,
-    );
+    _order = shuffledRounds(_totalRounds, attemptId: assigned?.attemptId);
     _completedRounds.addAll(assigned?.rounds ?? []);
     _currentRound = _completedRounds.length + 1;
     _totalSeconds = assigned?.elapsedSeconds ?? 0;
@@ -266,6 +263,14 @@ class _SequenceRoundsActivityScreenState
 
   @override
   Widget build(BuildContext context) {
+    final compact = context.isCompactLandscape;
+    final banner = _showFeedback
+        ? SelectionResultBanner(
+            correct: _selectedLetter == _targetLetter,
+            selectedLetter: _selectedLetter ?? '',
+            targetLetter: _targetLetter,
+          )
+        : null;
     return ActivityShell(
       title: 'Correspondencia Sonido-Letra',
       subtitle: 'Escucha y elige la letra',
@@ -281,21 +286,29 @@ class _SequenceRoundsActivityScreenState
                 // Panel izquierdo: escuchar / repetir el sonido.
                 Expanded(
                   flex: 2,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) => SingleChildScrollView(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: constraints.maxHeight,
+                  child: compact
+                      ? FitToScreen(
+                          child: ListenPanel(
+                            accent: _accent,
+                            onRepeat: _onRepeatAudio,
+                          ),
+                        )
+                      : LayoutBuilder(
+                          builder: (context, constraints) =>
+                              SingleChildScrollView(
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minHeight: constraints.maxHeight,
+                                  ),
+                                  child: ListenPanel(
+                                    accent: _accent,
+                                    onRepeat: _onRepeatAudio,
+                                  ),
+                                ),
+                              ),
                         ),
-                        child: ListenPanel(
-                          accent: _accent,
-                          onRepeat: _onRepeatAudio,
-                        ),
-                      ),
-                    ),
-                  ),
                 ),
-                const SizedBox(width: AppSpacing.xxl),
+                SizedBox(width: compact ? AppSpacing.lg : AppSpacing.xxl),
                 // Área de juego: opciones grandes + feedback.
                 Expanded(
                   flex: 3,
@@ -305,21 +318,23 @@ class _SequenceRoundsActivityScreenState
                         duration: AppMotion.slow,
                         switchInCurve: AppMotion.standard,
                         switchOutCurve: AppMotion.standard,
-                        child: SingleChildScrollView(
-                          key: ValueKey(_currentRound),
-                          child: _RoundOptions(
-                            options: _optionLetters,
-                            stateFor: _stateFor,
-                            onLetterTap: _onLetterTap,
-                            banner: _showFeedback
-                                ? SelectionResultBanner(
-                                    correct: _selectedLetter == _targetLetter,
-                                    selectedLetter: _selectedLetter ?? '',
-                                    targetLetter: _targetLetter,
-                                  )
-                                : null,
-                          ),
-                        ),
+                        child: compact
+                            ? _CompactRoundOptions(
+                                key: ValueKey(_currentRound),
+                                options: _optionLetters,
+                                stateFor: _stateFor,
+                                onLetterTap: _onLetterTap,
+                                banner: banner,
+                              )
+                            : SingleChildScrollView(
+                                key: ValueKey(_currentRound),
+                                child: _RoundOptions(
+                                  options: _optionLetters,
+                                  stateFor: _stateFor,
+                                  onLetterTap: _onLetterTap,
+                                  banner: banner,
+                                ),
+                              ),
                       ),
                       AnswerFeedbackOverlay(
                         show: _showFeedback,
@@ -330,6 +345,82 @@ class _SequenceRoundsActivityScreenState
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// Opciones de la ronda en un celular horizontal: las letras se reparten
+/// para ser lo más grandes posible sin deslizar y el resultado ocupa un
+/// hueco fijo, así nada se mueve al responder.
+class _CompactRoundOptions extends StatelessWidget {
+  final List<String> options;
+  final OptionTileState Function(String letter) stateFor;
+  final ValueChanged<String> onLetterTap;
+  final Widget? banner;
+
+  const _CompactRoundOptions({
+    super.key,
+    required this.options,
+    required this.stateFor,
+    required this.onLetterTap,
+    this.banner,
+  });
+
+  static const double _bannerSlot = 68;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fit = GridFit.best(
+          count: options.length,
+          space: Size(
+            constraints.maxWidth,
+            constraints.maxHeight - _bannerSlot - AppSpacing.sm,
+          ),
+          spacing: AppSpacing.lg,
+          maxCell: _SequenceRoundsActivityScreenState._optionSize,
+        );
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Ocupa todo el ancho para que las letras queden centradas.
+            SizedBox(width: constraints.maxWidth),
+            SizedBox(
+              width: fit.width,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: fit.spacing,
+                runSpacing: fit.spacing,
+                children: [
+                  for (final letter in options)
+                    OptionTile(
+                      text: letter,
+                      width: fit.cell,
+                      height: fit.cell,
+                      padding: EdgeInsets.zero,
+                      fontSize: fit.cell * 0.43,
+                      accent: AppColors.activitySoundLetter,
+                      state: stateFor(letter),
+                      onTap: () => onLetterTap(letter),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              height: _bannerSlot,
+              child: AnimatedSwitcher(
+                duration: AppMotion.base,
+                switchInCurve: AppMotion.playful,
+                child: banner == null
+                    ? const SizedBox.shrink()
+                    : FittedBox(fit: BoxFit.scaleDown, child: banner),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

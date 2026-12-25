@@ -34,14 +34,22 @@ class ApiService {
   bool get isConnected => _isConnected;
 
   /// Verificar estado del servidor y del modelo.
+  ///
+  /// Sirve también para despertarlo: mientras arranca, la puerta de enlace
+  /// puede responder 502/503/504, y entonces se vuelve a preguntar.
   Future<bool> checkHealth() async {
     try {
-      final response = await http
-          .get(
-            Uri.parse('${AppConstants.apiBaseUrl}/health'),
-            headers: _headers,
-          )
-          .timeout(AppConstants.apiTimeout);
+      late http.Response response;
+      for (var attempt = 0; attempt < 4; attempt++) {
+        if (attempt > 0) await Future<void>.delayed(const Duration(seconds: 3));
+        response = await http
+            .get(
+              Uri.parse('${AppConstants.apiBaseUrl}/health'),
+              headers: _headers,
+            )
+            .timeout(AppConstants.apiTimeout);
+        if (!const {502, 503, 504}.contains(response.statusCode)) break;
+      }
 
       _isConnected = response.statusCode == 200;
       _logger.i('Backend health check: $_isConnected');
@@ -88,6 +96,7 @@ class ApiService {
     String? childId,
     String? userName,
     String? childName,
+    String? clientResultId,
   }) async {
     final remoteChildId = childId == null
         ? null
@@ -98,6 +107,9 @@ class ApiService {
       );
     }
     final requestData = {
+      // Identifica esta prueba: si se reenvía, el servidor devuelve el
+      // resultado que ya guardó en lugar de crear otro.
+      if (clientResultId != null) 'clientResultId': clientResultId,
       'userId': userId ?? 'user_${DateTime.now().millisecondsSinceEpoch}',
       'childId': remoteChildId,
       'userName': userName ?? 'Usuario Tablet',

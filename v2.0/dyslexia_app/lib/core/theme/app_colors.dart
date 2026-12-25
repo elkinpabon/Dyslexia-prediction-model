@@ -64,6 +64,19 @@ abstract final class AppColors {
     colors: [Color(0xFF4E9BFF), Color(0xFF2F5FD8)],
   );
 
+  // Tarjetas del menú principal: tonos lo bastante oscuros para que el
+  // texto blanco conserve un contraste de al menos 4,5:1.
+  static const Gradient menuScreeningGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF5B5FE9), Color(0xFF3A3EB8)],
+  );
+  static const Gradient menuGamesGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF00856F), Color(0xFF00635A)],
+  );
+
   /// Gradiente estándar (claro → oscuro) derivado de un color base.
   static Gradient gradientOf(Color color) => LinearGradient(
     begin: Alignment.topLeft,

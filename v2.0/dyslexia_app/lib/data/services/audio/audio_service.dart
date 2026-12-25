@@ -29,7 +29,12 @@ class AudioService {
     SpeechState.idle,
   );
   static final AudioService _instance = AudioService._internal();
-  factory AudioService() => _instance;
+  factory AudioService() => debugOverride ?? _instance;
+
+  /// Sustituye la voz en las pruebas de pantallas: las actividades piden el
+  /// servicio directamente y sin esto dependerían de la red y del altavoz.
+  @visibleForTesting
+  static AudioService? debugOverride;
   AudioService._internal();
   AudioService.withDependencies({
     required InstructionSpeechClient speechClient,

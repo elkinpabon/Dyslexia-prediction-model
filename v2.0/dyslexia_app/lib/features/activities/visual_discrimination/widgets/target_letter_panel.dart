@@ -28,9 +28,12 @@ class TargetLetterPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.colors;
+    // En celular el panel se encoge para dejar el alto a las letras.
+    final compact = context.isCompactLandscape;
+    final circle = compact ? 84.0 : _letterCircleSize;
 
     return Container(
-      padding: AppSpacing.card,
+      padding: compact ? const EdgeInsets.all(AppSpacing.md) : AppSpacing.card,
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: AppRadius.xlAll,
@@ -48,15 +51,15 @@ class TargetLetterPanel extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
+          SizedBox(height: compact ? AppSpacing.md : AppSpacing.xl),
           // Cambio de letra con transición suave entre rondas.
           AnimatedSwitcher(
             duration: AppMotion.slow,
             switchInCurve: AppMotion.playful,
             child: Container(
               key: ValueKey(targetLetter),
-              width: _letterCircleSize,
-              height: _letterCircleSize,
+              width: circle,
+              height: circle,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: AppColors.gradientOf(accent),
@@ -65,15 +68,15 @@ class TargetLetterPanel extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 targetLetter.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: _letterFontSize,
+                style: TextStyle(
+                  fontSize: compact ? 44 : _letterFontSize,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.xxl),
+          SizedBox(height: compact ? AppSpacing.md : AppSpacing.xxl),
           Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,

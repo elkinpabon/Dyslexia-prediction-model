@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:logger/logger.dart';
 
 import 'app.dart';
 import 'core/theme/theme_controller.dart';
+import 'data/services/api_service.dart';
 import 'data/services/audio/audio_service.dart';
 import 'data/services/auth/mobile_auth_service.dart';
 import 'data/services/auth/student_session_client.dart';
@@ -49,6 +52,10 @@ Future<void> main() async {
   } catch (e) {
     logger.w('Error inicializando DatabaseService: $e');
   }
+
+  // El servidor puede estar en reposo: se le avisa ya, sin esperar, para
+  // que haya arrancado cuando el usuario termine de entrar.
+  unawaited(ApiService().checkHealth());
 
   try {
     await StudentSessionClient.shared.restore();

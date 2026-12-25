@@ -58,6 +58,7 @@ class ScreeningEvaluationService {
       childId: child.id,
       userName: tutor?.name ?? 'Usuario Desconocido',
       childName: child.name,
+      clientResultId: pendingId,
     );
 
     // El backend ya envía probability/confidence en porcentaje (0-100).

@@ -12,7 +12,6 @@ import '../widgets/auth_card.dart';
 import '../widgets/auth_form_message.dart';
 import '../widgets/auth_header.dart';
 import '../widgets/auth_layout.dart';
-import '../widgets/auth_link_row.dart';
 
 /// Pantalla de inicio de sesión para docentes, familias y tutores.
 class LoginScreen extends StatefulWidget {
@@ -22,7 +21,8 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginScreen>
+    with SlowServerHint<LoginScreen> {
   final _logger = Logger();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -45,6 +45,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = true;
       _errorMessage = null;
     });
+    watchSlowServer();
 
     try {
       final profile = await MobileAuthService().login(
@@ -68,6 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
     } finally {
+      stopWatchingSlowServer();
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -100,38 +102,43 @@ class _LoginScreenState extends State<LoginScreen> {
               const ApkUpdateNotice(),
               AuthCard(
                 title: 'Inicia Sesión',
-                subtitle: 'Accede con tu cuenta de docente o familia',
-                icon: Icons.waving_hand_rounded,
+                icon: null,
                 child: _LoginForm(
                   formKey: _formKey,
                   usernameController: _usernameController,
                   passwordController: _passwordController,
                   isLoading: _isLoading,
                   errorMessage: _errorMessage,
+                  waitMessage: serverIsSlow ? SlowServerHint.message : null,
                   onSubmit: _login,
+                  onForgotPassword: _goToForgotPassword,
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
-              AuthLinkRow(
-                question: '¿Olvidaste tu contraseña?',
-                actionLabel: 'Recupérala aquí',
-                onTap: _isLoading ? null : _goToForgotPassword,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AppButton(
-                label: 'Soy estudiante',
-                icon: Icons.pin_rounded,
-                variant: AppButtonVariant.secondary,
-                expanded: true,
-                onPressed: _isLoading ? null : _goToStudent,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AuthLinkRow(
-                question: '¿No tienes cuenta?',
-                actionLabel: 'Regístrate aquí',
-                onTap: _isLoading ? null : _goToRegister,
-              ),
               const SizedBox(height: AppSpacing.lg),
+              // Las otras dos entradas, en una sola fila.
+              Row(
+                children: [
+                  Expanded(
+                    child: AppButton(
+                      label: 'Soy estudiante',
+                      icon: Icons.child_care_rounded,
+                      variant: AppButtonVariant.secondary,
+                      expanded: true,
+                      onPressed: _isLoading ? null : _goToStudent,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: AppButton.outline(
+                      label: 'Crear cuenta',
+                      icon: Icons.person_add_alt_1_rounded,
+                      expanded: true,
+                      onPressed: _isLoading ? null : _goToRegister,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
               const _ClinicalNote(),
             ],
           ),
@@ -178,7 +185,11 @@ class _LoginForm extends StatelessWidget {
   final TextEditingController passwordController;
   final bool isLoading;
   final String? errorMessage;
+
+  /// Aviso mientras el servidor tarda en responder.
+  final String? waitMessage;
   final VoidCallback onSubmit;
+  final VoidCallback onForgotPassword;
 
   const _LoginForm({
     required this.formKey,
@@ -186,7 +197,9 @@ class _LoginForm extends StatelessWidget {
     required this.passwordController,
     required this.isLoading,
     required this.errorMessage,
+    required this.waitMessage,
     required this.onSubmit,
+    required this.onForgotPassword,
   });
 
   @override
@@ -213,7 +226,7 @@ class _LoginForm extends StatelessWidget {
               return null;
             },
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.md),
           AppTextField(
             controller: passwordController,
             enabled: !isLoading,
@@ -231,8 +244,15 @@ class _LoginForm extends StatelessWidget {
               return null;
             },
           ),
-          const SizedBox(height: AppSpacing.xxl),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: isLoading ? null : onForgotPassword,
+              child: const Text('¿Olvidaste tu contraseña?'),
+            ),
+          ),
           AuthFormMessage(message: errorMessage),
+          AuthFormMessage(message: waitMessage, type: StatusBannerType.info),
           AppButton.primary(
             label: isLoading ? 'Iniciando...' : 'Iniciar Sesión',
             icon: Icons.login_rounded,

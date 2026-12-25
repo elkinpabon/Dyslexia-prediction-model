@@ -12,12 +12,16 @@ class RoundProgressHud extends StatelessWidget {
   /// Chips extra a la derecha (tiempo, aciertos…). Usa [HudChip].
   final List<Widget> trailing;
 
+  /// Ancho desde el que todo va en una sola fila.
+  final double rowBreakpoint;
+
   const RoundProgressHud({
     super.key,
     required this.currentRound,
     required this.totalRounds,
     required this.accent,
     this.trailing = const [],
+    this.rowBreakpoint = 680,
   });
 
   @override
@@ -34,7 +38,7 @@ class RoundProgressHud extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= 680) {
+        if (constraints.maxWidth >= rowBreakpoint) {
           return Row(
             spacing: AppSpacing.lg,
             children: [

@@ -39,28 +39,38 @@ abstract final class AppRadius {
 abstract final class AppShadows {
   /// Elevación sutil para cards en reposo.
   static List<BoxShadow> low(Color tint) => [
-        BoxShadow(
-          color: tint.withValues(alpha: 0.08),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ];
+    BoxShadow(
+      color: tint.withValues(alpha: 0.08),
+      blurRadius: 12,
+      offset: const Offset(0, 4),
+    ),
+  ];
 
   /// Elevación media para elementos interactivos destacados.
   static List<BoxShadow> medium(Color tint) => [
-        BoxShadow(
-          color: tint.withValues(alpha: 0.18),
-          blurRadius: 18,
-          offset: const Offset(0, 8),
-        ),
-      ];
+    BoxShadow(
+      color: tint.withValues(alpha: 0.18),
+      blurRadius: 18,
+      offset: const Offset(0, 8),
+    ),
+  ];
 
   /// Elevación alta para héroes/CTAs con color propio.
   static List<BoxShadow> high(Color tint) => [
-        BoxShadow(
-          color: tint.withValues(alpha: 0.32),
-          blurRadius: 24,
-          offset: const Offset(0, 10),
-        ),
-      ];
+    BoxShadow(
+      color: tint.withValues(alpha: 0.32),
+      blurRadius: 24,
+      offset: const Offset(0, 10),
+    ),
+  ];
+}
+
+/// Tamaño de pantalla disponible.
+extension AppScreenSize on BuildContext {
+  /// Celular en horizontal: pantalla ancha pero muy baja. La app solo
+  /// funciona en horizontal, así que aquí el alto es el recurso escaso.
+  bool get isCompactLandscape {
+    final size = MediaQuery.sizeOf(this);
+    return size.height < 520 && size.width >= 520;
+  }
 }

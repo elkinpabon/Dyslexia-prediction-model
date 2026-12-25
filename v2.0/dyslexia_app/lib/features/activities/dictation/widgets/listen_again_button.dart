@@ -15,13 +15,19 @@ class ListenAgainButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const accent = AppColors.activityDictation;
+    final compact = context.isCompactLandscape;
     return TapScale(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xxxl,
-          vertical: AppSpacing.xl,
-        ),
+        padding: compact
+            ? const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.lg,
+              )
+            : const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xxxl,
+                vertical: AppSpacing.xl,
+              ),
         decoration: BoxDecoration(
           gradient: AppColors.gradientOf(accent),
           borderRadius: AppRadius.xlAll,

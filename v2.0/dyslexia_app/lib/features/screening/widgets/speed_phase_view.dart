@@ -5,6 +5,7 @@ import '../../../shared/widgets/widgets.dart';
 import '../controllers/screening_test_controller.dart';
 import '../models/screening_phase.dart';
 import 'instruction_panel.dart';
+import 'phase_layout.dart';
 
 /// Fase de velocidad/gramática (tareas 32-35): leer una oración y decidir
 /// si es correcta o incorrecta.
@@ -22,56 +23,65 @@ class SpeedPhaseView extends StatelessWidget {
     final instruction = task['instruction'] as String;
     final sentence = task['sentence'] as String;
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        InstructionPanel(
-          icon: Icons.speed_rounded,
-          accent: phase.accent,
-          text: instruction,
-        ),
-        const SizedBox(height: AppSpacing.xxl),
-        // Oración a evaluar, grande y con buen interlineado.
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _sentenceMaxWidth),
-          child: AppCard(
-            padding: const EdgeInsets.all(AppSpacing.xxl),
-            child: Text(
-              sentence,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                height: 1.8,
+    final compact = PhaseLayout.isCompact(context);
+
+    return PhaseLayout(
+      gap: AppSpacing.xxxl,
+      prompt: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InstructionPanel(
+            icon: Icons.speed_rounded,
+            accent: phase.accent,
+            text: instruction,
+          ),
+          SizedBox(height: compact ? AppSpacing.md : AppSpacing.xxl),
+          // Oración a evaluar, grande y con buen interlineado.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _sentenceMaxWidth),
+            child: AppCard(
+              padding: EdgeInsets.all(compact ? AppSpacing.lg : AppSpacing.xxl),
+              child: Text(
+                sentence,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  height: compact ? 1.5 : 1.8,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.xxxl),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        ],
+      ),
+      answers: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             _JudgementButton(
               label: 'SIN ERROR',
+              // Mismo icono en ambos: un visto en uno sugeriría la respuesta.
               icon: Icons.text_fields_rounded,
               color: phase.accent,
+              compact: compact,
               onTap: () => controller.handleSpeedAnswer(true),
             ),
-            const SizedBox(width: AppSpacing.xxxl),
+            SizedBox(width: compact ? AppSpacing.lg : AppSpacing.xxxl),
             _JudgementButton(
               label: 'CON ERROR',
               icon: Icons.text_fields_rounded,
               color: phase.accent,
+              compact: compact,
               onTap: () => controller.handleSpeedAnswer(false),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xxl),
-        PhaseHelpButton(
-          helpText: phase.helpText,
-          accent: phase.accent,
-          onSpeak: controller.speakHelp,
-        ),
-      ],
+      ),
+      help: PhaseHelpButton(
+        helpText: phase.helpText,
+        accent: phase.accent,
+        onSpeak: controller.speakHelp,
+      ),
     );
   }
 }
@@ -82,12 +92,14 @@ class _JudgementButton extends StatelessWidget {
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
+  final bool compact;
 
   const _JudgementButton({
     required this.label,
     required this.icon,
     required this.color,
     required this.onTap,
+    this.compact = false,
   });
 
   @override
@@ -95,9 +107,9 @@ class _JudgementButton extends StatelessWidget {
     return TapScale(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.huge,
-          vertical: AppSpacing.xxl,
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? AppSpacing.xxl : AppSpacing.huge,
+          vertical: compact ? AppSpacing.lg : AppSpacing.xxl,
         ),
         decoration: BoxDecoration(
           gradient: AppColors.gradientOf(color),

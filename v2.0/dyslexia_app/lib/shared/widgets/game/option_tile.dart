@@ -18,6 +18,10 @@ class OptionTile extends StatelessWidget {
   final double? width;
   final double? height;
 
+  /// Margen interior. En casillas pequeñas conviene quitarlo para que la
+  /// letra no quede recortada.
+  final EdgeInsetsGeometry padding;
+
   const OptionTile({
     super.key,
     required this.text,
@@ -27,6 +31,10 @@ class OptionTile extends StatelessWidget {
     this.fontSize = 32,
     this.width,
     this.height,
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: AppSpacing.xl,
+      vertical: AppSpacing.lg,
+    ),
   });
 
   @override
@@ -34,27 +42,31 @@ class OptionTile extends StatelessWidget {
     final colors = context.colors;
 
     final (bg, border, fg) = switch (state) {
-      OptionTileState.idle => (colors.surface, colors.border, colors.textPrimary),
+      OptionTileState.idle => (
+        colors.surface,
+        colors.border,
+        colors.textPrimary,
+      ),
       OptionTileState.selected => (
-          accent.withValues(alpha: 0.12),
-          accent,
-          accent,
-        ),
+        accent.withValues(alpha: 0.12),
+        accent,
+        accent,
+      ),
       OptionTileState.correct => (
-          AppColors.success.withValues(alpha: 0.15),
-          AppColors.success,
-          AppColors.success,
-        ),
+        AppColors.success.withValues(alpha: 0.15),
+        AppColors.success,
+        AppColors.success,
+      ),
       OptionTileState.incorrect => (
-          AppColors.error.withValues(alpha: 0.12),
-          AppColors.error,
-          AppColors.error,
-        ),
+        AppColors.error.withValues(alpha: 0.12),
+        AppColors.error,
+        AppColors.error,
+      ),
       OptionTileState.disabled => (
-          colors.surfaceAlt,
-          colors.border,
-          colors.textSecondary.withValues(alpha: 0.5),
-        ),
+        colors.surfaceAlt,
+        colors.border,
+        colors.textSecondary.withValues(alpha: 0.5),
+      ),
     };
 
     final highlighted =
@@ -72,10 +84,7 @@ class OptionTile extends StatelessWidget {
           curve: AppMotion.standard,
           width: width,
           height: height,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xl,
-            vertical: AppSpacing.lg,
-          ),
+          padding: padding,
           decoration: BoxDecoration(
             color: bg,
             borderRadius: AppRadius.lgAll,

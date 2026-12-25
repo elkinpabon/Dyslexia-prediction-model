@@ -148,7 +148,7 @@ class _ChildStatisticsScreenState extends State<ChildStatisticsScreen>
     return TabBarView(
       controller: _tabController,
       children: [
-        _SummaryTab(results: _screenings),
+        ScreeningSummaryTab(results: _screenings),
         _HistoryTab(results: _screenings, onShare: _shareReport),
         _PracticeTab(results: _practices),
       ],
@@ -231,10 +231,10 @@ class _ClinicalDisclaimer extends StatelessWidget {
 // ============================================================
 // RESUMEN - KPIs, evolución y desglose por actividad (solo cribado)
 // ============================================================
-class _SummaryTab extends StatelessWidget {
+class ScreeningSummaryTab extends StatelessWidget {
   final List<ActivityResult> results;
 
-  const _SummaryTab({required this.results});
+  const ScreeningSummaryTab({super.key, required this.results});
 
   @override
   Widget build(BuildContext context) {
@@ -251,9 +251,14 @@ class _SummaryTab extends StatelessWidget {
     }
 
     final totalActivities = results.length;
-    final averageAccuracy =
-        results.fold<double>(0, (sum, r) => sum + r.probability) /
-        totalActivities;
+    // Una prueba no concluyente no estima nada: su probabilidad no entra en
+    // el promedio ni en la gráfica, y se avisa de que existe.
+    final conclusive = results.where((r) => !r.isInconclusive).toList();
+    final inconclusiveCount = totalActivities - conclusive.length;
+    final averageProbability = conclusive.isEmpty
+        ? null
+        : conclusive.fold<double>(0, (sum, r) => sum + r.probability) /
+              conclusive.length;
     final totalTime = results.fold<Duration>(
       Duration.zero,
       (sum, r) => sum + r.duration,
@@ -261,16 +266,16 @@ class _SummaryTab extends StatelessWidget {
 
     // Agrupar por actividad
     final byActivity = <String, List<ActivityResult>>{};
-    for (final result in results) {
+    for (final result in conclusive) {
       (byActivity[result.activityId] ??= []).add(result);
     }
 
     // Evolución de la probabilidad en el tiempo (orden cronológico).
     // La gráfica trabaja en escala 0..1; se normaliza si los datos vienen
     // como porcentaje (0..100).
-    final sorted = [...results]
+    final sorted = [...conclusive]
       ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
-    final divisor = results.any((r) => r.probability > 1) ? 100.0 : 1.0;
+    final divisor = conclusive.any((r) => r.probability > 1) ? 100.0 : 1.0;
     final progressPoints = sorted
         .map(
           (r) =>
@@ -285,14 +290,32 @@ class _SummaryTab extends StatelessWidget {
         children: [
           const FadeSlideIn(child: _ClinicalDisclaimer()),
           const SizedBox(height: AppSpacing.lg),
+          if (inconclusiveCount > 0) ...[
+            StatusBanner(
+              type: StatusBannerType.info,
+              message: conclusive.isEmpty
+                  ? (totalActivities == 1
+                        ? 'La prueba fue no concluyente: con esas respuestas '
+                              'no se pudo estimar el riesgo. Se sugiere '
+                              'repetirla con acompañamiento.'
+                        : 'Las $totalActivities pruebas fueron no '
+                              'concluyentes: con esas respuestas no se pudo '
+                              'estimar el riesgo. Se sugiere repetirla con '
+                              'acompañamiento.')
+                  : '$inconclusiveCount de $totalActivities pruebas '
+                        '${inconclusiveCount == 1 ? 'fue no concluyente y no cuenta' : 'fueron no concluyentes y no cuentan'} '
+                        'en el promedio ni en la gráfica.',
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
           FadeSlideIn.staggered(
             index: 1,
             child: Row(
               children: [
                 Expanded(
                   child: StatSummaryCard(
-                    icon: Icons.check_circle_rounded,
-                    color: AppColors.success,
+                    icon: Icons.assignment_turned_in_rounded,
+                    color: AppColors.primary,
                     title: 'Tests de Cribado',
                     value: '$totalActivities',
                   ),
@@ -303,7 +326,9 @@ class _SummaryTab extends StatelessWidget {
                     icon: Icons.analytics_rounded,
                     color: AppColors.info,
                     title: 'Probabilidad Promedio',
-                    value: '${averageAccuracy.toStringAsFixed(1)}%',
+                    value: averageProbability == null
+                        ? 'Sin dato'
+                        : '${averageProbability.toStringAsFixed(1)}%',
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -318,19 +343,24 @@ class _SummaryTab extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.xxl),
-          ChartCard(
-            title: 'Evolución de Resultados',
-            height: 260,
-            child: ProgressLineChart(
-              points: progressPoints,
-              lineColor: AppColors.secondary,
+          if (conclusive.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xxl),
+            ChartCard(
+              title: 'Evolución de la probabilidad estimada',
+              height: 260,
+              child: ProgressLineChart(
+                points: progressPoints,
+                lineColor: AppColors.secondary,
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xxl),
-          Text('Desempeño por Actividad', style: theme.textTheme.titleLarge),
-          const SizedBox(height: AppSpacing.md),
-          ActivityBreakdown(byActivity: byActivity),
+            const SizedBox(height: AppSpacing.xxl),
+            Text(
+              'Probabilidad promedio por prueba',
+              style: theme.textTheme.titleLarge,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            ActivityBreakdown(byActivity: byActivity),
+          ],
         ],
       ),
     );

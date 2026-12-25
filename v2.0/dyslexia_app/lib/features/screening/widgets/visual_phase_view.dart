@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../controllers/screening_test_controller.dart';
 import '../models/screening_phase.dart';
 import 'instruction_panel.dart';
+import 'phase_layout.dart';
 import 'letter_cell.dart';
 
 /// Fase visual (tareas 0-7): encontrar la letra objetivo en una cuadrícula
@@ -37,47 +38,43 @@ class VisualPhaseView extends StatelessWidget {
     final cellSize = _cellSize(rows);
     final fontSize = _fontSize(rows);
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        InstructionPanel(
-          icon: Icons.visibility_rounded,
-          accent: phase.accent,
-          text: '$instruction: "$target"',
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: cols * (cellSize + _cellSpacing + 2),
-              maxHeight: rows * (cellSize + _cellSpacing + 2),
+    return PhaseLayout(
+      gap: AppSpacing.lg,
+      prompt: InstructionPanel(
+        icon: Icons.visibility_rounded,
+        accent: phase.accent,
+        text: '$instruction: "$target"',
+      ),
+      answers: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: cols * (cellSize + _cellSpacing + 2),
+            maxHeight: rows * (cellSize + _cellSpacing + 2),
+          ),
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: cols,
+              childAspectRatio: 1,
+              crossAxisSpacing: _cellSpacing,
+              mainAxisSpacing: _cellSpacing,
             ),
-            child: GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: cols,
-                childAspectRatio: 1,
-                crossAxisSpacing: _cellSpacing,
-                mainAxisSpacing: _cellSpacing,
-              ),
-              itemCount: letters.length,
-              itemBuilder: (context, index) => LetterCell(
-                text: letters[index],
-                accent: phase.accent,
-                fontSize: fontSize,
-                onTap: () => controller.handleVisualTap(letters[index]),
-              ),
+            itemCount: letters.length,
+            itemBuilder: (context, index) => LetterCell(
+              text: letters[index],
+              accent: phase.accent,
+              fontSize: fontSize,
+              onTap: () => controller.handleVisualTap(letters[index]),
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.xxl),
-        PhaseHelpButton(
-          helpText: phase.helpText,
-          accent: phase.accent,
-          onSpeak: controller.speakHelp,
-        ),
-      ],
+      ),
+      help: PhaseHelpButton(
+        helpText: phase.helpText,
+        accent: phase.accent,
+        onSpeak: controller.speakHelp,
+      ),
     );
   }
 }

@@ -53,7 +53,7 @@ class StudentSessionClient {
       return await _http
           .send(request)
           .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 40));
+          .timeout(AppConstants.apiTimeout);
     } on TimeoutException {
       throw const ApiException(
         'El servicio tardó en responder. Intenta de nuevo.',

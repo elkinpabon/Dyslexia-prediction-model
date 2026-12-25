@@ -8,8 +8,8 @@ import 'activity_style.dart';
 /// Desglose de desempeño por actividad para un niño: una card por actividad
 /// con su identidad de color, número de evaluaciones y promedio.
 ///
-/// Conserva la lógica original: promedio de `probability` por `activityId`
-/// y umbrales de color heredados ([ActivityStyle.accuracyColor]).
+/// Promedio de `probability` por `activityId`. Es una probabilidad de
+/// riesgo, no una nota: el distintivo usa un color neutro.
 class ActivityBreakdown extends StatelessWidget {
   final Map<String, List<ActivityResult>> byActivity;
 
@@ -52,8 +52,8 @@ class _ActivityBreakdownTile extends StatelessWidget {
     final style = ActivityStyle.of(activityId);
     final average =
         results.fold<double>(0, (sum, r) => sum + r.probability) /
-            results.length;
-    final badgeColor = ActivityStyle.accuracyColor(average);
+        results.length;
+    const badgeColor = AppColors.info;
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -94,7 +94,7 @@ class _ActivityBreakdownTile extends StatelessWidget {
               borderRadius: AppRadius.smAll,
             ),
             child: Text(
-              '${average.toStringAsFixed(0)}%',
+              '${average.toStringAsFixed(1)}%',
               style: theme.textTheme.labelLarge?.copyWith(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,

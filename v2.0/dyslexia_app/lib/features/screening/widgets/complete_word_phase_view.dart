@@ -5,6 +5,7 @@ import '../../../shared/widgets/widgets.dart';
 import '../controllers/screening_test_controller.dart';
 import '../models/screening_phase.dart';
 import 'instruction_panel.dart';
+import 'phase_layout.dart';
 
 /// Fase de completar palabra (tareas 42-47): elegir la letra que falta
 /// para completar la palabra mostrada.
@@ -23,56 +24,58 @@ class CompleteWordPhaseView extends StatelessWidget {
     final incomplete = task['incomplete'] as String;
     final options = task['options'] as List;
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        InstructionPanel(
-          icon: Icons.edit_rounded,
-          accent: phase.accent,
-          text: instruction,
-        ),
-        const SizedBox(height: AppSpacing.xxl),
-        // Palabra incompleta, protagonista y con letter-spacing generoso.
-        AppCard(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xxxl,
-            vertical: AppSpacing.xl,
+    final compact = PhaseLayout.isCompact(context);
+
+    return PhaseLayout(
+      prompt: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InstructionPanel(
+            icon: Icons.edit_rounded,
+            accent: phase.accent,
+            text: instruction,
           ),
-          child: Text(
-            incomplete,
-            style: TextStyle(
-              fontSize: 44,
-              fontWeight: FontWeight.w800,
-              color: phase.accent,
-              letterSpacing: 3,
+          SizedBox(height: compact ? AppSpacing.md : AppSpacing.xxl),
+          // Palabra incompleta, protagonista y con letter-spacing generoso.
+          AppCard(
+            padding: EdgeInsets.symmetric(
+              horizontal: AppSpacing.xxxl,
+              vertical: compact ? AppSpacing.md : AppSpacing.xl,
             ),
-            textAlign: TextAlign.center,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xxl),
-        Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.md,
-          alignment: WrapAlignment.center,
-          children: [
-            for (final letter in options)
-              OptionTile(
-                text: letter as String,
-                accent: phase.accent,
-                fontSize: 36,
-                width: _optionSize,
-                height: _optionSize,
-                onTap: () => controller.handleCompleteWordTap(letter),
+            child: Text(
+              incomplete,
+              style: TextStyle(
+                fontSize: 44,
+                fontWeight: FontWeight.w800,
+                color: phase.accent,
+                letterSpacing: 3,
               ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.xxl),
-        PhaseHelpButton(
-          helpText: phase.helpText,
-          accent: phase.accent,
-          onSpeak: controller.speakHelp,
-        ),
-      ],
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
+      ),
+      answers: Wrap(
+        spacing: AppSpacing.md,
+        runSpacing: AppSpacing.md,
+        alignment: WrapAlignment.center,
+        children: [
+          for (final letter in options)
+            OptionTile(
+              text: letter as String,
+              accent: phase.accent,
+              fontSize: 36,
+              width: _optionSize,
+              height: _optionSize,
+              onTap: () => controller.handleCompleteWordTap(letter),
+            ),
+        ],
+      ),
+      help: PhaseHelpButton(
+        helpText: phase.helpText,
+        accent: phase.accent,
+        onSpeak: controller.speakHelp,
+      ),
     );
   }
 }

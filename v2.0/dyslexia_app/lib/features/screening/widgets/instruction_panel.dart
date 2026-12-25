@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/widgets.dart';
+import 'phase_layout.dart';
 
 /// Banner de instrucción de la tarea actual: icono de la fase, texto grande
 /// legible para niños y una acción opcional (p. ej. botón de audio).
@@ -21,11 +22,16 @@ class InstructionPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // En celular la consigna ocupa media pantalla: menos margen y letra.
+    final compact = PhaseLayout.isCompact(context);
+    final textTheme = Theme.of(context).textTheme;
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xl,
-        vertical: AppSpacing.lg,
+      margin: EdgeInsets.symmetric(
+        horizontal: compact ? AppSpacing.sm : AppSpacing.xxl,
+      ),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? AppSpacing.md : AppSpacing.xl,
+        vertical: compact ? AppSpacing.md : AppSpacing.lg,
       ),
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.1),
@@ -43,17 +49,19 @@ class InstructionPanel extends StatelessWidget {
               Flexible(
                 child: Text(
                   text,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: accent,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  style:
+                      (compact ? textTheme.titleMedium : textTheme.titleLarge)
+                          ?.copyWith(
+                            color: accent,
+                            fontWeight: FontWeight.w700,
+                          ),
                   textAlign: TextAlign.center,
                 ),
               ),
             ],
           ),
           if (action != null) ...[
-            const SizedBox(height: AppSpacing.lg),
+            SizedBox(height: compact ? AppSpacing.md : AppSpacing.lg),
             action!,
           ],
         ],

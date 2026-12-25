@@ -103,7 +103,7 @@ class MobileApiClient {
       return await _http
           .send(request)
           .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 35));
+          .timeout(AppConstants.apiTimeout);
     } on TimeoutException {
       throw const ApiException(
         'El servidor tardó demasiado en responder. Inténtalo de nuevo.',

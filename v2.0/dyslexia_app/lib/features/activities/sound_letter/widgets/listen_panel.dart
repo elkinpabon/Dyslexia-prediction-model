@@ -8,11 +8,7 @@ class ListenPanel extends StatelessWidget {
   final Color accent;
   final VoidCallback onRepeat;
 
-  const ListenPanel({
-    super.key,
-    required this.accent,
-    required this.onRepeat,
-  });
+  const ListenPanel({super.key, required this.accent, required this.onRepeat});
 
   static const double _iconCircleSize = 96;
   static const double _iconSize = 48;
@@ -21,9 +17,12 @@ class ListenPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.colors;
+    final compact = context.isCompactLandscape;
+    final circle = compact ? 64.0 : _iconCircleSize;
+    final gap = compact ? AppSpacing.md : AppSpacing.xl;
 
     return Container(
-      padding: AppSpacing.card,
+      padding: compact ? const EdgeInsets.all(AppSpacing.md) : AppSpacing.card,
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: AppRadius.xlAll,
@@ -34,20 +33,20 @@ class ListenPanel extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: _iconCircleSize,
-            height: _iconCircleSize,
+            width: circle,
+            height: circle,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: AppColors.gradientOf(accent),
               boxShadow: AppShadows.high(accent),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.hearing_rounded,
-              size: _iconSize,
+              size: compact ? 34 : _iconSize,
               color: Colors.white,
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
+          SizedBox(height: gap),
           Text(
             'Escucha el sonido',
             textAlign: TextAlign.center,
@@ -63,12 +62,12 @@ class ListenPanel extends StatelessWidget {
               color: colors.textSecondary,
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
+          SizedBox(height: gap),
           AppButton(
             label: 'Repetir sonido',
             icon: Icons.volume_up_rounded,
             color: accent,
-            size: AppButtonSize.large,
+            size: compact ? AppButtonSize.medium : AppButtonSize.large,
             onPressed: onRepeat,
           ),
         ],

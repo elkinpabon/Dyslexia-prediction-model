@@ -48,10 +48,12 @@ class RoundResultsScreen extends StatefulWidget {
   State<RoundResultsScreen> createState() => _RoundResultsScreenState();
 }
 
-class _RoundResultsScreenState extends State<RoundResultsScreen> {
+class _RoundResultsScreenState extends State<RoundResultsScreen>
+    with SlowServerHint<RoundResultsScreen> {
   /// Punto de corte para el layout de dos paneles (tablets en landscape).
   static const double _wideBreakpoint = 720;
   static const double _leftPanelWidth = 340;
+  static const double _compactPanelWidth = 250;
 
   bool _isEvaluating = false;
   bool _practiceSaveFailed = false;
@@ -143,6 +145,7 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
       _isEvaluating = true;
       _evaluationError = null;
     });
+    watchSlowServer();
 
     try {
       if (_pendingId == null) {
@@ -196,6 +199,7 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
         );
       }
     } finally {
+      stopWatchingSlowServer();
       if (mounted) {
         setState(() => _isEvaluating = false);
       }
@@ -238,13 +242,18 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
     return AppScaffold(
       body: LoadingOverlay(
         isLoading: _isEvaluating,
-        message: 'Preparando el resultado...',
+        message: serverIsSlow
+            ? SlowServerHint.message
+            : 'Preparando el resultado...',
         child: Column(
           children: [
-            ScreenHeader(
-              title: 'Resultados finales',
-              subtitle: '${widget.result.rounds.length} tareas completadas',
-            ),
+            // En celular la cabecera y los botones pasan al panel izquierdo
+            // para dejar el alto a la conclusión.
+            if (!context.isCompactLandscape)
+              ScreenHeader(
+                title: 'Resultados finales',
+                subtitle: '${widget.result.rounds.length} tareas completadas',
+              ),
             if (_practiceSaveFailed)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
@@ -270,29 +279,47 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
                 },
               ),
             ),
-            _BottomActions(
-              onBack: () => Navigator.pop(context),
-              onHome: () =>
-                  Navigator.of(context).popUntil((route) => route.isFirst),
-            ),
+            if (!context.isCompactLandscape)
+              _BottomActions(onBack: _goBack, onHome: _goHome),
           ],
         ),
       ),
     );
   }
 
+  void _goBack() => Navigator.pop(context);
+
+  void _goHome() => Navigator.of(context).popUntil((route) => route.isFirst);
+
   /// Landscape: dos paneles — izquierda celebración + anillo,
   /// derecha métricas/detalle/predicción con scroll.
   Widget _buildWideLayout() {
+    final compact = context.isCompactLandscape;
+    final celebration = SingleChildScrollView(
+      padding: compact
+          ? const EdgeInsets.all(AppSpacing.md)
+          : AppSpacing.screen,
+      child: FadeSlideIn(
+        child: _CelebrationPanel(
+          result: widget.result,
+          celebrate: !widget.isScreening,
+          compact: compact,
+        ),
+      ),
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: _leftPanelWidth,
-          child: SingleChildScrollView(
-            padding: AppSpacing.screen,
-            child: FadeSlideIn(child: _CelebrationPanel(result: widget.result)),
-          ),
+          width: compact ? _compactPanelWidth : _leftPanelWidth,
+          child: !compact
+              ? celebration
+              : Column(
+                  children: [
+                    Expanded(child: Center(child: celebration)),
+                    _CompactActions(onBack: _goBack, onHome: _goHome),
+                  ],
+                ),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -318,7 +345,12 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
       padding: AppSpacing.screen,
       child: Column(
         children: [
-          FadeSlideIn(child: _CelebrationPanel(result: widget.result)),
+          FadeSlideIn(
+            child: _CelebrationPanel(
+              result: widget.result,
+              celebrate: !widget.isScreening,
+            ),
+          ),
           const SizedBox(height: AppSpacing.xxl),
           _DetailsColumn(
             result: widget.result,
@@ -338,8 +370,14 @@ class _RoundResultsScreenState extends State<RoundResultsScreen> {
 /// Panel izquierdo: cabecera celebratoria + anillo de puntuación.
 class _CelebrationPanel extends StatelessWidget {
   final ActivityRoundResult result;
+  final bool celebrate;
+  final bool compact;
 
-  const _CelebrationPanel({required this.result});
+  const _CelebrationPanel({
+    required this.result,
+    required this.celebrate,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -348,15 +386,71 @@ class _CelebrationPanel extends StatelessWidget {
         CelebrationHeader(
           activityName: result.activityName,
           roundsCompleted: result.rounds.length,
+          celebrate: celebrate,
+          compact: compact,
         ),
-        const SizedBox(height: AppSpacing.xxl),
-        ScoreRing(value: result.averageAccuracy),
+        SizedBox(height: compact ? AppSpacing.md : AppSpacing.xxl),
+        ScoreRing(value: result.averageAccuracy, size: compact ? 112 : 200),
       ],
     );
   }
 }
 
-/// Columna derecha: métricas en grid, detalle de rondas y predicción.
+/// Salidas de la pantalla en celular: caben bajo el panel izquierdo.
+class _CompactActions extends StatelessWidget {
+  final VoidCallback onBack;
+  final VoidCallback onHome;
+
+  const _CompactActions({required this.onBack, required this.onHome});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.md,
+      ),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: 'Volver',
+            child: TapScale(
+              onTap: onBack,
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: AppRadius.mdAll,
+                  border: Border.all(color: colors.border),
+                ),
+                child: Icon(
+                  Icons.arrow_back_rounded,
+                  color: colors.textPrimary,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: AppButton.primary(
+              label: 'Inicio',
+              icon: Icons.home_rounded,
+              expanded: true,
+              onPressed: onHome,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Columna derecha: conclusión del cribado, métricas y detalle de tareas.
 class _DetailsColumn extends StatelessWidget {
   final ActivityRoundResult result;
   final ActivityResult? mlResult;
@@ -378,91 +472,94 @@ class _DetailsColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    // En el cribado lo primero es la conclusión; las métricas van después.
+    final outcome = <Widget>[
+      if (mlResult != null) ...[
         FadeSlideIn.staggered(
           index: 0,
-          child: Row(
-            children: [
-              Expanded(
-                child: MetricTile(
-                  label: 'Tiempo total',
-                  value: formatDuration(result.totalDuration),
-                  icon: Icons.timer_rounded,
-                  color: AppColors.info,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: MetricTile(
-                  label: 'Total clicks',
-                  value: '${result.totalClicks}',
-                  icon: Icons.touch_app_rounded,
-                  color: AppColors.activityVisual,
-                ),
-              ),
-            ],
-          ),
+          child: PredictionCard(result: mlResult!),
         ),
         const SizedBox(height: AppSpacing.lg),
         FadeSlideIn.staggered(
           index: 1,
+          child: AppButton.outline(
+            label: 'Compartir informe (PDF)',
+            icon: Icons.picture_as_pdf_rounded,
+            expanded: true,
+            onPressed: onShareReport,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+      ] else if (evaluationError != null) ...[
+        FadeSlideIn.staggered(
+          index: 0,
+          child: _EvaluationErrorCard(
+            message: evaluationError!,
+            onRetry: onRetry,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+      ],
+    ];
+
+    Widget pair(int index, MetricTile left, MetricTile right) =>
+        FadeSlideIn.staggered(
+          index: index,
           child: Row(
             children: [
-              Expanded(
-                child: MetricTile(
-                  label: 'Aciertos',
-                  value: '${result.totalHits}',
-                  icon: Icons.check_circle_rounded,
-                  color: AppColors.success,
-                ),
-              ),
+              Expanded(child: left),
               const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: MetricTile(
-                  label: 'Fallos',
-                  value: '${result.totalMisses}',
-                  icon: Icons.cancel_rounded,
-                  color: AppColors.error,
-                ),
-              ),
+              Expanded(child: right),
             ],
+          ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (isScreening) ...outcome,
+        pair(
+          2,
+          MetricTile(
+            label: 'Tiempo total',
+            value: formatDuration(result.totalDuration),
+            icon: Icons.timer_rounded,
+            color: AppColors.info,
+          ),
+          MetricTile(
+            label: 'Total de toques',
+            value: '${result.totalClicks}',
+            icon: Icons.touch_app_rounded,
+            color: AppColors.activityVisual,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        pair(
+          3,
+          MetricTile(
+            label: 'Aciertos',
+            value: '${result.totalHits}',
+            icon: Icons.check_circle_rounded,
+            color: AppColors.success,
+          ),
+          MetricTile(
+            label: 'Fallos',
+            value: '${result.totalMisses}',
+            icon: Icons.cancel_rounded,
+            color: AppColors.error,
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
         FadeSlideIn.staggered(
-          index: 2,
-          child: RoundsBreakdownList(rounds: result.rounds),
+          index: 4,
+          child: RoundsBreakdownList(
+            rounds: result.rounds,
+            collapsible: isScreening,
+          ),
         ),
         if (!isScreening) ...[
           const SizedBox(height: AppSpacing.lg),
-          FadeSlideIn.staggered(index: 3, child: const _PracticeModeBanner()),
-        ] else if (mlResult != null) ...[
-          const SizedBox(height: AppSpacing.lg),
-          FadeSlideIn.staggered(
-            index: 3,
-            child: PredictionCard(result: mlResult!),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          FadeSlideIn.staggered(
-            index: 4,
-            child: AppButton.outline(
-              label: 'Compartir informe (PDF)',
-              icon: Icons.picture_as_pdf_rounded,
-              expanded: true,
-              onPressed: onShareReport,
-            ),
-          ),
-        ] else if (evaluationError != null) ...[
-          const SizedBox(height: AppSpacing.lg),
-          FadeSlideIn.staggered(
-            index: 3,
-            child: _EvaluationErrorCard(
-              message: evaluationError!,
-              onRetry: onRetry,
-            ),
-          ),
+          FadeSlideIn.staggered(index: 5, child: const _PracticeModeBanner()),
         ],
       ],
     );

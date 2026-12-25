@@ -98,10 +98,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
       return;
     }
     final assigned = ActivityProgressScope.of(context);
-    _order = shuffledRounds(
-      _totalRounds,
-      attemptId: assigned?.attemptId,
-    );
+    _order = shuffledRounds(_totalRounds, attemptId: assigned?.attemptId);
     _completedRounds.addAll(assigned?.rounds ?? []);
     _currentRound = _completedRounds.length + 1;
     _totalSeconds = assigned?.elapsedSeconds ?? 0;
@@ -258,6 +255,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
   @override
   Widget build(BuildContext context) {
     final sentence = _sentence;
+    final compact = context.isCompactLandscape;
 
     return ActivityShell(
       title: 'Errores Ortográficos',
@@ -270,27 +268,37 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Stack(
               children: [
-                SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      AnimatedSwitcher(
-                        duration: AppMotion.slow,
-                        switchInCurve: AppMotion.standard,
-                        switchOutCurve: AppMotion.standard,
-                        child: SentenceBoard(
-                          key: ValueKey(_currentRound),
-                          sentence: sentence,
-                          tappedIndices: _tappedIndices,
-                          submitted: _hasSubmitted,
-                          accent: _accent,
-                          onWordTap: _onWordTap,
+                Builder(
+                  builder: (context) {
+                    final round = Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AnimatedSwitcher(
+                          duration: AppMotion.slow,
+                          switchInCurve: AppMotion.standard,
+                          switchOutCurve: AppMotion.standard,
+                          child: SentenceBoard(
+                            key: ValueKey(_currentRound),
+                            sentence: sentence,
+                            tappedIndices: _tappedIndices,
+                            submitted: _hasSubmitted,
+                            accent: _accent,
+                            onWordTap: _onWordTap,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      _buildBottomBar(),
-                    ],
-                  ),
+                        SizedBox(
+                          height: compact ? AppSpacing.md : AppSpacing.lg,
+                        ),
+                        _buildBottomBar(),
+                      ],
+                    );
+                    // En celular la frase y el botón de enviar se ven
+                    // juntos, sin deslizar.
+                    return compact
+                        ? FitToScreen(child: round)
+                        : SingleChildScrollView(child: round);
+                  },
                 ),
                 AnswerFeedbackOverlay(
                   show: _hasSubmitted && _evaluation != null,
@@ -323,7 +331,9 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
                   label: 'Enviar respuesta',
                   icon: Icons.check_circle_rounded,
                   color: _accent,
-                  size: AppButtonSize.large,
+                  size: context.isCompactLandscape
+                      ? AppButtonSize.medium
+                      : AppButtonSize.large,
                   onPressed: _tappedIndices.isEmpty ? null : _onSubmit,
                 ),
                 AppButton.outline(

@@ -17,6 +17,12 @@ class ActivityStyle {
   });
 
   static const Map<String, ActivityStyle> _byId = {
+    // Sin esta entrada el historial mostraba el identificador interno.
+    'screening_test': ActivityStyle(
+      label: 'Prueba de cribado',
+      color: AppColors.screening,
+      icon: Icons.fact_check_rounded,
+    ),
     'sequence': ActivityStyle(
       label: 'Secuencias',
       color: AppColors.activityVisual,

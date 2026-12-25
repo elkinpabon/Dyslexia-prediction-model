@@ -391,7 +391,7 @@ class _HomeScreenState extends State<HomeScreen> {
         AppSnackbar.error(
           context,
           _isCheckingConnection
-              ? 'Estamos comprobando la conexión. Inténtalo en unos segundos.'
+              ? 'El servidor se está iniciando; puede tardar hasta un minuto. Inténtalo en unos segundos.'
               : 'Toca el indicador de conexión y elige «Comprobar de nuevo».',
         );
         return;
@@ -450,6 +450,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _selectedChild != null && _recentChildId == _selectedChild?.id;
     final screening = hasRecent ? _recentScreening : null;
     return AppScaffold(
+      background: const WaveBackground(),
       body: Column(
         children: [
           Expanded(
@@ -550,8 +551,9 @@ class _MainMenu extends StatelessWidget {
       subtitle: '32 tareas · unos 15 minutos',
       description:
           'Identifica señales que pueden requerir una consulta profesional.',
-      icon: Icons.assignment_turned_in_rounded,
-      accent: theme.colorScheme.primary,
+      icon: Icons.child_care_rounded,
+      decorIcon: Icons.auto_stories_rounded,
+      gradient: AppColors.menuScreeningGradient,
       actionLabel: 'Comenzar prueba',
       helpTopic: TeacherHelp.screening,
       onTap: onScreening,
@@ -562,7 +564,8 @@ class _MainMenu extends StatelessWidget {
       subtitle: '5 actividades lúdicas',
       description: 'Practica letras, sonidos y palabras a tu ritmo.',
       icon: Icons.sports_esports_rounded,
-      accent: theme.colorScheme.tertiary,
+      decorIcon: Icons.extension_rounded,
+      gradient: AppColors.menuGamesGradient,
       actionLabel: 'Elegir juego',
       helpTopic: TeacherHelp.practice,
       onTap: onGames,

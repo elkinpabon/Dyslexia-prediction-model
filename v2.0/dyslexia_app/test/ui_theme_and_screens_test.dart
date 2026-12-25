@@ -87,9 +87,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(BotanicalBackground), findsOneWidget);
+      expect(find.byType(WaveBackground), findsOneWidget);
       expect(find.byType(ThemeToggleButton), findsOneWidget);
       expect(find.text('Inicia Sesión'), findsOneWidget);
+      expect(find.text('Crear cuenta'), findsOneWidget);
+      expect(find.text('¿Olvidaste tu contraseña?'), findsOneWidget);
       expect(find.text('Usuario'), findsOneWidget);
       expect(find.text('Contraseña'), findsOneWidget);
       expect(find.text('Soy estudiante'), findsOneWidget);

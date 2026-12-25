@@ -81,18 +81,19 @@ abstract final class ScreeningPhases {
       taskType: 'visual',
       label: 'Discriminación visual',
       hudLabel: 'VISUAL',
-      helpText: 'Discriminación visual de letras similares',
+      helpText:
+          'Busca la letra que se indica y tócala. Fíjate bien: hay letras muy parecidas.',
       icon: Icons.remove_red_eye_rounded,
       accent: AppColors.activityVisual,
       firstTask: 0,
       taskCount: 5,
-      introTitle: 'Discriminación Visual - Nivel 1',
+      introTitle: 'Discriminación Visual',
       introDetail:
-          'Vas a ver dos imágenes. Necesitas encontrar qué es diferente entre ellas. '
-          'Toca la diferencia que veas. No hay límite de tiempo, así que observa con cuidado.',
+          'Vas a ver varias letras muy parecidas. Arriba dice cuál debes buscar. '
+          'Encuéntrala y tócala. No hay límite de tiempo, así que observa con cuidado.',
       introVoice:
-          'Vas a ver dos imágenes. Necesitas encontrar qué es diferente entre ellas. '
-          'Toca la diferencia que veas. No hay límite de tiempo, así que observa con cuidado.',
+          'Vas a ver varias letras muy parecidas. Arriba dice cuál debes buscar. '
+          'Encuéntrala y tócala. No hay límite de tiempo, así que observa con cuidado.',
     ),
     ScreeningPhaseConfig(
       phase: ScreeningPhase.auditory,
@@ -100,18 +101,19 @@ abstract final class ScreeningPhases {
       taskType: 'auditory',
       label: 'Sonidos y letras',
       hudLabel: 'AUDITIVO',
-      helpText: 'Correspondencia sonido-letra',
+      helpText:
+          'Toca el botón para escuchar el sonido y luego toca la letra que suena así.',
       icon: Icons.hearing_rounded,
       accent: AppColors.activitySoundLetter,
       firstTask: 5,
       taskCount: 5,
-      introTitle: 'Tareas Auditivas - Nivel 1',
+      introTitle: 'Sonidos y Letras',
       introDetail:
-          'Vas a escuchar una palabra o sonido. Después, escucharás varias opciones. '
-          'Debes seleccionar cuál de las opciones es igual a lo que escuchaste primero.',
+          'Toca el botón para escuchar un sonido. Después verás cuatro letras. '
+          'Toca la letra que corresponde a ese sonido. Puedes escucharlo otra vez si lo necesitas.',
       introVoice:
-          'Vas a escuchar una palabra o sonido. Después, escucharás varias opciones. '
-          'Debes seleccionar cuál de las opciones es igual a lo que escuchaste primero.',
+          'Toca el botón para escuchar un sonido. Después verás cuatro letras. '
+          'Toca la letra que corresponde a ese sonido. Puedes escucharlo otra vez si lo necesitas.',
     ),
     ScreeningPhaseConfig(
       phase: ScreeningPhase.memory,
@@ -119,18 +121,18 @@ abstract final class ScreeningPhases {
       taskType: 'memory',
       label: 'Memoria secuencial',
       hudLabel: 'MEMORIA',
-      helpText: 'Memoria secuencial de letras',
+      helpText: 'Toca las letras en el mismo orden en que aparecieron.',
       icon: Icons.psychology_rounded,
       accent: AppColors.activityMemory,
       firstTask: 10,
       taskCount: 5,
-      introTitle: 'Memoria Secuencial - Nivel 1',
+      introTitle: 'Memoria Secuencial',
       introDetail:
-          'Vas a ver una serie de números en orden. Tienes que recordar ese orden. '
-          'Después, debes tocar los números en el mismo orden que los viste.',
+          'Vas a ver unas letras, una por una. Recuerda el orden en que aparecen. '
+          'Después, toca las letras en ese mismo orden.',
       introVoice:
-          'Vas a ver una serie de números en orden. Tienes que recordar ese orden. '
-          'Después, debes tocar los números en el mismo orden que los viste.',
+          'Vas a ver unas letras, una por una. Recuerda el orden en que aparecen. '
+          'Después, toca las letras en ese mismo orden.',
     ),
     ScreeningPhaseConfig(
       phase: ScreeningPhase.dictation,
@@ -138,18 +140,19 @@ abstract final class ScreeningPhases {
       taskType: 'dictation',
       label: 'Dictado',
       hudLabel: 'DICTADO',
-      helpText: 'Reconocimiento ortográfico',
+      helpText:
+          'Toca el botón para escuchar la palabra y luego toca la que está bien escrita.',
       icon: Icons.edit_note_rounded,
       accent: AppColors.activityDictation,
       firstTask: 15,
       taskCount: 5,
-      introTitle: 'Dictado - Nivel 1',
+      introTitle: 'Dictado',
       introDetail:
-          'Escucharás una palabra. Luego debes escribirla en el teclado lo mejor que puedas. '
-          'No te preocupes si cometes errores, solo intenta escribir lo que escuchaste.',
+          'Toca el botón para escuchar una palabra. Después verás cuatro formas de escribirla. '
+          'Toca la que está bien escrita. Puedes escucharla otra vez si lo necesitas.',
       introVoice:
-          'Escucharás una palabra. Luego debes escribirla en el teclado lo mejor que puedas. '
-          'No te preocupes si cometes errores, solo intenta escribir lo que escuchaste.',
+          'Toca el botón para escuchar una palabra. Después verás cuatro formas de escribirla. '
+          'Toca la que está bien escrita. Puedes escucharla otra vez si lo necesitas.',
     ),
     ScreeningPhaseConfig(
       phase: ScreeningPhase.speed,
@@ -157,18 +160,19 @@ abstract final class ScreeningPhases {
       taskType: 'speed',
       label: 'Velocidad y gramática',
       hudLabel: 'VELOCIDAD',
-      helpText: 'Detección de errores gramaticales',
+      helpText:
+          'Lee la oración. Toca SIN ERROR si está bien escrita o CON ERROR si tiene un error.',
       icon: Icons.speed_rounded,
       accent: AppColors.accent,
       firstTask: 20,
       taskCount: 4,
-      introTitle: 'Velocidad y Gramática - Nivel 1',
+      introTitle: 'Velocidad y Gramática',
       introDetail:
-          'Vas a ver palabras que aparecerán rápidamente. Necesitas leerlas lo más rápido que puedas. '
-          'Toca cada palabra después de leerla.',
+          'Vas a leer una oración. Fíjate si está bien escrita. '
+          'Toca SIN ERROR si está bien, o CON ERROR si encuentras algún error.',
       introVoice:
-          'Vas a ver palabras que aparecerán rápidamente. Necesitas leerlas lo más rápido que puedas. '
-          'Toca cada palabra después de leerla.',
+          'Vas a leer una oración. Fíjate si está bien escrita. '
+          'Toca SIN ERROR si está bien, o CON ERROR si encuentras algún error.',
     ),
     ScreeningPhaseConfig(
       phase: ScreeningPhase.wrongLetter,
@@ -176,18 +180,19 @@ abstract final class ScreeningPhases {
       taskType: 'identify_wrong_letter',
       label: 'Letra intrusa',
       hudLabel: 'IDENTIFICAR',
-      helpText: 'Identificar letra intrusa en la palabra',
+      helpText:
+          'Una letra de la palabra está equivocada. Encuéntrala y tócala.',
       icon: Icons.search_rounded,
       accent: AppColors.activitySpelling,
       firstTask: 24,
       taskCount: 4,
-      introTitle: 'Identificar Letra Incorrecta - Nivel 1',
+      introTitle: 'Letra Intrusa',
       introDetail:
-          'Vas a ver palabras. Una letra en cada palabra está equivocada. '
-          'Debes encontrar y tocar la letra que no pertenece a esa palabra.',
+          'Vas a ver una palabra con una letra equivocada. '
+          'Encuentra la letra que no pertenece a esa palabra y tócala.',
       introVoice:
-          'Vas a ver palabras. Una letra en cada palabra está equivocada. '
-          'Debes encontrar y tocar la letra que no pertenece a esa palabra.',
+          'Vas a ver una palabra con una letra equivocada. '
+          'Encuentra la letra que no pertenece a esa palabra y tócala.',
     ),
     ScreeningPhaseConfig(
       phase: ScreeningPhase.completeWord,
@@ -195,18 +200,18 @@ abstract final class ScreeningPhases {
       taskType: 'complete_word',
       label: 'Completar palabra',
       hudLabel: 'COMPLETAR',
-      helpText: 'Completar palabra con letra faltante',
+      helpText: 'Toca la letra que falta para completar la palabra.',
       icon: Icons.auto_fix_high_rounded,
       accent: AppColors.secondary,
       firstTask: 28,
       taskCount: 4,
-      introTitle: 'Completar Palabra - Nivel 1',
+      introTitle: 'Completar Palabra',
       introDetail:
-          'Vas a ver palabras incompletas. Falta una o más letras. '
-          'Tú debes escribir la palabra completa en el teclado.',
+          'Vas a ver una palabra a la que le falta una letra. '
+          'Toca la letra que completa la palabra.',
       introVoice:
-          'Vas a ver palabras incompletas. Falta una o más letras. '
-          'Tú debes escribir la palabra completa en el teclado.',
+          'Vas a ver una palabra a la que le falta una letra. '
+          'Toca la letra que completa la palabra.',
     ),
   ];
 
