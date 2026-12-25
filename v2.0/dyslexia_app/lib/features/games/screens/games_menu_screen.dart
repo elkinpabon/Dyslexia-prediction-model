@@ -74,6 +74,7 @@ class _GamesMenuScreenState extends State<GamesMenuScreen> {
     };
     return AppScaffold(
       accent: AppColors.info,
+      background: const KidsBackdrop(accent: AppColors.info),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -95,6 +96,8 @@ class _GamesMenuScreenState extends State<GamesMenuScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const _MascotGreeting(),
+                      const SizedBox(height: AppSpacing.lg),
                       Wrap(
                         spacing: AppSpacing.lg,
                         runSpacing: AppSpacing.lg,
@@ -132,6 +135,47 @@ class _GamesMenuScreenState extends State<GamesMenuScreen> {
                     ],
                   );
                 },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Saludo de la mascota al abrir el menú: invita a elegir un juego.
+class _MascotGreeting extends StatelessWidget {
+  const _MascotGreeting();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final compact = context.isCompactLandscape;
+    return FadeSlideIn(
+      child: Row(
+        children: [
+          KidsMascot(size: compact ? 64 : 88, color: AppColors.info),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: MascotBubble(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '¡Hola! Soy Lumi',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    '¿A qué jugamos hoy? Toca un juego para empezar.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: context.colors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

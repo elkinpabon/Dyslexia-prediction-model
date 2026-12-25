@@ -224,8 +224,8 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
 
     final spokenFeedback = AudioService().speak(
       isSuccess
-          ? 'Muy bien. Ronda $_currentRound completada.'
-          : 'Intenta escribir con más cuidado.',
+          ? '¡Muy bien! Ronda $_currentRound completada.'
+          : '¡Casi! Mira cómo se escribe.',
       rate: 0.5,
       pitch: isSuccess ? 1.3 : 0.9,
     );

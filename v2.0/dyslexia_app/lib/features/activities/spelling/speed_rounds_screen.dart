@@ -176,8 +176,8 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
     await holdFeedback(
       _audio.speak(
         evaluation.isSuccess
-            ? 'Excelente. Ronda $_currentRound completada.'
-            : 'Intenta revisar con más atención.',
+            ? '¡Excelente! Ronda $_currentRound completada.'
+            : '¡Casi! Vamos con la siguiente.',
         rate: 0.5,
         pitch: evaluation.isSuccess ? 1.3 : 0.9,
       ),

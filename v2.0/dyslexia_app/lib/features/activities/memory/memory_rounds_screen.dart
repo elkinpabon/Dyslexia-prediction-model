@@ -200,8 +200,8 @@ class _MemoryRoundsActivityScreenState
 
     final spokenFeedback = AudioService().speak(
       isSuccess
-          ? 'Excelente memoria. Ronda $_currentRound completada.'
-          : 'Intenta memorizar mejor la secuencia.',
+          ? '¡Excelente memoria! Ronda $_currentRound completada.'
+          : '¡Casi! Vamos con la siguiente.',
       rate: 0.5,
       pitch: isSuccess ? 1.3 : 0.9,
     );

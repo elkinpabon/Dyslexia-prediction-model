@@ -207,7 +207,9 @@ class _VisualDiscriminationActivityScreenState
     await Future<void>.delayed(_roundFeedbackDelay);
     if (!mounted) return;
     await _audio.speak(
-      'Ronda completada. Precisión: $accuracy por ciento',
+      accuracy >= 80
+          ? '¡Muy bien! Ronda completada.'
+          : '¡Buen intento! Ronda completada.',
       rate: 0.45,
       pitch: 1.1,
     );

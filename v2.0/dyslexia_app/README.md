@@ -206,6 +206,30 @@ criterio de diseño del juego, no una tabla clínica.
 
 Su progreso no debe interpretarse como alerta ni evaluación de dislexia.
 
+### Interfaz para niños
+
+Las piezas infantiles son propias del proyecto y no usan imágenes ni audio de
+terceros:
+
+- **Lumi, la mascota** (`lib/shared/widgets/kids/kids_mascot.dart`): dibujada en
+  código con tres ánimos. Saluda en el menú de juegos, explica cada juego en un
+  globo, recibe al niño en el cribado y en «Soy estudiante» y celebra al
+  terminar un juego.
+- **Fondo, estrellas y confeti** (`kids_backdrop.dart`, `star_rating.dart`,
+  `confetti_burst.dart`): el fondo de nubes solo va en menús y premios, nunca
+  detrás de una tarea. Al terminar un juego el niño recibe de una a tres
+  estrellas (terminar siempre da una) en lugar de un porcentaje.
+- **Sonidos** (`lib/data/services/audio/sound_effects.dart`): toque, acierto,
+  fallo y premio. Los archivos de `assets/sounds/` se sintetizan con
+  `python tool/generar_sonidos.py`. Siguen el volumen multimedia del
+  dispositivo y no interrumpen la voz de las instrucciones.
+
+En los juegos, acertar muestra una estrella y «¡Muy bien!»; fallar muestra
+«¡Casi!» en naranja con un sonido suave. **En el cribado nada de esto cambia la
+tarea**: acertar y fallar muestran el mismo aviso neutro y solo suena el toque,
+que es idéntico para cualquier respuesta; no hay estrellas, confeti ni
+felicitación por el resultado.
+
 ## Configuración y ejecución
 
 El lockfile actual requiere Flutter 3.35 o posterior y Dart 3.9.2 o posterior.
@@ -258,7 +282,10 @@ Dictado se escribe tocando el mosaico de letras, sin campo de texto ni teclado
 del sistema. `child_experience_test.dart` verifica que el mosaico trae todas
 las letras de cada palabra más letras que se confunden con ellas (nunca el
 abecedario completo) y que el cribado habla de «tareas» y los juegos de
-«rondas». No sustituyen la prueba en un dispositivo físico.
+«rondas». `kids_ui_test.dart` comprueba la mascota, las estrellas y los
+sonidos: que acertar y fallar suenan distinto en los juegos, que en el cribado
+no hay sonido ni texto de acierto o fallo y que un fallo del audio no bloquea
+el toque. No sustituyen la prueba en un dispositivo físico.
 
 `resume_flows_test.dart` comprueba que cada juego se retoma en la ronda
 siguiente a la última guardada, tanto desde «Actividades recientes» como cuando

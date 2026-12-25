@@ -70,18 +70,15 @@ class ScreeningWelcomeScreen extends StatelessWidget {
                               Container(
                                 width: 88,
                                 height: 88,
-                                decoration: BoxDecoration(
+                                alignment: Alignment.center,
+                                decoration: const BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: Colors.white.withValues(alpha: 0.2),
-                                  border: Border.all(
-                                    color: Colors.white,
-                                    width: 3,
-                                  ),
-                                ),
-                                child: const Icon(
-                                  Icons.celebration_rounded,
-                                  size: 46,
                                   color: Colors.white,
+                                ),
+                                // La mascota recibe al niño.
+                                child: const KidsMascot(
+                                  size: 72,
+                                  color: AppColors.screening,
                                 ),
                               ),
                               const SizedBox(width: AppSpacing.xxl),

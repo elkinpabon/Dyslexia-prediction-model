@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/activity_result.dart';
 import '../../../data/models/round_data.dart';
+import '../../../data/services/audio/sound_effects.dart';
 import '../../../data/services/api_service.dart';
 import '../../../data/services/db/database_service.dart';
 import '../../../data/services/db/practice_progress_service.dart';
@@ -79,6 +80,7 @@ class _RoundResultsScreenState extends State<RoundResultsScreen>
       _evaluateWithML();
     } else {
       _persistPracticeResult();
+      SoundEffects.play(Sfx.win);
     }
   }
 
@@ -239,53 +241,68 @@ class _RoundResultsScreenState extends State<RoundResultsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final content = _buildContent();
     return AppScaffold(
+      // Fondo y confeti solo en los juegos: el cribado termina sobrio.
+      background: widget.isScreening ? null : const KidsBackdrop(),
       body: LoadingOverlay(
         isLoading: _isEvaluating,
         message: serverIsSlow
             ? SlowServerHint.message
             : 'Preparando el resultado...',
-        child: Column(
-          children: [
-            // En celular la cabecera y los botones pasan al panel izquierdo
-            // para dejar el alto a la conclusión.
-            if (!context.isCompactLandscape)
-              ScreenHeader(
-                title: 'Resultados finales',
-                subtitle:
-                    '${widget.result.rounds.length} '
-                    '${widget.isScreening ? 'tareas' : 'rondas'} completadas',
+        child: widget.isScreening
+            ? content
+            : Stack(
+                children: [
+                  content,
+                  const Positioned.fill(child: ConfettiBurst()),
+                ],
               ),
-            if (_practiceSaveFailed)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
-                child: StatusBanner(
-                  type: StatusBannerType.error,
-                  message:
-                      'El resultado de práctica no se guardó en el historial.',
-                  trailing: IconButton(
-                    tooltip: 'Reintentar guardado',
-                    onPressed: () {
-                      setState(() => _practiceSaveFailed = false);
-                      _persistPracticeResult();
-                    },
-                    icon: const Icon(Icons.refresh_rounded),
-                  ),
-                ),
-              ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final isWide = constraints.maxWidth >= _wideBreakpoint;
-                  return isWide ? _buildWideLayout() : _buildNarrowLayout();
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    return Column(
+      children: [
+        // En celular la cabecera y los botones pasan al panel izquierdo
+        // para dejar el alto a la conclusión.
+        if (!context.isCompactLandscape)
+          ScreenHeader(
+            title: widget.isScreening
+                ? 'Resultados finales'
+                : '¡Juego terminado!',
+            subtitle:
+                '${widget.result.rounds.length} '
+                '${widget.isScreening ? 'tareas' : 'rondas'} completadas',
+          ),
+        if (_practiceSaveFailed)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+            child: StatusBanner(
+              type: StatusBannerType.error,
+              message: 'El resultado de práctica no se guardó en el historial.',
+              trailing: IconButton(
+                tooltip: 'Reintentar guardado',
+                onPressed: () {
+                  setState(() => _practiceSaveFailed = false);
+                  _persistPracticeResult();
                 },
+                icon: const Icon(Icons.refresh_rounded),
               ),
             ),
-            if (!context.isCompactLandscape)
-              _BottomActions(onBack: _goBack, onHome: _goHome),
-          ],
+          ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = constraints.maxWidth >= _wideBreakpoint;
+              return isWide ? _buildWideLayout() : _buildNarrowLayout();
+            },
+          ),
         ),
-      ),
+        if (!context.isCompactLandscape)
+          _BottomActions(onBack: _goBack, onHome: _goHome),
+      ],
     );
   }
 
@@ -369,7 +386,8 @@ class _RoundResultsScreenState extends State<RoundResultsScreen>
   }
 }
 
-/// Panel izquierdo: cabecera celebratoria + anillo de puntuación.
+/// Panel izquierdo: cabecera y puntuación. Los juegos premian con
+/// estrellas; el cribado muestra el anillo de precisión, sin premio.
 class _CelebrationPanel extends StatelessWidget {
   final ActivityRoundResult result;
   final bool celebrate;
@@ -392,7 +410,53 @@ class _CelebrationPanel extends StatelessWidget {
           compact: compact,
         ),
         SizedBox(height: compact ? AppSpacing.md : AppSpacing.xxl),
-        ScoreRing(value: result.averageAccuracy, size: compact ? 112 : 200),
+        if (celebrate)
+          _StarPrize(accuracy: result.averageAccuracy, compact: compact)
+        else
+          ScoreRing(value: result.averageAccuracy, size: compact ? 112 : 200),
+      ],
+    );
+  }
+}
+
+/// Premio de un juego: de una a tres estrellas y una frase de ánimo. La
+/// precisión queda debajo, en pequeño, para el adulto.
+class _StarPrize extends StatelessWidget {
+  final double accuracy;
+  final bool compact;
+
+  const _StarPrize({required this.accuracy, required this.compact});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final stars = StarRating.forAccuracy(accuracy);
+    final percent = (accuracy.clamp(0.0, 1.0) * 100).round();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        StarRating(stars: stars, size: compact ? 40 : 68),
+        SizedBox(height: compact ? AppSpacing.xs : AppSpacing.md),
+        Text(
+          switch (stars) {
+            3 => '¡Increíble!',
+            2 => '¡Muy buen trabajo!',
+            _ => '¡Buen esfuerzo! Sigue practicando',
+          },
+          style:
+              (compact
+                      ? theme.textTheme.titleSmall
+                      : theme.textTheme.titleLarge)
+                  ?.copyWith(fontWeight: FontWeight.w800),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Precisión: $percent %',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: context.colors.textSecondary,
+          ),
+        ),
       ],
     );
   }

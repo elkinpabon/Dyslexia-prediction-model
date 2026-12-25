@@ -19,7 +19,8 @@ class SelectionResultBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = correct ? AppColors.success : AppColors.error;
+    // Al fallar, naranja y una pista: se entiende sin el rojo de un error.
+    final color = correct ? AppColors.success : AppColors.warning;
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -35,7 +36,7 @@ class SelectionResultBanner extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            correct ? Icons.check_circle_rounded : Icons.cancel_rounded,
+            correct ? Icons.star_rounded : Icons.tips_and_updates_rounded,
             size: 32,
             color: color,
           ),
@@ -44,7 +45,7 @@ class SelectionResultBanner extends StatelessWidget {
             child: Text(
               correct
                   ? '¡Correcto! Es la letra $targetLetter'
-                  : 'Era la letra $targetLetter, tocaste $selectedLetter',
+                  : '¡Casi! Era la letra $targetLetter, tocaste $selectedLetter',
               style: theme.textTheme.titleMedium?.copyWith(
                 color: color,
                 fontWeight: FontWeight.w700,

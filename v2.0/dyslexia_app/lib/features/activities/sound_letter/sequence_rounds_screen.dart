@@ -196,7 +196,7 @@ class _SequenceRoundsActivityScreenState
       );
     } else {
       await _audio.speak(
-        'Incorrecto. Era la letra $_targetLetter',
+        '¡Casi! Era la letra $_targetLetter',
         rate: 0.5,
         pitch: 0.8,
       );

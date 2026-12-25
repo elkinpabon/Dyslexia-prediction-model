@@ -314,6 +314,7 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
                               title: '¡Terminaste!',
                               headerSubtitle: '¡Gran trabajo!',
                               headerIcon: Icons.celebration_rounded,
+                              mascotMood: MascotMood.cheer,
                               gradient: const LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
@@ -479,12 +480,14 @@ class _PanelHeader extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+  final MascotMood mood;
 
   const _PanelHeader({
     required this.gradient,
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.mood = MascotMood.happy,
   });
 
   @override
@@ -508,25 +511,23 @@ class _PanelHeader extends StatelessWidget {
             right: 52,
             bottom: -18,
             child: Icon(
-              Icons.toys_rounded,
+              icon,
               size: 50,
               color: Colors.white.withValues(alpha: 0.14),
             ),
           ),
           Row(
             children: [
+              // La mascota acompaña al niño sobre un círculo blanco.
               Container(
-                width: 62,
-                height: 62,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.22),
+                width: 68,
+                height: 68,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.55),
-                    width: 2,
-                  ),
                 ),
-                child: Icon(icon, color: Colors.white, size: 34),
+                child: KidsMascot(size: 56, mood: mood),
               ),
               const SizedBox(width: AppSpacing.lg),
               Expanded(
@@ -677,6 +678,7 @@ class _ActivityPanel extends StatelessWidget {
   final String title;
   final String headerSubtitle;
   final IconData headerIcon;
+  final MascotMood mascotMood;
   final Gradient gradient;
   final Color accent;
   final String message;
@@ -693,6 +695,7 @@ class _ActivityPanel extends StatelessWidget {
     required this.title,
     required this.headerSubtitle,
     required this.headerIcon,
+    this.mascotMood = MascotMood.happy,
     required this.gradient,
     required this.accent,
     required this.message,
@@ -718,6 +721,7 @@ class _ActivityPanel extends StatelessWidget {
         icon: headerIcon,
         title: title,
         subtitle: headerSubtitle,
+        mood: mascotMood,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

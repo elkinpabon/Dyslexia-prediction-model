@@ -155,14 +155,11 @@ class _GameInstructionsDialogState extends State<GameInstructionsDialog> {
             // para la explicación.
             Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: widget.accent.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(widget.icon, size: 24, color: widget.accent),
+                // La mascota ocupa el lugar del icono: no quita alto.
+                KidsMascot(
+                  size: 48,
+                  mood: MascotMood.think,
+                  color: widget.accent,
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -209,21 +206,40 @@ class _GameInstructionsDialogState extends State<GameInstructionsDialog> {
             ),
           ],
           SizedBox(height: compact ? AppSpacing.sm : AppSpacing.xl),
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(compact ? AppSpacing.md : AppSpacing.lg),
-            decoration: BoxDecoration(
-              color: context.colors.surfaceAlt,
-              borderRadius: AppRadius.mdAll,
-            ),
-            child: Text(
-              widget.instructions,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                height: compact ? 1.4 : 1.65,
+          if (compact)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: context.colors.surfaceAlt,
+                borderRadius: AppRadius.mdAll,
               ),
-              textAlign: TextAlign.center,
+              child: Text(
+                widget.instructions,
+                style: theme.textTheme.bodyLarge?.copyWith(height: 1.4),
+                textAlign: TextAlign.center,
+              ),
+            )
+          else
+            // Con espacio, la mascota explica el juego en un globo.
+            Row(
+              children: [
+                KidsMascot(
+                  size: 96,
+                  mood: MascotMood.think,
+                  color: widget.accent,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: MascotBubble(
+                    child: Text(
+                      widget.instructions,
+                      style: theme.textTheme.bodyLarge?.copyWith(height: 1.55),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
           if (!compact) const SizedBox(height: AppSpacing.md),
         ],
       ),
