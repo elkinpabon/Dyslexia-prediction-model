@@ -9,6 +9,7 @@ import 'core/theme/theme_controller.dart';
 import 'data/services/api_service.dart';
 import 'data/services/audio/audio_service.dart';
 import 'data/services/audio/sound_effects.dart';
+import 'data/services/audio/sound_settings.dart';
 import 'data/services/auth/mobile_auth_service.dart';
 import 'data/services/auth/student_session_client.dart';
 import 'data/services/db/database_service.dart';
@@ -47,6 +48,7 @@ Future<void> main() async {
   } catch (e) {
     logger.w('Error inicializando AudioService: $e');
   }
+  await SoundSettings.instance.load();
   SoundEffects.preload();
 
   try {

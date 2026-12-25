@@ -1,18 +1,25 @@
 import 'package:dyslexia_app/core/theme/app_theme.dart';
 import 'package:dyslexia_app/data/services/audio/sound_effects.dart';
+import 'package:dyslexia_app/data/services/audio/sound_settings.dart';
+import 'package:dyslexia_app/features/settings/widgets/sound_volume_card.dart';
 import 'package:dyslexia_app/features/results/widgets/celebration_header.dart';
 import 'package:dyslexia_app/shared/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _RecordingSfx implements SfxDriver {
   final played = <Sfx>[];
+  final volumes = <double>[];
 
   @override
   Future<void> preload() async {}
 
   @override
-  Future<void> play(Sfx sound) async => played.add(sound);
+  Future<void> play(Sfx sound, double volume) async {
+    played.add(sound);
+    volumes.add(volume);
+  }
 }
 
 Widget _app(Widget child, {ThemeData? theme}) => MaterialApp(
@@ -26,9 +33,14 @@ void main() {
   setUp(() {
     sfx = _RecordingSfx();
     SoundEffects.debugOverride = sfx;
+    SharedPreferences.setMockInitialValues({});
+    SoundSettings.instance.preview(SoundSettings.defaultVolume);
   });
 
-  tearDown(() => SoundEffects.debugOverride = null);
+  tearDown(() {
+    SoundEffects.debugOverride = null;
+    SoundSettings.instance.preview(SoundSettings.defaultVolume);
+  });
 
   group('Piezas visuales para niños', () {
     testWidgets('la mascota se dibuja en todos sus ánimos y temas', (
@@ -232,6 +244,92 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('Volumen de los sonidos', () {
+    test('va de silencio a máximo en pasos de 10', () {
+      final sound = SoundSettings();
+      expect(sound.percent, 70);
+      sound.preview(0.44);
+      expect(sound.percent, 40);
+      sound.preview(7);
+      expect(sound.percent, 100);
+      sound.preview(-1);
+      expect(sound.isMuted, isTrue);
+    });
+
+    test('silenciar y volver recupera el volumen anterior', () async {
+      final sound = SoundSettings();
+      await sound.setVolume(0.4);
+      await sound.toggleMute();
+      expect(sound.isMuted, isTrue);
+      await sound.toggleMute();
+      expect(sound.percent, 40);
+    });
+
+    test('el volumen elegido se conserva al volver a abrir la app', () async {
+      await SoundSettings().setVolume(0.2);
+      final reopened = SoundSettings();
+      await reopened.load();
+      expect(reopened.percent, 20);
+
+      await reopened.setVolume(0);
+      final silent = SoundSettings();
+      await silent.load();
+      expect(silent.isMuted, isTrue);
+    });
+
+    testWidgets('en silencio no suena nada; al bajar, suena más bajo', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(AppButton(label: 'Jugar', onPressed: () {})),
+      );
+
+      SoundSettings.instance.preview(0);
+      await tester.tap(find.text('Jugar'));
+      await tester.pumpAndSettle();
+      expect(sfx.played, isEmpty);
+
+      SoundSettings.instance.preview(0.5);
+      await tester.tap(find.text('Jugar'));
+      SoundSettings.instance.preview(1);
+      await tester.tap(find.text('Jugar'));
+      await tester.pumpAndSettle();
+      expect(sfx.played, [Sfx.tap, Sfx.tap]);
+      expect(sfx.volumes.first, closeTo(Sfx.tap.volume * 0.5, 1e-9));
+      expect(sfx.volumes.last, closeTo(Sfx.tap.volume, 1e-9));
+    });
+
+    testWidgets('el selector de Configuración sube, baja y silencia', (
+      tester,
+    ) async {
+      final sound = SoundSettings();
+      await tester.pumpWidget(
+        _app(SizedBox(width: 520, child: SoundVolumeCard(settings: sound))),
+      );
+      expect(find.text('70 %'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Silenciar sonidos'));
+      await tester.pumpAndSettle();
+      expect(sound.isMuted, isTrue);
+      expect(find.text('Silencio'), findsOneWidget);
+      expect(find.byTooltip('Activar sonidos'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Activar sonidos'));
+      await tester.pumpAndSettle();
+      expect(find.text('70 %'), findsOneWidget);
+
+      // Arrastrar hasta el extremo derecho sube al máximo y hasta el
+      // izquierdo silencia.
+      await tester.drag(find.byType(Slider), const Offset(600, 0));
+      await tester.pumpAndSettle();
+      expect(sound.percent, 100);
+      await tester.drag(find.byType(Slider), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      expect(sound.isMuted, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
 
 class _BrokenSfx implements SfxDriver {
@@ -239,5 +337,5 @@ class _BrokenSfx implements SfxDriver {
   Future<void> preload() async {}
 
   @override
-  Future<void> play(Sfx sound) => throw StateError('sin audio');
+  Future<void> play(Sfx sound, double volume) => throw StateError('sin audio');
 }

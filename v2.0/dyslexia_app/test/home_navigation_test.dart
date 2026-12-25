@@ -148,6 +148,7 @@ void main() {
 
       expect(find.text('Configuración'), findsWidgets);
       expect(find.text('Tema de la app'), findsOneWidget);
+      expect(find.text('Volumen de los sonidos'), findsOneWidget);
       expect(find.text('Mi perfil'), findsOneWidget);
       expect(find.text('Acerca de DyslexiaApp'), findsOneWidget);
       expect(find.text('Buscar actualizaciones'), findsOneWidget);

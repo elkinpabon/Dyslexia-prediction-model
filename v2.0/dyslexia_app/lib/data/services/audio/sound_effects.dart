@@ -4,22 +4,26 @@ import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
+import 'sound_settings.dart';
+
 /// Efectos de sonido de la app. Los archivos se generan con
 /// `tool/generar_sonidos.py`.
 enum Sfx {
   /// Toque en un botón, una tarjeta o una opción.
-  tap('tap', 0.55),
+  tap('tap', 0.75),
 
   /// Respuesta correcta en un juego.
-  success('success', 0.75),
+  success('success', 1.0),
 
   /// Respuesta incorrecta en un juego: suave, no castiga.
-  oops('oops', 0.65),
+  oops('oops', 0.9),
 
   /// Juego terminado.
-  win('win', 0.80);
+  win('win', 1.0);
 
   final String file;
+
+  /// Volumen relativo del sonido; se multiplica por el de Configuración.
   final double volume;
   const Sfx(this.file, this.volume);
 }
@@ -27,13 +31,16 @@ enum Sfx {
 /// Reproductor inyectable: las pruebas no dependen del plugin de audio.
 abstract class SfxDriver {
   Future<void> preload();
-  Future<void> play(Sfx sound);
+
+  /// Reproduce [sound] con [volume] entre 0 y 1.
+  Future<void> play(Sfx sound, double volume);
 }
 
 /// Punto único para los efectos de sonido.
 ///
 /// Reproducir nunca bloquea ni falla hacia quien llama: si el audio no está
-/// disponible, la app sigue igual pero en silencio.
+/// disponible, la app sigue igual pero en silencio. El volumen lo fija
+/// [SoundSettings]; en silencio no se reproduce nada.
 ///
 /// En el cribado solo suena [Sfx.tap], que es idéntico para cualquier
 /// respuesta. [Sfx.success] y [Sfx.oops] son solo de los juegos: en la prueba
@@ -57,7 +64,11 @@ class SoundEffects {
   /// Carga los sonidos para que el primero no llegue tarde.
   static void preload() => _run((driver) => driver.preload());
 
-  static void play(Sfx sound) => _run((driver) => driver.play(sound));
+  static void play(Sfx sound) {
+    final master = SoundSettings.instance.volume;
+    if (master <= 0) return;
+    _run((driver) => driver.play(sound, sound.volume * master));
+  }
 
   static void _run(Future<void> Function(SfxDriver) action) {
     final driver = _driver;
@@ -97,7 +108,6 @@ class _NativeSfxDriver implements SfxDriver {
     // Baja latencia: sonidos cortos que responden al toque.
     await player.setPlayerMode(PlayerMode.lowLatency);
     await player.setReleaseMode(ReleaseMode.stop);
-    await player.setVolume(sound.volume);
     await player.setSource(AssetSource('sounds/${sound.file}.wav'));
     return player;
   }
@@ -108,11 +118,11 @@ class _NativeSfxDriver implements SfxDriver {
   }
 
   @override
-  Future<void> play(Sfx sound) async {
+  Future<void> play(Sfx sound, double volume) async {
     final player = await _player(sound);
     // En baja latencia no hay aviso de fin: se detiene y se relanza.
     await player.stop();
-    await player.setVolume(sound.volume);
+    await player.setVolume(volume);
     await player.resume();
   }
 }

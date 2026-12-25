@@ -221,8 +221,11 @@ terceros:
   estrellas (terminar siempre da una) en lugar de un porcentaje.
 - **Sonidos** (`lib/data/services/audio/sound_effects.dart`): toque, acierto,
   fallo y premio. Los archivos de `assets/sounds/` se sintetizan con
-  `python tool/generar_sonidos.py`. Siguen el volumen multimedia del
-  dispositivo y no interrumpen la voz de las instrucciones.
+  `python tool/generar_sonidos.py`. No interrumpen la voz de las
+  instrucciones. En **Configuración → Volumen de los sonidos** se suben, bajan
+  o silencian del todo (`sound_settings.dart`); la elección se guarda en el
+  dispositivo. Ese control no afecta a la voz, que hace falta para jugar y
+  sigue el volumen del dispositivo.
 
 En los juegos, acertar muestra una estrella y «¡Muy bien!»; fallar muestra
 «¡Casi!» en naranja con un sonido suave. **En el cribado nada de esto cambia la
@@ -284,8 +287,9 @@ las letras de cada palabra más letras que se confunden con ellas (nunca el
 abecedario completo) y que el cribado habla de «tareas» y los juegos de
 «rondas». `kids_ui_test.dart` comprueba la mascota, las estrellas y los
 sonidos: que acertar y fallar suenan distinto en los juegos, que en el cribado
-no hay sonido ni texto de acierto o fallo y que un fallo del audio no bloquea
-el toque. No sustituyen la prueba en un dispositivo físico.
+no hay sonido ni texto de acierto o fallo, que un fallo del audio no bloquea
+el toque y que el selector de volumen sube, baja, silencia y se conserva al
+reabrir la app. No sustituyen la prueba en un dispositivo físico.
 
 `resume_flows_test.dart` comprueba que cada juego se retoma en la ronda
 siguiente a la última guardada, tanto desde «Actividades recientes» como cuando

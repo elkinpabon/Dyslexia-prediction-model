@@ -6,8 +6,10 @@ import '../../../shared/widgets/widgets.dart';
 import '../../home/widgets/floating_home_nav.dart';
 import '../../updates/services/apk_update_service.dart';
 import '../../updates/widgets/apk_update_notice.dart';
+import '../widgets/sound_volume_card.dart';
 
-/// Configuración de la app: tema, actualizaciones, cuenta e información.
+/// Configuración de la app: tema, sonido, actualizaciones, cuenta e
+/// información.
 class SettingsScreen extends StatelessWidget {
   final bool? isTeacher;
   final ApkUpdateService? updateService;
@@ -27,7 +29,7 @@ class SettingsScreen extends StatelessWidget {
             children: [
               const ScreenHeader(
                 title: 'Configuración',
-                subtitle: 'Apariencia, actualizaciones y cuenta',
+                subtitle: 'Apariencia, sonido, actualizaciones y cuenta',
               ),
               Expanded(
                 child: SingleChildScrollView(
@@ -83,9 +85,14 @@ class SettingsScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.lg),
+                          const SizedBox(height: AppSpacing.md),
                           FadeSlideIn.staggered(
                             index: 1,
+                            child: const SoundVolumeCard(),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          FadeSlideIn.staggered(
+                            index: 2,
                             child: AppCard(
                               padding: EdgeInsets.zero,
                               child: ListTile(
@@ -97,9 +104,7 @@ class SettingsScreen extends StatelessWidget {
                                   color: AppColors.secondary,
                                 ),
                                 title: const Text('Mi perfil'),
-                                subtitle: const Text(
-                                  'Edita tu nombre y edad',
-                                ),
+                                subtitle: const Text('Edita tu nombre y edad'),
                                 trailing: const Icon(
                                   Icons.chevron_right_rounded,
                                 ),
@@ -112,7 +117,7 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: AppSpacing.md),
                           FadeSlideIn.staggered(
-                            index: 2,
+                            index: 3,
                             child: AppCard(
                               padding: EdgeInsets.zero,
                               child: ListTile(
@@ -130,8 +135,10 @@ class SettingsScreen extends StatelessWidget {
                                 trailing: const Icon(
                                   Icons.chevron_right_rounded,
                                 ),
-                                onTap: () =>
-                                    Navigator.pushNamed(context, AppRoutes.about),
+                                onTap: () => Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.about,
+                                ),
                               ),
                             ),
                           ),
