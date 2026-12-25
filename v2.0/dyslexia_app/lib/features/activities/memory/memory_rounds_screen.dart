@@ -9,6 +9,7 @@ import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/activity_shell.dart';
+import '../shared/feedback_hold.dart';
 import '../shared/game_instructions_dialog.dart';
 import '../shared/activity_progress_scope.dart';
 import 'logic/memory_round_generator.dart';
@@ -210,7 +211,7 @@ class _MemoryRoundsActivityScreenState
       _feedbackCorrect = isSuccess;
     });
 
-    await spokenFeedback;
+    await holdFeedback(spokenFeedback);
     if (!mounted) return;
 
     if (_currentRound < MemoryRoundGenerator.totalRounds) {

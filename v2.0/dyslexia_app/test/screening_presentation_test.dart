@@ -14,7 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 ActivityResult _result(String result, String level, double probability) =>
     ActivityResult(
       activityId: 'screening_test',
-      activityName: 'Test de Cribado',
+      activityName: 'Prueba de cribado',
       timestamp: DateTime(2026, 12, 24),
       result: result,
       probability: probability,

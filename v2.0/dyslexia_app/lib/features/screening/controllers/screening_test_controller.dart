@@ -572,7 +572,7 @@ class ScreeningTestController extends ChangeNotifier {
     final endTime = DateTime.now();
     final activityResult = ActivityRoundResult(
       activityId: 'screening_test',
-      activityName: 'Test de Cribado',
+      activityName: 'Prueba de cribado',
       childId: childId,
       rounds: _completedRounds,
       startTime: _sessionStartTime ?? endTime,

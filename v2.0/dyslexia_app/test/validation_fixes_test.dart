@@ -17,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ActivityResult _screening(String level, double probability, {int day = 1}) =>
     ActivityResult(
       activityId: 'screening_test',
-      activityName: 'Test de Cribado',
+      activityName: 'Prueba de cribado',
       timestamp: DateTime(2026, 12, day),
       result: 'NO',
       probability: probability,
@@ -88,7 +88,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const CelebrationHeader(
-            activityName: 'Test de Cribado',
+            activityName: 'Prueba de cribado',
             roundsCompleted: 32,
             celebrate: false,
           ),

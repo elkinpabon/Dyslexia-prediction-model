@@ -45,6 +45,7 @@ class ScreeningHud extends StatelessWidget {
         currentRound: currentTask + 1,
         totalRounds: ScreeningPhases.totalTasks,
         accent: AppColors.screening,
+        unit: 'Tarea',
         rowBreakpoint: dense ? 620 : 680,
         trailing: [
           HudChip(icon: phase.icon, label: phase.hudLabel, color: phase.accent),

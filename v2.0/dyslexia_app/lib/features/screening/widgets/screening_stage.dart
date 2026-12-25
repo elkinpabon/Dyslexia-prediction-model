@@ -55,7 +55,7 @@ class ScreeningStage extends StatelessWidget {
     if (!PhaseLayout.isCompact(context)) {
       return [
         ScreenHeader(
-          title: 'Test de Cribado',
+          title: 'Prueba de cribado',
           subtitle: controller.phase.label,
           accent: AppColors.screening,
           onBack: onBack,

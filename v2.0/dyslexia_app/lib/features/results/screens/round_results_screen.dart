@@ -252,7 +252,9 @@ class _RoundResultsScreenState extends State<RoundResultsScreen>
             if (!context.isCompactLandscape)
               ScreenHeader(
                 title: 'Resultados finales',
-                subtitle: '${widget.result.rounds.length} tareas completadas',
+                subtitle:
+                    '${widget.result.rounds.length} '
+                    '${widget.isScreening ? 'tareas' : 'rondas'} completadas',
               ),
             if (_practiceSaveFailed)
               Padding(
@@ -599,8 +601,8 @@ class _PracticeModeBanner extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   'Los juegos de práctica no generan predicción de dislexia. '
-                  'Para una evaluación con IA, realiza el Test de Cribado '
-                  'completo desde el inicio.',
+                  'Para una evaluación con IA, realiza la prueba de cribado '
+                  'completa desde el inicio.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: context.colors.textSecondary,
                   ),

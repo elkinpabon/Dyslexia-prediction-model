@@ -137,8 +137,8 @@ class ActivityTopBar extends StatelessWidget {
           child: TapScale(
             onTap: () => Navigator.of(context).maybePop(),
             child: Container(
-              width: 44,
-              height: 44,
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
                 color: accent.withValues(alpha: 0.12),
                 borderRadius: AppRadius.mdAll,

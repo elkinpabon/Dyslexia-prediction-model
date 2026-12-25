@@ -243,9 +243,9 @@ class ScreeningSummaryTab extends StatelessWidget {
     if (results.isEmpty) {
       return const EmptyState(
         icon: Icons.assignment_turned_in_rounded,
-        title: 'Aún no hay tests de cribado',
+        title: 'Aún no hay pruebas de cribado',
         message:
-            'Completa el Test de Cribado para ver la evaluación '
+            'Completa la prueba de cribado para ver la evaluación '
             'del modelo aquí.',
       );
     }
@@ -316,7 +316,7 @@ class ScreeningSummaryTab extends StatelessWidget {
                   child: StatSummaryCard(
                     icon: Icons.assignment_turned_in_rounded,
                     color: AppColors.primary,
-                    title: 'Tests de Cribado',
+                    title: 'Pruebas de cribado',
                     value: '$totalActivities',
                   ),
                 ),
@@ -381,7 +381,7 @@ class _HistoryTab extends StatelessWidget {
     if (results.isEmpty) {
       return const EmptyState(
         icon: Icons.history_rounded,
-        title: 'Sin tests de cribado',
+        title: 'Sin pruebas de cribado',
         message: 'El historial de evaluaciones aparecerá aquí.',
       );
     }

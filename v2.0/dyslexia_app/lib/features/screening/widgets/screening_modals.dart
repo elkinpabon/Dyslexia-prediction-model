@@ -86,9 +86,9 @@ abstract final class ScreeningModals {
   static Future<bool> confirmExit(BuildContext context) {
     return showAppConfirmDialog(
       context,
-      title: '¿Estás seguro?',
+      title: '¿Quieres salir?',
       message:
-          'Si sales ahora, el test se pausará. Podrás continuar '
+          'Si sales ahora, la prueba se pausará. Podrás continuar '
           'desde Actividades recientes durante las próximas 24 horas.',
       confirmLabel: 'Salir',
       cancelLabel: 'Cancelar',
@@ -106,7 +106,7 @@ abstract final class ScreeningModals {
     return showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppDialog(
-        title: 'Test sin terminar',
+        title: 'Prueba sin terminar',
         message: '$completedTasks de $totalTasks tareas completadas.',
         icon: Icons.restore_rounded,
         actions: [
@@ -230,7 +230,7 @@ class _InstructionsDialogState extends State<_InstructionsDialog> {
           borderRadius: AppRadius.pillAll,
         ),
         child: Text(
-          'Actividad ${widget.activityNumber + 1} de ${ScreeningPhases.totalTasks}',
+          'Tarea ${widget.activityNumber + 1} de ${ScreeningPhases.totalTasks}',
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: phase.accent,
             fontWeight: FontWeight.w700,

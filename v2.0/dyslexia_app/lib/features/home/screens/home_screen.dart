@@ -201,8 +201,8 @@ class _HomeScreenState extends State<HomeScreen> {
         AppSnackbar.success(
           context,
           recovered == 1
-              ? 'Se evaluó un test de cribado que estaba pendiente'
-              : 'Se evaluaron $recovered tests de cribado pendientes',
+              ? 'Se evaluó una prueba de cribado que estaba pendiente'
+              : 'Se evaluaron $recovered pruebas de cribado pendientes',
         );
       }
     } catch (_) {

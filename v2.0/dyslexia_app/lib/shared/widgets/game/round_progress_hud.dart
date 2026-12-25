@@ -15,6 +15,10 @@ class RoundProgressHud extends StatelessWidget {
   /// Ancho desde el que todo va en una sola fila.
   final double rowBreakpoint;
 
+  /// Nombre de cada paso: «Ronda» en los juegos y «Tarea» en el cribado,
+  /// igual que en el resto de pantallas.
+  final String unit;
+
   const RoundProgressHud({
     super.key,
     required this.currentRound,
@@ -22,13 +26,14 @@ class RoundProgressHud extends StatelessWidget {
     required this.accent,
     this.trailing = const [],
     this.rowBreakpoint = 680,
+    this.unit = 'Ronda',
   });
 
   @override
   Widget build(BuildContext context) {
     final round = HudChip(
       icon: Icons.flag_rounded,
-      label: 'Ronda $currentRound/$totalRounds',
+      label: '$unit $currentRound/$totalRounds',
       color: accent,
     );
     final progress = AnimatedProgressBar(

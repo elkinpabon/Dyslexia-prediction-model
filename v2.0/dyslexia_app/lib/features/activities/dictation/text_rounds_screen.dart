@@ -9,6 +9,7 @@ import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/activity_shell.dart';
+import '../shared/feedback_hold.dart';
 import '../shared/game_instructions_dialog.dart';
 import '../shared/activity_progress_scope.dart';
 import '../shared/round_order.dart';
@@ -213,7 +214,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
       _feedbackCorrect = isSuccess;
     });
 
-    await spokenFeedback;
+    await holdFeedback(spokenFeedback);
     if (!mounted) return;
 
     if (_currentRound < DictationEvaluator.totalRounds) {
@@ -300,6 +301,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
   @override
   Widget build(BuildContext context) {
     final compact = context.isCompactLandscape;
+    final typing = _isTypingOnPhone(context);
     return AppScaffold(
       accent: _accent,
       body: Padding(
@@ -313,9 +315,14 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
             : AppSpacing.screen,
         child: Column(
           children: [
-            _buildTopBar(),
-            SizedBox(height: compact ? AppSpacing.sm : AppSpacing.xl),
+            // Con el teclado abierto en celular quedan unos 100 dp de alto:
+            // la barra superior se oculta para que quepa lo que se escribe.
+            if (!typing) ...[
+              _buildTopBar(),
+              SizedBox(height: compact ? AppSpacing.sm : AppSpacing.xl),
+            ],
             Expanded(
+              key: const ValueKey('dictation-body'),
               child: Stack(
                 children: [
                   AnimatedSwitcher(
@@ -339,6 +346,10 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     );
   }
 
+  /// Celular en horizontal con el teclado abierto: casi no queda alto libre.
+  static bool _isTypingOnPhone(BuildContext context) =>
+      context.isCompactLandscape && MediaQuery.viewInsetsOf(context).bottom > 0;
+
   Widget _buildTopBar() {
     return ActivityTopBar(
       accent: _accent,
@@ -356,16 +367,22 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
 
   Widget _buildGameArea() {
     final compact = context.isCompactLandscape;
+    // Mientras se escribe en celular solo queda a la vista lo necesario:
+    // escuchar de nuevo, la palabra escrita y enviar.
+    final typing = _isTypingOnPhone(context);
     final field = DictationAnswerField(
       controller: _textController,
       enabled: !_hasSubmitted,
+      dense: typing,
       onChanged: (value) => setState(() => _hasText = value.trim().isNotEmpty),
       onSubmitted: _onSubmit,
     );
-    final outcome = _buildOutcome(compact);
+    final outcome = _buildOutcome(compact, typing: typing);
     if (compact) {
       // Escuchar a la izquierda y escribir a la derecha: caben a la vez y
-      // el campo queda arriba, visible aun con el teclado abierto.
+      // el campo queda arriba, visible aun con el teclado abierto. El campo
+      // ocupa siempre el mismo lugar del árbol para no perder el foco (y con
+      // él el teclado) al cambiar de disposición.
       return SingleChildScrollView(
         key: const ValueKey('game'),
         child: Row(
@@ -375,9 +392,11 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
               flex: 2,
               child: Column(
                 children: [
-                  const _DictationBanner(),
-                  const SizedBox(height: AppSpacing.md),
-                  ListenAgainButton(onTap: _playWord),
+                  if (!typing) ...[
+                    const _DictationBanner(),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  ListenAgainButton(onTap: _playWord, dense: typing),
                 ],
               ),
             ),
@@ -386,7 +405,20 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
               flex: 3,
               child: Column(
                 children: [
-                  field,
+                  Row(
+                    children: [
+                      Expanded(child: field),
+                      if (typing && !_hasSubmitted) ...[
+                        const SizedBox(width: AppSpacing.md),
+                        AppButton(
+                          label: 'Enviar',
+                          icon: Icons.send_rounded,
+                          color: _accent,
+                          onPressed: _hasText ? _onSubmit : null,
+                        ),
+                      ],
+                    ],
+                  ),
                   const SizedBox(height: AppSpacing.md),
                   outcome,
                 ],
@@ -418,8 +450,11 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
   }
 
   /// Botones para responder o, ya enviada, la corrección de la ronda.
-  Widget _buildOutcome(bool compact) {
+  Widget _buildOutcome(bool compact, {bool typing = false}) {
     final buttonSize = compact ? AppButtonSize.medium : AppButtonSize.large;
+    // Escribiendo en celular «Enviar» va junto al campo; aquí abajo quedaría
+    // tapado por el teclado.
+    if (typing && !_hasSubmitted) return const SizedBox.shrink();
     return AnimatedSwitcher(
       duration: AppMotion.base,
       switchInCurve: AppMotion.standard,

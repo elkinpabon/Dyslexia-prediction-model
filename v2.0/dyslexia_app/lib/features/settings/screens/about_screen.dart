@@ -142,7 +142,7 @@ class _AboutScreenState extends State<AboutScreen> {
                         ),
                         const SizedBox(height: AppSpacing.md),
                         Text(
-                          'El resultado del test de cribado es ORIENTATIVO y '
+                          'El resultado de la prueba de cribado es ORIENTATIVO y '
                           'NO constituye un diagnóstico de dislexia. El '
                           'diagnóstico solo puede realizarlo un profesional '
                           'especializado mediante una evaluación completa. '

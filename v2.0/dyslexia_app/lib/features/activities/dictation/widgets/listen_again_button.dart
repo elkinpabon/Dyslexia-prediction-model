@@ -7,10 +7,15 @@ import '../../../../shared/widgets/widgets.dart';
 class ListenAgainButton extends StatelessWidget {
   final VoidCallback? onTap;
 
-  const ListenAgainButton({super.key, this.onTap});
+  /// Versión baja para cuando el teclado deja poco alto libre.
+  final bool dense;
+
+  const ListenAgainButton({super.key, this.onTap, this.dense = false});
 
   static const double _iconSize = 36;
   static const double _fontSize = 20;
+  static const double _denseIconSize = 28;
+  static const double _denseFontSize = 16;
 
   @override
   Widget build(BuildContext context) {
@@ -20,9 +25,9 @@ class ListenAgainButton extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: compact
-            ? const EdgeInsets.symmetric(
+            ? EdgeInsets.symmetric(
                 horizontal: AppSpacing.lg,
-                vertical: AppSpacing.lg,
+                vertical: dense ? AppSpacing.sm : AppSpacing.lg,
               )
             : const EdgeInsets.symmetric(
                 horizontal: AppSpacing.xxxl,
@@ -33,18 +38,24 @@ class ListenAgainButton extends StatelessWidget {
           borderRadius: AppRadius.xlAll,
           boxShadow: AppShadows.high(accent),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.volume_up_rounded, color: Colors.white, size: _iconSize),
-            SizedBox(width: AppSpacing.md),
+            Icon(
+              Icons.volume_up_rounded,
+              color: Colors.white,
+              size: dense ? _denseIconSize : _iconSize,
+            ),
+            const SizedBox(width: AppSpacing.md),
             Flexible(
               child: Text(
                 'Escuchar de nuevo',
                 textAlign: TextAlign.center,
+                maxLines: dense ? 1 : null,
+                overflow: dense ? TextOverflow.ellipsis : null,
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: _fontSize,
+                  fontSize: dense ? _denseFontSize : _fontSize,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.5,
                 ),

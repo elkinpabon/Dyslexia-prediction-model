@@ -35,6 +35,8 @@ class CelebrationHeader extends StatelessWidget {
     final colors = context.colors;
     final tint = celebrate ? AppColors.warning : AppColors.primary;
     final badge = compact ? 56.0 : _trophySize;
+    // El cribado se cuenta en tareas y los juegos en rondas, como en el HUD.
+    final unit = celebrate ? 'rondas' : 'tareas';
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -93,8 +95,8 @@ class CelebrationHeader extends StatelessWidget {
           ),
           child: Text(
             compact
-                ? '$roundsCompleted tareas'
-                : '$roundsCompleted tareas completadas',
+                ? '$roundsCompleted $unit'
+                : '$roundsCompleted $unit completadas',
             style: theme.textTheme.labelLarge?.copyWith(
               color: AppColors.primary,
               fontWeight: FontWeight.w700,

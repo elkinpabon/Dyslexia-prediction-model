@@ -9,6 +9,7 @@ import '../../../data/services/audio/audio_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../shared/activity_shell.dart';
+import '../shared/feedback_hold.dart';
 import '../shared/activity_progress_scope.dart';
 import '../shared/round_order.dart';
 import '../shared/game_instructions_dialog.dart';
@@ -172,12 +173,14 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
       context,
     )?.onProgress(_completedRounds, _totalSeconds);
 
-    await _audio.speak(
-      evaluation.isSuccess
-          ? 'Excelente. Ronda $_currentRound completada.'
-          : 'Intenta revisar con más atención.',
-      rate: 0.5,
-      pitch: evaluation.isSuccess ? 1.3 : 0.9,
+    await holdFeedback(
+      _audio.speak(
+        evaluation.isSuccess
+            ? 'Excelente. Ronda $_currentRound completada.'
+            : 'Intenta revisar con más atención.',
+        rate: 0.5,
+        pitch: evaluation.isSuccess ? 1.3 : 0.9,
+      ),
     );
 
     if (!mounted) return;

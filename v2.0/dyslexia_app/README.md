@@ -246,7 +246,12 @@ exclusivas de desarrollo.
 `screening_layout_test.dart` y `games_layout_test.dart` abren las 32 tareas del
 cribado y los cinco juegos en tres tamaños (640×360, 891×411 y 1280×800) y
 fallan si alguna opción queda fuera de la pantalla, mide menos de 44 dp o hay
-que deslizar para verla. No sustituyen la prueba en un dispositivo físico.
+que deslizar para verla. `games_layout_test.dart` comprueba además que en el
+Dictado, con el teclado abierto en un celular, lo que se escribe, «Escuchar de
+nuevo» y «Enviar» quedan a la vista. `child_experience_test.dart` verifica que
+el teclado del Dictado no sugiere ni corrige la palabra y que el cribado habla
+de «tareas» y los juegos de «rondas». No sustituyen la prueba en un dispositivo
+físico.
 
 `resume_flows_test.dart` comprueba que cada juego se retoma en la ronda
 siguiente a la última guardada, tanto desde «Actividades recientes» como cuando

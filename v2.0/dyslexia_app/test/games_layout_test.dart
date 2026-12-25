@@ -275,4 +275,54 @@ void main() {
       expect(problems, isEmpty, reason: problems.join('\n'));
     });
   }
+
+  // El teclado sin sugerencias de Android deja libres unos 110 dp de alto.
+  for (final size in const [Size(640, 360), Size(891, 411)]) {
+    testWidgets('Dictado Auditivo se puede escribir con el teclado abierto en '
+        '${size.width.round()}×${size.height.round()}', (tester) async {
+      const freeHeight = 110.0;
+      final problems = await play(
+        tester,
+        size,
+        const TextRoundsActivityScreen(userId: 'tutor', childId: 'perfil'),
+        rounds: (check) async {
+          await waitFor(tester, find.byType(TextField));
+          await tester.showKeyboard(find.byType(TextField));
+          tester.view.viewInsets = FakeViewPadding(
+            bottom: size.height - freeHeight,
+          );
+          await wait(tester, 600);
+          // Palabra corta: la fuente de las pruebas es más ancha que Lexend.
+          await tester.enterText(find.byType(TextField), 'casa');
+          await wait(tester, 300);
+          check('escribiendo');
+
+          // Lo que escribe, escuchar de nuevo y enviar quedan sobre el
+          // teclado; la barra de la ronda cede su sitio.
+          for (final type in [TextField, ListenAgainButton, AppButton]) {
+            expect(find.byType(type), findsOneWidget, reason: '$type');
+            expect(
+              tester.getRect(find.byType(type)).bottom,
+              lessThanOrEqualTo(freeHeight),
+              reason: '$type queda tapado por el teclado',
+            );
+          }
+          expect(find.text('casa'), findsOneWidget);
+          expect(find.text('Ronda 1/10'), findsNothing);
+          expect(
+            tester.testTextInput.hasAnyClients,
+            isTrue,
+            reason: 'el campo perdió el foco al cambiar la disposición',
+          );
+
+          await tester.tap(find.text('Enviar'));
+          tester.view.resetViewInsets();
+          await waitFor(tester, find.byType(DictationResultCard));
+          expect(find.text('Ronda 1/10'), findsOneWidget);
+          check('ronda 1 con resultado');
+        },
+      );
+      expect(problems, isEmpty, reason: problems.join('\n'));
+    });
+  }
 }
