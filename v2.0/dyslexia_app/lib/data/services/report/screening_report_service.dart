@@ -24,6 +24,40 @@ class ScreeningReportService {
     'Alto': PdfColor.fromInt(0xFFD03B3B),
   };
 
+  static const _replacements = {
+    '\u2014': '-', // raya
+    '\u2013': '-', // semirraya
+    '\u2212': '-', // signo menos
+    '\u2018': "'",
+    '\u2019': "'",
+    '\u201C': '"',
+    '\u201D': '"',
+    '\u2026': '...',
+    '\u2022': '\u00B7',
+    '\u00A0': ' ',
+  };
+
+  /// Deja el texto en los caracteres que la fuente del PDF sabe dibujar.
+  ///
+  /// La fuente integrada solo cubre Latin-1: una raya o unas comillas
+  /// tipográficas salían como un recuadro. Se sustituyen por su equivalente
+  /// y cualquier otro carácter fuera de ese rango se cambia por `?`.
+  static String pdfSafe(String text) {
+    final buffer = StringBuffer();
+    for (final rune in text.runes) {
+      final char = String.fromCharCode(rune);
+      final replacement = _replacements[char];
+      if (replacement != null) {
+        buffer.write(replacement);
+      } else if (rune <= 0xFF) {
+        buffer.write(char);
+      } else {
+        buffer.write('?');
+      }
+    }
+    return buffer.toString();
+  }
+
   /// Genera el PDF y abre el diálogo de compartir del sistema.
   Future<void> shareReport({
     required ActivityResult result,
@@ -50,13 +84,15 @@ class ScreeningReportService {
     String? tutorName,
   }) async {
     final doc = pw.Document();
-    final riskLevel = result.riskLevel;
-    final riskColor = _riskColors[riskLevel] ?? _inkSoft;
-    final recommendation =
-        (result.details['recommendation'] as String?) ?? '';
-    final modelVersion =
-        (result.details['model_version'] as String?) ?? 'desconocida';
-    final totalRounds = result.details['total_rounds']?.toString() ?? '—';
+    final riskLevel = pdfSafe(result.riskLevel);
+    final riskColor = _riskColors[result.riskLevel] ?? _inkSoft;
+    final recommendation = pdfSafe(
+      (result.details['recommendation'] as String?) ?? '',
+    );
+    final modelVersion = pdfSafe(
+      (result.details['model_version'] as String?) ?? 'desconocida',
+    );
+    final totalRounds = result.details['total_rounds']?.toString() ?? '-';
     final date = result.timestamp;
 
     doc.addPage(
@@ -114,7 +150,7 @@ class ScreeningReportService {
             pw.SizedBox(height: 4),
             pw.Text(
               'Resultado orientativo generado por un modelo de '
-              'machine learning — NO es un diagnóstico',
+              'machine learning. NO es un diagnóstico',
               style: const pw.TextStyle(fontSize: 9.5, color: _inkSoft),
             ),
           ],
@@ -175,12 +211,12 @@ class ScreeningReportService {
       ),
       child: pw.Column(
         children: [
-          row('Nombre', child.name),
+          row('Nombre', pdfSafe(child.name)),
           row('Edad', '${child.age} años'),
           row('Género', child.gender == 'Female' ? 'Femenino' : 'Masculino'),
           row('Español como lengua materna', child.nativeLang ? 'Sí' : 'No'),
           row('Habla otro idioma', child.otherLang ? 'Sí' : 'No'),
-          if (tutorName != null) row('Tutor/a', tutorName),
+          if (tutorName != null) row('Tutor/a', pdfSafe(tutorName)),
         ],
       ),
     );
@@ -267,7 +303,7 @@ class ScreeningReportService {
       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
       children: [
         pw.Text(
-          'DyslexiaApp — modelo de cribado v$modelVersion',
+          'DyslexiaApp · modelo de cribado v$modelVersion',
           style: const pw.TextStyle(fontSize: 8, color: _inkSoft),
         ),
         pw.Text(

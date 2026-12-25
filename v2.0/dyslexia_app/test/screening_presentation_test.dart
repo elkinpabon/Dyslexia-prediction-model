@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dyslexia_app/core/theme/app_theme.dart';
 import 'package:dyslexia_app/data/models/activity_result.dart';
 import 'package:dyslexia_app/data/models/child_profile.dart';
@@ -141,6 +143,26 @@ void main() {
       ),
     );
     expect(bytes, isNotEmpty);
+  });
+
+  test('el informe PDF no usa caracteres que su fuente no dibuja', () {
+    final safe = ScreeningReportService.pdfSafe(
+      'Niño — «riesgo» “alto”… año\u00A02026 – 测',
+    );
+    expect(safe, 'Niño - «riesgo» "alto"... año 2026 - ?');
+    expect(safe.runes.every((rune) => rune <= 0xFF), isTrue);
+
+    final source = File(
+      'lib/data/services/report/screening_report_service.dart',
+    ).readAsStringSync();
+    final literals = RegExp(r"'[^'\n]*'").allMatches(source);
+    for (final literal in literals) {
+      expect(
+        literal.group(0)!.runes.every((rune) => rune <= 0xFF),
+        isTrue,
+        reason: 'texto fuera de Latin-1: ${literal.group(0)}',
+      );
+    }
   });
 
   test('las rondas de práctica se mezclan y se conservan al reanudar', () {
