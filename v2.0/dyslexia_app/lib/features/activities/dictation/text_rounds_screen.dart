@@ -217,7 +217,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     )?.onProgress(_completedRounds, _totalSeconds);
 
     final accuracy = DictationEvaluator.accuracyFor(
-      hits: _correctClicks,
+      userInput: _userInput,
       targetWord: _currentWord,
     );
     final isSuccess = accuracy >= DictationEvaluator.successThreshold;
@@ -514,7 +514,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
           targetWord: _currentWord,
           userInput: _userInput,
           accuracy: DictationEvaluator.accuracyFor(
-            hits: _correctClicks,
+            userInput: _userInput,
             targetWord: _currentWord,
           ),
           isSuccess: _feedbackCorrect,

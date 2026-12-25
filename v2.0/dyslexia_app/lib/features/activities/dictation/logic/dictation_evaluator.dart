@@ -70,10 +70,19 @@ class DictationEvaluator {
     return (hits: maxLen - distance, misses: distance);
   }
 
-  /// Precisión relativa a la longitud de la palabra objetivo.
+  /// Similitud normalizada entre lo escrito y la palabra dictada, de 0 a 1:
+  /// uno menos la distancia de edición dividida para la longitud de la cadena
+  /// más larga. Se divide para la más larga y no para la palabra objetivo
+  /// porque, de lo contrario, las letras de sobra no restarían: «solxx» por
+  /// «sol» saldría con el 100 %.
   static double accuracyFor({
-    required int hits,
+    required String userInput,
     required String targetWord,
-  }) =>
-      targetWord.isEmpty ? 0.0 : hits / targetWord.length;
+  }) {
+    final maxLen = targetWord.length > userInput.length
+        ? targetWord.length
+        : userInput.length;
+    if (targetWord.isEmpty || maxLen == 0) return 0.0;
+    return 1 - levenshteinDistance(userInput, targetWord) / maxLen;
+  }
 }
