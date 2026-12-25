@@ -127,10 +127,12 @@ class TeacherProfileScreen extends StatelessWidget {
                               color: AppColors.secondary,
                               title: 'Seguimiento de estudiantes',
                               subtitle:
-                                  'Consulta el avance, asigna actividades y '
-                                  'genera códigos temporales de acceso.',
-                              onTap: () =>
-                                  Navigator.pushNamed(context, AppRoutes.learning),
+                                  'Asigna actividades, mira el avance y retoma '
+                                  'las que quedaron a medias con un código.',
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.learning,
+                              ),
                             ),
                           ),
                           const SizedBox(height: AppSpacing.md),

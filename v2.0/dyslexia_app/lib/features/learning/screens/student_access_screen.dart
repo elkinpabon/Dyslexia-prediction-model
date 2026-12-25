@@ -248,6 +248,19 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
     });
   }
 
+  /// Dice cuánto lleva y, si la actividad quedó a medias, dónde continúa.
+  static String _progressMessage(StudentActivity activity) {
+    final done = activity.rounds.length;
+    final total = activity.expectedRounds;
+    final screening = activity.activity == 'screening_test';
+    final units = screening ? 'tareas' : 'rondas';
+    if (!activity.started || done == 0 || done >= total) {
+      return 'Completaste $done de $total $units.';
+    }
+    return 'Llevas $done de $total $units. '
+        'Sigues en la ${screening ? 'tarea' : 'ronda'} ${done + 1}.';
+  }
+
   void _enter() {
     final code = _code.text.trim();
     if (!RegExp(r'^[0-9]{4}$').hasMatch(code)) {
@@ -343,8 +356,7 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
                               headerIcon: Icons.sports_esports_rounded,
                               gradient: AppColors.primaryGradient,
                               accent: AppColors.primary,
-                              message:
-                                  'Completaste ${activity.rounds.length} de ${activity.expectedRounds} rondas.',
+                              message: _progressMessage(activity),
                               progress: activity.expectedRounds == 0
                                   ? 0
                                   : activity.rounds.length /

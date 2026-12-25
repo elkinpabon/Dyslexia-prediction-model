@@ -39,11 +39,11 @@ class LearningRepository {
     _pending.remove(key);
   }
 
-  Future<String> code(String assignmentId) async {
+  Future<StudentCode> code(String assignmentId) async {
     final data =
         await _client.json('POST', '/learning/assignments/$assignmentId/code')
             as Map;
-    return data['code'] as String;
+    return StudentCode.fromJson(data);
   }
 
   Future<void> cancel(String id) =>

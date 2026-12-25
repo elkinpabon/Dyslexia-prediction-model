@@ -248,6 +248,15 @@ cribado y los cinco juegos en tres tamaños (640×360, 891×411 y 1280×800) y
 fallan si alguna opción queda fuera de la pantalla, mide menos de 44 dp o hay
 que deslizar para verla. No sustituyen la prueba en un dispositivo físico.
 
+`resume_flows_test.dart` comprueba que cada juego se retoma en la ronda
+siguiente a la última guardada, tanto desde «Actividades recientes» como cuando
+la actividad fue asignada y el estudiante entra con un código nuevo, y que la
+prueba de cribado asignada sigue en la tarea pendiente.
+`learning_dashboard_test.dart` abre «Seguimiento de estudiantes» en los mismos
+tres tamaños: cada estado ofrece su acción (iniciar, retomar, consultar o
+asignar), el código para retomar se ve completo sin deslizar y, si hubo avance
+hace menos de dos minutos, se avisa antes de cerrar la otra sesión.
+
 ## Alcance y limitaciones
 
 - El test produce una alerta orientativa, no un diagnóstico. Un nivel Medio

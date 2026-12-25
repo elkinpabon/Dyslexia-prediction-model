@@ -1,7 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
@@ -11,9 +11,37 @@ import '../../../shared/widgets/widgets.dart';
 import '../../profile/screens/child_profile_screen.dart';
 import '../models/learning_dashboard.dart';
 import '../services/learning_repository.dart';
+import '../widgets/learning_dialogs.dart';
+import '../widgets/student_code_dialog.dart';
+import '../widgets/student_progress_card.dart';
+
+/// Grupos en los que se puede filtrar la lista de estudiantes.
+enum _Filter {
+  all('Todos'),
+  resume('Por retomar'),
+  assigned('Por iniciar'),
+  pending('Resultado pendiente'),
+  idle('Sin actividad');
+
+  final String label;
+  const _Filter(this.label);
+
+  bool matches(LearningStudent student) {
+    final assignment = student.assignment;
+    return switch (this) {
+      all => true,
+      resume => assignment?.canResume == true,
+      assigned => assignment?.status == 'assigned',
+      pending => assignment?.status == 'pending_result',
+      idle => assignment == null || assignment.status == 'completed',
+    };
+  }
+}
 
 class LearningDashboardScreen extends StatefulWidget {
-  const LearningDashboardScreen({super.key});
+  final LearningRepository? repository;
+
+  const LearningDashboardScreen({super.key, this.repository});
 
   @override
   State<LearningDashboardScreen> createState() =>
@@ -21,9 +49,10 @@ class LearningDashboardScreen extends StatefulWidget {
 }
 
 class _LearningDashboardScreenState extends State<LearningDashboardScreen> {
-  final _repository = LearningRepository();
+  late final _repository = widget.repository ?? LearningRepository();
   LearningDashboard? _dashboard;
   String _classroom = '';
+  _Filter _filter = _Filter.all;
   String? _error;
   Timer? _refresh;
   bool _loading = false;
@@ -57,6 +86,10 @@ class _LearningDashboardScreenState extends State<LearningDashboardScreen> {
         setState(() {
           _dashboard = dashboard;
           _error = null;
+          // El aula elegida pudo archivarse desde otro dispositivo.
+          if (!dashboard.classrooms.any((room) => room.id == _classroom)) {
+            _classroom = '';
+          }
         });
       }
       unawaited(MobileAuthService().cacheTeacherRole(dashboard.isTeacher));
@@ -82,116 +115,128 @@ class _LearningDashboardScreenState extends State<LearningDashboardScreen> {
 
   Future<void> _createClassroom() async {
     var name = '';
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Nueva aula'),
-        scrollable: true,
+      builder: (dialog) => AppDialog(
+        icon: Icons.school_rounded,
+        iconColor: AppColors.secondary,
+        title: 'Nueva aula',
+        message: 'Agrupa a tus estudiantes para seguir su avance.',
         content: TextField(
           autofocus: true,
           maxLength: 100,
+          textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(labelText: 'Nombre del aula'),
           onChanged: (value) => name = value.trim(),
+          onSubmitted: (_) => Navigator.pop(dialog, true),
         ),
         actions: [
-          TextButton(
+          AppButton.outline(
+            label: 'Cancelar',
             onPressed: () => Navigator.pop(dialog),
-            child: const Text('Cancelar'),
           ),
-          FilledButton(
+          AppButton(
+            label: 'Crear aula',
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Crear'),
           ),
         ],
       ),
     );
-    if (saved == true && mounted) {
-      await _change(() => _repository.createClassroom(name));
+    if (saved != true || !mounted) return;
+    if (name.isEmpty) {
+      AppSnackbar.warning(context, 'Escribe el nombre del aula.');
+      return;
     }
+    await _change(() => _repository.createClassroom(name));
   }
 
-  Future<void> _choose(
-    String title,
-    List<LearningOption> options,
-    Future<void> Function(String) onChoose,
-  ) async {
-    final value = await showDialog<String>(
-      context: context,
-      builder: (dialog) => SimpleDialog(
-        title: Text(title),
-        children: [
-          for (final option in options)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(dialog, option.id),
-              child: Text(option.name),
-            ),
-        ],
-      ),
-    );
-    if (value != null && mounted) await _change(() => onChoose(value));
-  }
-
-  Future<void> _showCode(LearningAssignment activity) => _change(() async {
-    final code = await _repository.code(activity.id);
-    if (!mounted) return;
-    final sameDevice = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        scrollable: true,
-        title: const Text('Código de estudiante'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SelectableText(
-              code,
-              style: Theme.of(dialog).textTheme.displayMedium,
-            ),
-            const Text(
-              'En el otro equipo: Soy estudiante → escribe este código. Caduca en 10 minutos.',
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Clipboard.setData(ClipboardData(text: code)),
-            child: const Text('Copiar'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialog),
-            child: const Text('Cerrar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Usar aquí'),
-          ),
-        ],
-      ),
-    );
-    if (sameDevice != true || !mounted) return;
-    final confirmed = await showAppConfirmDialog(
+  Future<void> _assign(LearningStudent student) async {
+    final activity = await showAssignActivityDialog(
       context,
-      title: 'Entregar el dispositivo',
-      message:
-          'Se cerrará la sesión adulta. Para ver los perfiles, vuelve a iniciar sesión.',
-      confirmLabel: 'Continuar',
+      student: student,
+      activities: _dashboard?.activities ?? const [],
     );
-    if (!confirmed || !mounted) return;
-    await MobileAuthService().logout();
-    if (mounted) {
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        AppRoutes.student,
-        (_) => false,
-        arguments: code,
-      );
-    }
-  });
+    if (activity == null || !mounted) return;
+    await _change(() => _repository.assign(student.id, activity));
+  }
 
-  Future<void> _cancel(LearningAssignment assignment) async {
+  Future<void> _move(LearningStudent student) async {
+    final room = await showClassroomDialog(
+      context,
+      student: student,
+      classrooms: _dashboard?.classrooms ?? const [],
+    );
+    if (room == null || room == (student.classroomId ?? '') || !mounted) {
+      return;
+    }
+    await _change(
+      () => _repository.enroll(student.id, room.isEmpty ? null : room),
+    );
+  }
+
+  /// Genera el código con el que el estudiante inicia o retoma la actividad
+  /// y, si el adulto lo pide, le entrega este mismo dispositivo.
+  Future<void> _openActivity(LearningStudent student) async {
+    final assignment = student.assignment;
+    if (assignment == null || _saving) return;
+    if (assignment.isLive) {
+      final proceed = await showAppConfirmDialog(
+        context,
+        title: '¿Sigue en la actividad?',
+        message:
+            '${student.name} envió avance hace menos de dos minutos. Si '
+            'todavía está en otro dispositivo, un código nuevo cerrará esa '
+            'sesión. Lo que ya envió se conserva.',
+        confirmLabel: 'Generar código',
+        cancelLabel: 'Esperar',
+        icon: Icons.wifi_tethering_rounded,
+        iconColor: AppColors.warning,
+      );
+      if (!proceed || !mounted) return;
+    }
+    await _change(() async {
+      final code = await _repository.code(assignment.id);
+      if (!mounted) return;
+      final sameDevice = await showStudentCodeDialog(
+        context,
+        student: student,
+        assignment: assignment,
+        code: code,
+      );
+      if (sameDevice != true || !mounted) return;
+      final confirmed = await showAppConfirmDialog(
+        context,
+        title: 'Entregar el dispositivo',
+        message:
+            'Se cerrará tu sesión para que ${student.name} solo vea su '
+            'actividad. Al terminar, vuelve a iniciar sesión.',
+        confirmLabel: 'Entregar',
+        icon: Icons.tablet_android_rounded,
+      );
+      if (!confirmed || !mounted) return;
+      await MobileAuthService().logout();
+      if (mounted) {
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          AppRoutes.student,
+          (_) => false,
+          arguments: code.code,
+        );
+      }
+    });
+  }
+
+  Future<void> _cancel(LearningStudent student) async {
+    final assignment = student.assignment;
+    if (assignment == null) return;
+    final unit = assignment.unit;
     final confirmed = await showAppConfirmDialog(
       context,
       title: 'Cancelar actividad',
-      message:
-          'Se perderá el avance de esta actividad y el código dejará de funcionar.',
+      message: assignment.completedRounds > 0
+          ? '${student.name} perderá las ${assignment.completedRounds} $unit '
+                'que ya hizo y el código dejará de funcionar.'
+          : 'La actividad de ${student.name} se quitará y el código dejará '
+                'de funcionar.',
       confirmLabel: 'Cancelar actividad',
       cancelLabel: 'Conservar',
       destructive: true,
@@ -211,53 +256,18 @@ class _LearningDashboardScreenState extends State<LearningDashboardScreen> {
   Future<void> _showHistory(LearningStudent student) => _change(() async {
     final entries = await _repository.history(student.id);
     if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text('Historial de ${student.name}'),
-        scrollable: true,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (entries.isEmpty)
-              const Text('Todavía no hay actividades entregadas.'),
-            for (final entry in entries) ...[
-              Text(
-                entry.assignment.activityName,
-                style: Theme.of(dialog).textTheme.titleSmall,
-              ),
-              Text(entry.assignment.statusLabel),
-              if (entry.risk != null)
-                Text('Riesgo orientativo: ${entry.risk}.'),
-              if (entry.recommendation != null) Text(entry.recommendation!),
-              const Divider(),
-            ],
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog),
-            child: const Text('Cerrar'),
-          ),
-        ],
-      ),
-    );
+    await showStudentHistoryDialog(context, student: student, entries: entries);
   });
 
   @override
   Widget build(BuildContext context) {
     final dashboard = _dashboard;
-    final students = dashboard?.students.where(
-      (student) => _classroom.isEmpty
-          ? student.classroomId == null
-          : student.classroomId == _classroom,
-    );
     return AppScaffold(
       body: Column(
         children: [
           ScreenHeader(
             title: 'Seguimiento de estudiantes',
+            subtitle: 'Asigna, inicia y retoma actividades',
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -276,168 +286,224 @@ class _LearningDashboardScreenState extends State<LearningDashboardScreen> {
                 ? (_error == null
                       ? const Center(child: CircularProgressIndicator())
                       : ErrorState(message: _error, onRetry: _load))
-                : ListView(
-                    padding: AppSpacing.screen,
-                    children: [
-                      Wrap(
-                        spacing: AppSpacing.md,
-                        runSpacing: AppSpacing.sm,
-                        children: [
-                          AppButton.outline(
-                            label: _classroom.isEmpty
-                                ? 'Gestionar perfiles'
-                                : 'Crear perfil en aula',
-                            onPressed: _openProfiles,
-                          ),
-                          if (dashboard.isTeacher)
-                            AppButton.outline(
-                              label: 'Nueva aula',
-                              onPressed: _saving ? null : _createClassroom,
-                            )
-                          else
-                            AppButton.outline(
-                              label: 'Activar modo docente',
-                              onPressed: _saving
-                                  ? null
-                                  : () => _change(() async {
-                                      await _repository.enableTeacher();
-                                      await MobileAuthService()
-                                          .cacheTeacherRole(true);
-                                    }),
-                            ),
-                        ],
-                      ),
-                      if (dashboard.classrooms.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        DropdownButton<String>(
-                          value: _classroom,
-                          isExpanded: true,
-                          items: [
-                            const DropdownMenuItem(
-                              value: '',
-                              child: Text('Mis niños · sin aula'),
-                            ),
-                            for (final room in dashboard.classrooms)
-                              DropdownMenuItem(
-                                value: room.id,
-                                child: Text(room.name),
-                              ),
-                          ],
-                          onChanged: (value) =>
-                              setState(() => _classroom = value ?? ''),
-                        ),
-                      ],
-                      if (_error != null)
-                        StatusBanner(
-                          type: StatusBannerType.warning,
-                          message: _error!,
-                        ),
-                      if (students == null || students.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: AppSpacing.xl,
-                          ),
-                          child: Text(
-                            'Todavía no hay perfiles aquí. Puedes crear uno desde Gestionar perfiles.',
-                          ),
-                        ),
-                      for (final student
-                          in students ?? const <LearningStudent>[])
-                        _studentCard(student, dashboard),
-                    ],
-                  ),
+                : _content(context, dashboard),
           ),
         ],
       ),
     );
   }
 
-  Widget _studentCard(LearningStudent student, LearningDashboard dashboard) {
-    final assignment = student.assignment;
-    final active = assignment?.canOpen == true;
-    final time = assignment?.updatedAt;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(student.name, style: Theme.of(context).textTheme.titleLarge),
-            Text(
-              assignment == null
-                  ? 'Sin actividad asignada'
-                  : '${assignment.activityName} · ${assignment.statusLabel}',
-            ),
-            if (assignment != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              LinearProgressIndicator(
-                value: assignment.completedRounds / assignment.expectedRounds,
-              ),
-              Text(
-                '${assignment.completedRounds} de ${assignment.expectedRounds} rondas'
-                '${time == null ? '' : ' · ${MaterialLocalizations.of(context).formatShortDate(time)} '
-                          '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(time))}'}',
-              ),
-            ],
-            Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                if (!active)
-                  TextButton(
-                    onPressed: _saving
-                        ? null
-                        : () => _choose(
-                            'Asignar actividad',
-                            dashboard.activities,
-                            (activity) =>
-                                _repository.assign(student.id, activity),
-                          ),
-                    child: const Text('Asignar actividad'),
-                  ),
-                if (active) ...[
-                  TextButton(
-                    onPressed: _saving ? null : () => _showCode(assignment!),
-                    child: const Text('Generar código'),
-                  ),
-                  TextButton(
-                    onPressed: _saving ? null : () => _cancel(assignment!),
-                    child: const Text('Cancelar actividad'),
-                  ),
-                ],
-                if (assignment?.status == 'pending_result')
-                  TextButton(
-                    onPressed: _saving
-                        ? null
-                        : () => _change(
-                            () => _repository.evaluate(assignment!.id),
-                          ),
-                    child: const Text('Consultar resultado'),
-                  ),
-                TextButton(
-                  onPressed: _saving ? null : () => _showHistory(student),
-                  child: const Text('Historial'),
-                ),
-                if (dashboard.classrooms.isNotEmpty)
-                  TextButton(
-                    onPressed: _saving
-                        ? null
-                        : () => _choose(
-                            'Ubicación del perfil',
-                            [
-                              const LearningOption('', 'Mis niños · sin aula'),
-                              ...dashboard.classrooms,
-                            ],
-                            (room) => _repository.enroll(
-                              student.id,
-                              room.isEmpty ? null : room,
-                            ),
-                          ),
-                    child: const Text('Cambiar aula'),
-                  ),
-              ],
-            ),
-          ],
+  Widget _content(BuildContext context, LearningDashboard dashboard) {
+    final theme = Theme.of(context);
+    final colors = context.colors;
+    final inRoom = dashboard.students
+        .where(
+          (student) => _classroom.isEmpty
+              ? student.classroomId == null
+              : student.classroomId == _classroom,
+        )
+        .toList();
+    final counts = {
+      for (final filter in _Filter.values)
+        filter: inRoom.where(filter.matches).length,
+    };
+    final visible = inRoom.where(_filter.matches).toList();
+
+    final compact = context.isCompactLandscape;
+    final tools = <Widget>[
+      if (dashboard.classrooms.isNotEmpty)
+        _ClassroomSelector(
+          value: _classroom,
+          classrooms: dashboard.classrooms,
+          onChanged: (value) => setState(() {
+            _classroom = value;
+            _filter = _Filter.all;
+          }),
         ),
+      AppButton.outline(
+        label: _classroom.isEmpty
+            ? 'Gestionar perfiles'
+            : 'Crear perfil en aula',
+        icon: Icons.people_alt_outlined,
+        onPressed: _openProfiles,
+      ),
+      if (dashboard.isTeacher)
+        AppButton.outline(
+          label: 'Nueva aula',
+          icon: Icons.add_rounded,
+          onPressed: _saving ? null : _createClassroom,
+        )
+      else
+        AppButton.outline(
+          label: 'Activar modo docente',
+          icon: Icons.school_outlined,
+          onPressed: _saving
+              ? null
+              : () => _change(() async {
+                  await _repository.enableTeacher();
+                  await MobileAuthService().cacheTeacherRole(true);
+                }),
+        ),
+    ];
+    final chips = <Widget>[
+      if (inRoom.isNotEmpty)
+        for (final filter in _Filter.values)
+          if (filter == _Filter.all || filter == _filter || counts[filter]! > 0)
+            ChoiceChip(
+              label: Text('${filter.label} · ${counts[filter]}'),
+              selected: filter == _filter,
+              onSelected: (_) => setState(() => _filter = filter),
+            ),
+    ];
+    Widget strip(List<Widget> items) => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final (index, item) in items.indexed)
+            Padding(
+              padding: EdgeInsets.only(left: index == 0 ? 0 : AppSpacing.sm),
+              child: item,
+            ),
+        ],
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // En tablet la lista no se estira a todo el ancho.
+        final side = math.max(AppSpacing.xxl, (constraints.maxWidth - 920) / 2);
+        return ListView(
+          padding: EdgeInsets.fromLTRB(side, 0, side, AppSpacing.xxl),
+          children: [
+            // En un celular horizontal el alto es escaso: filtros y botones
+            // comparten una sola fila deslizable para dejar ver la lista.
+            if (compact)
+              strip([...chips, ...tools])
+            else ...[
+              Wrap(
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: tools,
+              ),
+              if (chips.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                strip(chips),
+              ],
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              StatusBanner(type: StatusBannerType.warning, message: _error!),
+            ],
+            if (inRoom.isEmpty)
+              EmptyState(
+                icon: Icons.groups_rounded,
+                title: 'Todavía no hay perfiles aquí',
+                message: 'Crea un perfil para asignarle una actividad.',
+                actionLabel: _classroom.isEmpty
+                    ? 'Gestionar perfiles'
+                    : 'Crear perfil en aula',
+                onAction: _openProfiles,
+              )
+            else ...[
+              if (visible.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                  child: Column(
+                    children: [
+                      Text(
+                        'Ningún estudiante está en «${_filter.label}».',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() => _filter = _Filter.all),
+                        child: const Text('Ver todos'),
+                      ),
+                    ],
+                  ),
+                ),
+              for (final student in visible)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.md),
+                  child: StudentProgressCard(
+                    key: ValueKey(student.id),
+                    student: student,
+                    busy: _saving,
+                    canMove: dashboard.classrooms.isNotEmpty,
+                    onAssign: () => _assign(student),
+                    onOpen: () => _openActivity(student),
+                    onCancel: () => _cancel(student),
+                    onEvaluate: () => _change(
+                      () => _repository.evaluate(student.assignment!.id),
+                    ),
+                    onHistory: () => _showHistory(student),
+                    onMove: () => _move(student),
+                  ),
+                ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Selector de aula con el mismo alto que los botones de la barra.
+class _ClassroomSelector extends StatelessWidget {
+  final String value;
+  final List<LearningOption> classrooms;
+  final ValueChanged<String> onChanged;
+
+  const _ClassroomSelector({
+    required this.value,
+    required this.classrooms,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      width: 300,
+      constraints: const BoxConstraints(minHeight: 52),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.meeting_room_outlined, color: colors.textSecondary),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: value,
+                isExpanded: true,
+                borderRadius: AppRadius.mdAll,
+                items: [
+                  const DropdownMenuItem(
+                    value: '',
+                    child: Text(
+                      'Mis niños · sin aula',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  for (final room in classrooms)
+                    DropdownMenuItem(
+                      value: room.id,
+                      child: Text(room.name, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (value) => onChanged(value ?? ''),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

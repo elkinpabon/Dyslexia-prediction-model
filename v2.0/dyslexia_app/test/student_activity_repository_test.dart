@@ -70,7 +70,7 @@ void main() {
     await tester.ensureVisible(enter);
     await tester.tap(enter);
     await tester.pumpAndSettle();
-    expect(find.text('Completaste 0 de 32 rondas.'), findsOneWidget);
+    expect(find.text('Completaste 0 de 32 tareas.'), findsOneWidget);
     expect(find.text('Historial'), findsNothing);
     expect(find.textContaining('Riesgo'), findsNothing);
     expect(tester.takeException(), isNull);

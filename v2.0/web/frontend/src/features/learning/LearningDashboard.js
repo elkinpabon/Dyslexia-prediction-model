@@ -12,10 +12,16 @@ import { adultAuth, learningApi } from './learningApi';
 const statuses = {
   assigned: ['Por iniciar', 'default'],
   in_progress: ['En curso', 'info'],
-  stale: ['Sin actualización', 'warning'],
+  stale: ['En pausa', 'warning'],
   pending_result: ['Pendiente de resultado', 'warning'],
   completed: ['Finalizada', 'success'],
 };
+
+const isScreening = assignment => assignment?.activity === 'screening_test';
+const unitOf = assignment => (isScreening(assignment) ? 'tareas' : 'rondas');
+const stepOf = assignment => (isScreening(assignment) ? 'tarea' : 'ronda');
+const canResume = assignment => ['in_progress', 'stale'].includes(assignment?.status);
+const nextStep = assignment => Math.min(assignment.completed_rounds + 1, assignment.expected_rounds);
 
 function Status({ assignment }) {
   const [label, color] = statuses[assignment?.status] || ['Sin actividad', 'default'];
@@ -96,13 +102,22 @@ export default function LearningDashboard({ admin = false }) {
       if (dialog.kind === 'assign') await learningApi.assign(dialog.student.id, dialog.activity, dialog.clientId);
       if (dialog.kind === 'enroll') await learningApi.enroll(dialog.student.id, dialog.classroom || null);
       if (dialog.kind === 'cancel') await learningApi.cancel(dialog.student.assignment.id);
+      if (dialog.kind === 'live') {
+        const code = await learningApi.code(dialog.student.assignment.id);
+        setDialog({ kind: 'code', student: dialog.student, ...code });
+        return;
+      }
       setDialog(null);
     });
   };
   const showCode = student => change(async () => {
     const code = await learningApi.code(student.assignment.id);
-    setDialog({ kind: 'code', ...code });
+    setDialog({ kind: 'code', student, ...code });
   });
+  // Con avance reciente, un código nuevo cierra la sesión abierta en otro dispositivo.
+  const openActivity = student => (student.assignment.status === 'in_progress'
+    ? setDialog({ kind: 'live', student })
+    : showCode(student));
   const showHistory = student => change(async () => {
     const rows = await learningApi.history(student.id);
     setDialog({ kind: 'history', student, rows });
@@ -111,11 +126,13 @@ export default function LearningDashboard({ admin = false }) {
     const sameRoom = room === 'all' || (room === 'family' ? !student.classroom_id : room === student.classroom_id);
     return sameRoom && (status === 'all' || status === student.assignment?.status);
   }) || [];
-  const isForm = dialog && ['classroom', 'profile', 'assign', 'enroll', 'cancel'].includes(dialog.kind);
+  const isForm = dialog && ['classroom', 'profile', 'assign', 'enroll', 'cancel', 'live'].includes(dialog.kind);
   const titles = {
     classroom: 'Nueva aula', profile: 'Nuevo perfil', assign: 'Asignar actividad', enroll: 'Cambiar aula',
-    cancel: 'Cancelar actividad', code: 'Código de estudiante', history: 'Historial de actividades',
+    cancel: 'Cancelar actividad', history: 'Historial de actividades', live: '¿Sigue en la actividad?',
+    code: canResume(dialog?.student?.assignment) ? 'Retomar actividad' : 'Iniciar actividad',
   };
+  const submitLabels = { cancel: 'Confirmar cancelación', live: 'Generar código' };
 
   return <>
     <PageHeader eyebrow={admin ? 'Administración' : 'DyslexiaApp'} title="Seguimiento de estudiantes"
@@ -158,13 +175,16 @@ export default function LearningDashboard({ admin = false }) {
                 <TableCell>{assignment?.activity_name || '—'}</TableCell>
                 <TableCell><Status assignment={assignment} /></TableCell>
                 <TableCell>{assignment ? <Stack spacing={0.75}>
-                  <Typography variant="body2">{assignment.completed_rounds} de {assignment.expected_rounds} rondas</Typography>
+                  <Typography variant="body2">{assignment.completed_rounds} de {assignment.expected_rounds} {unitOf(assignment)}</Typography>
                   <LinearProgress variant="determinate" aria-label="Rondas recibidas" value={100 * assignment.completed_rounds / assignment.expected_rounds} />
                   <Typography variant="caption" color="text.secondary">{formatDate(assignment.updated_at)}</Typography>
                 </Stack> : '—'}</TableCell>
                 {!admin && <TableCell><Stack direction="row" flexWrap="wrap">
                   {open ? <>
-                    <Button size="small" disabled={busy} onClick={() => showCode(student)}>Generar código</Button>
+                    <Button size="small" variant={canResume(assignment) ? 'contained' : 'outlined'} disabled={busy}
+                      sx={{ mr: 0.5 }} onClick={() => openActivity(student)}>
+                      {canResume(assignment) ? 'Retomar' : 'Iniciar'}
+                    </Button>
                     <Button size="small" disabled={busy} onClick={() => setDialog({ kind: 'cancel', student })}>Cancelar</Button>
                   </> : <Button size="small" disabled={busy} onClick={() => setDialog({
                     kind: 'assign', student, activity: data.activities[0]?.id, clientId: crypto.randomUUID(),
@@ -213,10 +233,30 @@ export default function LearningDashboard({ admin = false }) {
               {data.classrooms.map(item => <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>)}
             </TextField>}
             {dialog.kind === 'cancel' && <Typography>Se perderá el avance no entregado de esta actividad y el código dejará de funcionar.</Typography>}
+            {dialog.kind === 'live' && <Typography>
+              {dialog.student.name} envió avance hace menos de dos minutos. Si todavía está en otro dispositivo,
+              un código nuevo cerrará esa sesión. Lo que ya envió se conserva.
+            </Typography>}
             {dialog.kind === 'code' && <>
-              <Typography variant="h2" textAlign="center">{dialog.code}</Typography>
-              <Typography>En el otro dispositivo: abre la app, toca «Soy estudiante» e ingresa este código.</Typography>
-              <Typography variant="body2" color="text.secondary">Un solo uso · Vence: {formatDate(dialog.expires_at)}</Typography>
+              <Box>
+                <Typography variant="subtitle1" fontWeight={700}>
+                  {dialog.student.name} · {dialog.student.assignment.activity_name}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {canResume(dialog.student.assignment) && dialog.student.assignment.completed_rounds > 0
+                    ? `Continúa en la ${stepOf(dialog.student.assignment)} ${nextStep(dialog.student.assignment)} de ${dialog.student.assignment.expected_rounds}. Lo anterior ya está guardado.`
+                    : `Empieza desde la primera ${stepOf(dialog.student.assignment)} de ${dialog.student.assignment.expected_rounds}.`}
+                </Typography>
+              </Box>
+              <Box sx={{ py: 2, borderRadius: 2, bgcolor: 'action.hover', textAlign: 'center' }}>
+                <Typography variant="overline" color="text.secondary">Código del estudiante</Typography>
+                <Typography variant="h2" component="p" aria-label={`Código ${dialog.code.split('').join(' ')}`}
+                  sx={{ fontWeight: 800, letterSpacing: '0.3em', pl: '0.3em' }}>{dialog.code}</Typography>
+                <Typography variant="body2" color="text.secondary">Sirve una sola vez · Vence: {formatDate(dialog.expires_at)}</Typography>
+              </Box>
+              <Alert severity="info" icon={false}>
+                En el dispositivo del estudiante: abre DyslexiaApp, toca «Soy estudiante» y escribe este código.
+              </Alert>
             </>}
             {dialog.kind === 'history' && <>
               <Typography variant="subtitle1">{dialog.student.name}</Typography>
@@ -231,7 +271,7 @@ export default function LearningDashboard({ admin = false }) {
         </DialogContent>
         <DialogActions>
           <Button disabled={busy} onClick={close}>Cerrar</Button>
-          {isForm && <Button disabled={busy} type="submit" variant="contained">{dialog.kind === 'cancel' ? 'Confirmar cancelación' : 'Guardar'}</Button>}
+          {isForm && <Button disabled={busy} type="submit" variant="contained">{submitLabels[dialog.kind] || 'Guardar'}</Button>}
         </DialogActions>
       </Box>
     </Dialog>}
