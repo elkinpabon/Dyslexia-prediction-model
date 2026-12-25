@@ -132,7 +132,7 @@ class TestEvaluate:
         assert data["result"] in ("SÍ", "NO")
         assert 0 <= data["probability"] <= 100
         assert 0 <= data["confidence"] <= 100
-        assert data["risk_level"] in ("Bajo", "Medio", "Alto")
+        assert data["risk_level"] in ("Bajo", "Medio", "Alto", "No concluyente")
         assert data["recommendation"]
         assert data["model"]["version"]
 

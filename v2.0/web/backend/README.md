@@ -100,6 +100,13 @@ evaluación definitiva corresponde a profesionales cualificados.
 `/api/activities/rounds/evaluate` devuelve parte de la trazabilidad dentro de
 `details`, no el objeto `trace` completo.
 
+La evaluación es idempotente para las cuentas de la app: el campo opcional
+`clientResultId` identifica la prueba y, si llega de nuevo, se devuelve el
+resultado ya guardado (mensaje «Evaluación ya registrada») sin crear otro. Las
+versiones de la app que no envían ese campo quedan cubiertas por una huella del
+contenido: el mismo perfil con las mismas respuestas en menos de tres minutos
+se trata como reenvío.
+
 ## Validación del payload
 
 `ml_core/schema.py` exige:

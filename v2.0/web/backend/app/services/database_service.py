@@ -279,7 +279,7 @@ class DatabaseService:
                 sesion_id = uuid4().hex
                 sesion = SesionActividad(
                     id=sesion_id, space_id=user_id, owner_id=user_id, child_id=child_id,
-                    version_id='screening_test', client_id=sesion_id,
+                    version_id='screening_test', client_id=result_data.get('client_id') or sesion_id,
                     origen='movil' if child_id else 'administrativo',
                     edad_durante_actividad=user_info.get('age'),
                     genero_durante_actividad=user_info.get('gender'),

@@ -394,3 +394,41 @@ def test_perfil_antiguo_fuera_de_rango_no_inicia_cribado(client, app):
     practica = client.post(ruta, headers=auth(session),
                            json={'activity': 'audio_dictation', 'client_id': 'test_assignment_03'})
     assert practica.status_code == 201
+
+
+def test_reenviar_la_misma_prueba_no_duplica_el_resultado(client, app):
+    session = register(client)
+    perfil = child(client, session)
+    payload = valid_payload()
+    payload.update(userId=session['profile']['id'], childId=perfil['id'], clientResultId='pending_1766600000000')
+
+    def evaluar(datos):
+        respuesta = client.post('/api/activities/rounds/evaluate', headers=auth(session), json=datos)
+        assert respuesta.status_code == 200, respuesta.json
+        return respuesta.json['data']
+
+    primero, repetido = evaluar(payload), evaluar(payload)
+    assert repetido['id'] == primero['id']
+    for clave in ('result', 'probability', 'confidence', 'risk_level', 'recommendation'):
+        assert repetido[clave] == primero[clave]
+    assert repetido['details']['total_rounds'] == 32
+    assert repetido['model']['version'] == primero['model']['version']
+    # Otra prueba con las mismas respuestas sí es un resultado nuevo.
+    otra = evaluar({**payload, 'clientResultId': 'pending_1766600999999'})
+    assert otra['id'] != primero['id']
+
+    # Las versiones anteriores de la app no envían identificador.
+    antiguo = {k: v for k, v in payload.items() if k != 'clientResultId'}
+    antiguo['activities'] = [{'name': 'screening_test', 'rounds': [
+        {'clicks': 2, 'hits': 1, 'misses': 1, 'score': 1} for _ in range(32)]}]
+    a, b = evaluar(antiguo), evaluar(antiguo)
+    assert a['id'] == b['id'] and a['id'] not in (primero['id'], otra['id'])
+    with app.app_context():
+        fila = db.session.get(TestResult, a['id'])
+        fila.created_at = datetime.utcnow() - timedelta(minutes=10)
+        db.session.commit()
+    assert evaluar(antiguo)['id'] != a['id']
+    with app.app_context():
+        assert db.session.scalar(db.select(db.func.count()).select_from(TestResult)) == 4
+    historial = client.get('/api/mobile/results', headers=auth(session)).json['data']
+    assert len(historial) == 4

@@ -51,6 +51,15 @@ _RECOMMENDATIONS = {
 }
 
 
+# Lado en el que salirse del rango de entrenamiento significa rendir mejor.
+_BETTER_IS_HIGH = {
+    "accuracy_mean": True,
+    "global_accuracy": True,
+    "perfect_rounds": True,
+    "low_accuracy_rounds": False,
+}
+
+
 class InferenceService:
     """Carga unica del modelo + prediccion validada y trazable."""
 
@@ -146,12 +155,22 @@ class InferenceService:
         )
 
         is_ood = age_out or len(ood_flags) >= 2
+        # Acertar más que cualquier perfil de entrenamiento también queda
+        # fuera de rango, pero no es motivo para dudar de un "sin alerta".
+        above_range = not prediction and self._above_training_range(
+            features, ood_flags
+        )
 
-        # Casi todo fallado queda por debajo de lo visto en entrenamiento y el
-        # modelo devuelve una probabilidad minima, igual que si todo fuera
-        # correcto. Sin alerta, ese "Bajo" seria enganoso: no se concluye.
-        # Una alerta si se mantiene.
-        inconclusive = not prediction and self._below_training_range(features)
+        # Fuera de lo visto en entrenamiento el modelo devuelve una
+        # probabilidad minima, igual que si todo fuera correcto: pasa al
+        # fallar casi todo y tambien con patrones atipicos (p. ej. ninguna
+        # tarea resuelta al primer intento). Sin alerta, ese "Bajo" seria
+        # enganoso: no se concluye. Una alerta si se mantiene, y acertar mas
+        # de lo habitual tampoco invalida el resultado.
+        atypical = len(ood_flags) >= 2 and not above_range
+        inconclusive = not prediction and (
+            self._below_training_range(features) or atypical
+        )
         if inconclusive:
             risk_level = RISK_INCONCLUSIVE
 
@@ -164,7 +183,7 @@ class InferenceService:
                 f"{int(age_range[1])} años); este resultado debe "
                 "interpretarse con especial cautela."
             )
-        elif is_ood:
+        elif is_ood and not above_range:
             confidence *= 0.6
             if not inconclusive:
                 recommendation += (
@@ -184,6 +203,7 @@ class InferenceService:
             "trace": {
                 "out_of_distribution": is_ood,
                 "inconclusive": inconclusive,
+                "above_training_range": above_range,
                 "age_out_of_range": age_out,
                 "applied_threshold": round(applied_threshold, 4),
                 "ood_features": ood_flags,
@@ -234,6 +254,29 @@ class InferenceService:
             for name in ("global_accuracy", "accuracy_mean")
             if name in ranges
         )
+
+    def _above_training_range(
+        self, features: pd.DataFrame, ood_flags: List[str]
+    ) -> bool:
+        """Fuera de rango solo por rendir mejor que los perfiles de entrenamiento.
+
+        Cada indicador de acierto tiene un lado "mejor" (mas acierto, mas
+        tareas a la primera, menos tareas flojas). Basta un indicador fuera
+        por el lado peor para no considerarlo un buen desempeno. La
+        dispersion (accuracy_std) no indica ni mejor ni peor.
+        """
+        ranges = self._card.get("ood_ranges", {})
+        better = worse = 0
+        for name in ood_flags:
+            better_is_high = _BETTER_IS_HIGH.get(name)
+            if better_is_high is None:
+                continue
+            is_high = float(features[name].iloc[0]) > ranges[name][1]
+            if is_high == better_is_high:
+                better += 1
+            else:
+                worse += 1
+        return better > 0 and worse == 0
 
     def _out_of_distribution_flags(self, features: pd.DataFrame) -> List[str]:
         """Features fuera del rango [p1, p99] visto en entrenamiento."""

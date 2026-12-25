@@ -11,9 +11,13 @@ La prediccion proviene EXCLUSIVAMENTE del pipeline calibrado cargado por
 ml_core.InferenceService: aqui no hay heuristicas ni ajustes manuales.
 """
 
+import hashlib
 import hmac
+import json
 import logging
+import re
 import time
+from datetime import datetime, timedelta
 from collections import defaultdict, deque
 from functools import wraps
 
@@ -237,6 +241,15 @@ def evaluate_rounds():
         logger.warning("Payload inválido en rounds/evaluate: %s", exc)
         return Response.error(str(exc), 400)
 
+    # Si la app no recibió la respuesta y reenvía la misma prueba, se devuelve
+    # el resultado ya guardado en lugar de crear otro.
+    mobile = getattr(g, 'mobile_user', None) is not None
+    attempt_id, fingerprint = _attempt_identity(data, rounds) if mobile else (None, None)
+    if mobile:
+        previous = _previous_result(g.mobile_user.id, attempt_id, fingerprint)
+        if previous is not None:
+            return _saved_response(previous)
+
     if not inference_service.is_ready:
         return Response.error(
             "Modelo de predicción no disponible. Contacta al administrador.",
@@ -251,6 +264,9 @@ def evaluate_rounds():
 
     # ---- Persistencia (best effort: no rompe la respuesta al cliente) ----
     test_result_data = _build_test_result(data, user, prediction)
+    if mobile:
+        test_result_data['client_id'] = attempt_id
+        test_result_data['details']['request_fingerprint'] = fingerprint
     saved_id = None
     try:
         saved = db_service.create_test_result(test_result_data)
@@ -258,7 +274,11 @@ def evaluate_rounds():
         logger.info("Resultado guardado en BD con ID: %s", saved.id)
     except Exception as exc:  # noqa: BLE001
         logger.warning("No se pudo guardar el resultado en BD: %s", exc)
-        if getattr(g, 'mobile_user', None) is not None:
+        if mobile:
+            # Dos envíos simultáneos de la misma prueba: gana el primero.
+            previous = _previous_result(g.mobile_user.id, attempt_id, fingerprint)
+            if previous is not None:
+                return _saved_response(previous)
             return Response.error('No se pudo guardar la evaluación. Se conservará pendiente en la app.', 503)
 
     # ---- Respuesta (contrato estable con la app) ----
@@ -277,6 +297,56 @@ def evaluate_rounds():
             f"Evaluación completada con modelo "
             f"v{prediction['model']['version']}"
         ),
+    )
+
+
+# Una prueba completa nueva no puede terminarse en menos de este tiempo.
+_RETRY_WINDOW = timedelta(minutes=3)
+
+
+def _attempt_identity(data, rounds):
+    """Identificador que envía la app y huella del contenido de la prueba."""
+    attempt_id = data.get('clientResultId')
+    if not isinstance(attempt_id, str) or not re.fullmatch(r'[A-Za-z0-9_.:-]{8,100}', attempt_id):
+        attempt_id = None
+    content = json.dumps([data.get('childId'), [
+        [row.get(key) for key in ('clicks', 'hits', 'misses', 'score')] for row in rounds
+    ]], sort_keys=True)
+    return attempt_id, hashlib.sha256(content.encode()).hexdigest()
+
+
+def _previous_result(user_id, attempt_id, fingerprint):
+    from app.models.database import SesionActividad, TestResult
+
+    if attempt_id:
+        return db.session.scalar(db.select(TestResult).join(
+            SesionActividad,
+            (SesionActividad.space_id == TestResult.space_id) & (SesionActividad.id == TestResult.session_id),
+        ).where(SesionActividad.space_id == user_id, SesionActividad.client_id == attempt_id))
+    # Las versiones anteriores de la app no envían identificador: solo se
+    # considera reintento el mismo contenido recibido hace muy poco.
+    recent = db.session.scalars(db.select(TestResult).where(
+        TestResult.space_id == user_id,
+        TestResult.created_at >= datetime.utcnow() - _RETRY_WINDOW,
+    ).order_by(TestResult.id.desc()))
+    return next((row for row in recent
+                 if (row.details or {}).get('request_fingerprint') == fingerprint), None)
+
+
+def _saved_response(saved):
+    details = saved.details or {}
+    return Response.success(
+        data={
+            "id": saved.id,
+            "result": saved.result,
+            "probability": round(saved.probability, 2),
+            "confidence": round(float(saved.confidence), 2),
+            "risk_level": saved.risk_level,
+            "recommendation": details.get("recommendation"),
+            "details": details,
+            "model": {"version": details.get("model_version")},
+        },
+        message="Evaluación ya registrada",
     )
 
 
