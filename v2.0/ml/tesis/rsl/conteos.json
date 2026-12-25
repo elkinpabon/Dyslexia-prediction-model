@@ -1,0 +1,48 @@
+{
+ "fecha": "2026-12-25",
+ "consultas": {
+  "PubMed": "(\"dyslexia\"[Title/Abstract] OR \"dislexia\"[Title/Abstract]) AND (\"machine learning\"[Title/Abstract] OR \"deep learning\"[Title/Abstract] OR \"neural network\"[Title/Abstract] OR \"neural networks\"[Title/Abstract] OR \"artificial intelligence\"[Title/Abstract] OR \"aprendizaje automático\"[Title/Abstract] OR \"redes neuronales\"[Title/Abstract]) AND (\"screening\"[Title/Abstract] OR \"detection\"[Title/Abstract] OR \"prediction\"[Title/Abstract] OR \"risk\"[Title/Abstract] OR \"cribado\"[Title/Abstract] OR \"detección\"[Title/Abstract]) AND (\"game\"[Title/Abstract] OR \"games\"[Title/Abstract] OR \"gamified\"[Title/Abstract] OR \"mobile\"[Title/Abstract] OR \"app\"[Title/Abstract] OR \"application\"[Title/Abstract] OR \"tablet\"[Title/Abstract] OR \"web\"[Title/Abstract] OR \"online\"[Title/Abstract] OR \"handwriting\"[Title/Abstract] OR \"writing\"[Title/Abstract] OR \"eye tracking\"[Title/Abstract]) AND (\"2015\"[Date - Publication] : \"2026\"[Date - Publication])",
+  "OpenAlex": "(\"dyslexia\" OR \"dislexia\") AND (\"machine learning\" OR \"deep learning\" OR \"neural network\" OR \"neural networks\" OR \"artificial intelligence\" OR \"aprendizaje automático\" OR \"redes neuronales\") AND (\"screening\" OR \"detection\" OR \"prediction\" OR \"risk\" OR \"cribado\" OR \"detección\") AND (\"game\" OR \"games\" OR \"gamified\" OR \"mobile\" OR \"app\" OR \"application\" OR \"tablet\" OR \"web\" OR \"online\" OR \"handwriting\" OR \"writing\" OR \"eye tracking\")",
+  "ERIC": "(\"dyslexia\" OR \"dislexia\") AND (\"machine learning\" OR \"deep learning\" OR \"neural network\" OR \"neural networks\" OR \"artificial intelligence\" OR \"aprendizaje automático\" OR \"redes neuronales\") AND (\"screening\" OR \"detection\" OR \"prediction\" OR \"risk\" OR \"cribado\" OR \"detección\") AND (\"game\" OR \"games\" OR \"gamified\" OR \"mobile\" OR \"app\" OR \"application\" OR \"tablet\" OR \"web\" OR \"online\" OR \"handwriting\" OR \"writing\" OR \"eye tracking\")"
+ },
+ "identificados": 196,
+ "por_fuente": {
+  "PubMed": 29,
+  "OpenAlex": 162,
+  "ERIC": 5
+ },
+ "duplicados": 28,
+ "cribados": 168,
+ "excluidos": {
+  "E1": 50,
+  "E2": 24,
+  "E3": 2,
+  "E4": 11,
+  "E5": 36,
+  "E6": 19
+ },
+ "total_excluidos": 142,
+ "incluidos": 26,
+ "familias": {
+  "juego": 12,
+  "escritura": 12,
+  "voz": 1,
+  "varias": 1
+ },
+ "por_anio_registro": {
+  "2021": 2,
+  "2022": 3,
+  "2023": 3,
+  "2024": 5,
+  "2025": 5,
+  "2026": 8
+ },
+ "motivos": {
+  "E1": "No es un estudio primario (revisión, ensayo, libro, tesis o actas)",
+  "E2": "Sin revisión por pares (prepublicación o depósito en repositorio)",
+  "E3": "Texto en un idioma distinto del inglés o el español",
+  "E4": "No construye un modelo para detectar dislexia",
+  "E5": "Requiere equipo especializado o pruebas aplicadas por un evaluador",
+  "E6": "Sin resumen recuperable o sin métrica de desempeño del modelo"
+ }
+}
