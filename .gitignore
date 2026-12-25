@@ -34,6 +34,9 @@ v2.0/web/backend/dyslexia.db
 # ---- Logs generados ----
 *.log
 
+# ---- Salida regenerable de los programas de analisis de la memoria ----
+v2.0/ml/tesis/salida/
+
 # ---- Flutter: artefactos de build (respaldo del .gitignore propio
 #      de dyslexia_app; rutas ancladas para no tocar nada mas) ----
 v2.0/dyslexia_app/build/

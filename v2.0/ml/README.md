@@ -46,6 +46,7 @@ flowchart TD
 | `validate.py` | Bootstrap, subgrupos, sensibilidad por rondas y figuras |
 | `fairness.py` | Umbrales por lengua nativa y actualización del model card |
 | `tests/` | Contrato de features, esquema e inferencia |
+| `tesis/` | Programas que generan las tablas y figuras de resultados de la memoria |
 | `../web/backend/ml_core/` | Features, validación e inferencia compartidas con producción |
 
 ## Datos y features

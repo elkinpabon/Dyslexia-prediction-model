@@ -1,0 +1,1497 @@
+{
+ "contrato": [
+  {
+   "id": "PI-01",
+   "escenario": "Consulta de salud sin credenciales",
+   "esperado": 200,
+   "obtenido": 200,
+   "mensaje": "Servidor operativo",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-02",
+   "escenario": "Predicción con las 32 tareas y datos válidos",
+   "esperado": 200,
+   "obtenido": 200,
+   "mensaje": "Predicción completada",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-03",
+   "escenario": "Sin cabecera X-Api-Key",
+   "esperado": 401,
+   "obtenido": 401,
+   "mensaje": "No autorizado: falta o es inválida la X-Api-Key",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-04",
+   "escenario": "Clave de API correcta, sin sesión",
+   "esperado": 401,
+   "obtenido": 401,
+   "mensaje": "Inicia sesión para continuar.",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-05",
+   "escenario": "Token de sesión alterado",
+   "esperado": 401,
+   "obtenido": 401,
+   "mensaje": "Inicia sesión para continuar.",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-06",
+   "escenario": "Cuerpo que no es JSON",
+   "esperado": 400,
+   "obtenido": 400,
+   "mensaje": "El cuerpo debe ser un objeto JSON",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-07",
+   "escenario": "Falta el objeto 'user'",
+   "esperado": 400,
+   "obtenido": 400,
+   "mensaje": "Campo 'user' requerido con gender, age, native_lang, other_lang",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-08",
+   "escenario": "Edad de 6 años (bajo el rango)",
+   "esperado": 400,
+   "obtenido": 400,
+   "mensaje": "La prueba está dirigida a niños de 7 a 12 años.",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-09",
+   "escenario": "Edad de 13 años (sobre el rango)",
+   "esperado": 400,
+   "obtenido": 400,
+   "mensaje": "La prueba está dirigida a niños de 7 a 12 años.",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-10",
+   "escenario": "Edad enviada como texto",
+   "esperado": 400,
+   "obtenido": 400,
+   "mensaje": "La prueba está dirigida a niños de 7 a 12 años.",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-11",
+   "escenario": "Género no admitido",
+   "esperado": 400,
+   "obtenido": 400,
+   "mensaje": "'user.gender' debe ser 'Male' o 'Female'",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-12",
+   "escenario": "Falta la lista 'activities'",
+   "esperado": 400,
+   "obtenido": 400,
+   "mensaje": "Campo 'activities' requerido: lista no vacia de actividades con rondas",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-13",
+   "escenario": "Prueba incompleta: 31 tareas",
+   "esperado": 400,
+   "obtenido": 400,
+   "mensaje": "Se requieren exactamente 32 rondas para una prediccion confiable (recibidas: 31)",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-14",
+   "escenario": "Prueba con 33 tareas",
+   "esperado": 400,
+   "obtenido": 400,
+   "mensaje": "El modelo admite como maximo 32 rondas (recibidas: 33)",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-15",
+   "escenario": "Aciertos enviados como texto",
+   "esperado": 400,
+   "obtenido": 400,
+   "mensaje": "activities[0].rounds[0].hits debe ser numerico",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-16",
+   "escenario": "Fallos negativos",
+   "esperado": 400,
+   "obtenido": 400,
+   "mensaje": "activities[0].rounds[0].misses fuera de rango [0, 10000]",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-17",
+   "escenario": "Toques por encima de 10.000",
+   "esperado": 400,
+   "obtenido": 400,
+   "mensaje": "activities[0].rounds[0].clicks fuera de rango [0, 10000]",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-18",
+   "escenario": "El mismo envío repetido 50 veces",
+   "esperado": "1 valor",
+   "obtenido": "1 valor",
+   "mensaje": "[0.0172]",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-19",
+   "escenario": "Modelo no cargado (fallo simulado)",
+   "esperado": 503,
+   "obtenido": 503,
+   "mensaje": "Modelo no disponible",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-20",
+   "escenario": "Salud con el modelo no cargado (fallo simulado)",
+   "esperado": 503,
+   "obtenido": 503,
+   "mensaje": "Servidor sin modelo",
+   "estado": "Aprobado"
+  },
+  {
+   "id": "PI-21",
+   "escenario": "35 envíos seguidos desde la misma dirección (límite 30 por 60 s)",
+   "esperado": "30 × 200 y 5 × 429",
+   "obtenido": "30 × 200 y 5 × 429",
+   "mensaje": "Demasiadas peticiones",
+   "estado": "Aprobado"
+  }
+ ],
+ "health": {
+  "database_connected": true,
+  "database_driver": "sqlite",
+  "esquema_operativo": "espanol",
+  "model_error": null,
+  "model_loaded": true,
+  "model_version": "5.0.0",
+  "status": "healthy"
+ },
+ "respuesta_valida": {
+  "data": {
+   "confidence": 0.3351,
+   "model": {
+    "decision_threshold": 0.1201,
+    "inference_ms": 9.5,
+    "test_recall": 0.6388888888888888,
+    "test_roc_auc": 0.7675411522633746,
+    "type": "mlp_sigmoid_calibrated",
+    "version": "5.0.0"
+   },
+   "prediction": false,
+   "probability": 0.0172,
+   "recommendation": "Hubo tantas respuestas incorrectas que el modelo no puede estimar el riesgo. Este resultado no significa ausencia de dislexia. Repita la prueba con acompañamiento y, si las dificultades continúan, consulte con un especialista.",
+   "risk_level": "No concluyente",
+   "trace": {
+    "above_training_range": false,
+    "accuracy_trend": -0.0063,
+    "age_out_of_range": false,
+    "applied_threshold": 0.1201,
+    "consistency_score": 0.4054,
+    "global_accuracy": 0.1206,
+    "inconclusive": true,
+    "ood_features": [
+     "accuracy_mean",
+     "global_accuracy",
+     "perfect_rounds",
+     "low_accuracy_rounds"
+    ],
+    "out_of_distribution": true,
+    "rounds_used": 32
+   }
+  },
+  "message": "Predicción completada",
+  "success": true
+ },
+ "consistencia": {
+  "casos": 220,
+  "diferencia_maxima": 4.992909192166883e-05,
+  "dentro_de_tolerancia": 220,
+  "tolerancia": 5e-05,
+  "etiquetas_iguales": 220,
+  "version": "5.0.0",
+  "niveles": {
+   "No concluyente sin alerta": 3,
+   "Alto con alerta": 43,
+   "Medio sin alerta": 61,
+   "Bajo sin alerta": 85,
+   "Medio con alerta": 28
+  }
+ },
+ "ejemplos": {
+  "No concluyente sin alerta": {
+   "entrada": {
+    "user": {
+     "age": 11,
+     "gender": "Female",
+     "native_lang": true,
+     "other_lang": false
+    },
+    "activities": [
+     {
+      "name": "screening_test",
+      "rounds": [
+       {
+        "clicks": 2,
+        "hits": 0,
+        "misses": 2,
+        "score": 0
+       },
+       {
+        "clicks": 4,
+        "hits": 3,
+        "misses": 1,
+        "score": 3
+       },
+       {
+        "clicks": 1,
+        "hits": 0,
+        "misses": 1,
+        "score": 0
+       },
+       {
+        "clicks": 3,
+        "hits": 0,
+        "misses": 3,
+        "score": 0
+       },
+       {
+        "clicks": 3,
+        "hits": 0,
+        "misses": 3,
+        "score": 0
+       },
+       {
+        "clicks": 5,
+        "hits": 1,
+        "misses": 4,
+        "score": 1
+       },
+       {
+        "clicks": 2,
+        "hits": 0,
+        "misses": 2,
+        "score": 0
+       },
+       {
+        "clicks": 8,
+        "hits": 1,
+        "misses": 7,
+        "score": 1
+       },
+       {
+        "clicks": 7,
+        "hits": 1,
+        "misses": 6,
+        "score": 1
+       },
+       {
+        "clicks": 2,
+        "hits": 1,
+        "misses": 1,
+        "score": 1
+       },
+       {
+        "clicks": 16,
+        "hits": 1,
+        "misses": 15,
+        "score": 1
+       },
+       {
+        "clicks": 5,
+        "hits": 1,
+        "misses": 4,
+        "score": 1
+       },
+       {
+        "clicks": 9,
+        "hits": 0,
+        "misses": 9,
+        "score": 0
+       },
+       {
+        "clicks": 5,
+        "hits": 1,
+        "misses": 4,
+        "score": 1
+       },
+       {
+        "clicks": 9,
+        "hits": 1,
+        "misses": 8,
+        "score": 1
+       },
+       {
+        "clicks": 13,
+        "hits": 2,
+        "misses": 11,
+        "score": 2
+       },
+       {
+        "clicks": 11,
+        "hits": 1,
+        "misses": 10,
+        "score": 1
+       },
+       {
+        "clicks": 4,
+        "hits": 1,
+        "misses": 3,
+        "score": 1
+       },
+       {
+        "clicks": 2,
+        "hits": 0,
+        "misses": 2,
+        "score": 0
+       },
+       {
+        "clicks": 9,
+        "hits": 1,
+        "misses": 8,
+        "score": 1
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 9,
+        "hits": 0,
+        "misses": 9,
+        "score": 0
+       },
+       {
+        "clicks": 8,
+        "hits": 1,
+        "misses": 7,
+        "score": 1
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 1,
+        "hits": 0,
+        "misses": 1,
+        "score": 0
+       },
+       {
+        "clicks": 1,
+        "hits": 0,
+        "misses": 1,
+        "score": 0
+       },
+       {
+        "clicks": 1,
+        "hits": 0,
+        "misses": 1,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 1,
+        "hits": 0,
+        "misses": 1,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       }
+      ]
+     }
+    ]
+   },
+   "salida": {
+    "confidence": 0.3351,
+    "model": {
+     "decision_threshold": 0.1201,
+     "inference_ms": 9.3,
+     "test_recall": 0.6388888888888888,
+     "test_roc_auc": 0.7675411522633746,
+     "type": "mlp_sigmoid_calibrated",
+     "version": "5.0.0"
+    },
+    "prediction": false,
+    "probability": 0.0172,
+    "recommendation": "Hubo tantas respuestas incorrectas que el modelo no puede estimar el riesgo. Este resultado no significa ausencia de dislexia. Repita la prueba con acompañamiento y, si las dificultades continúan, consulte con un especialista.",
+    "risk_level": "No concluyente",
+    "trace": {
+     "above_training_range": false,
+     "accuracy_trend": -0.0063,
+     "age_out_of_range": false,
+     "applied_threshold": 0.1201,
+     "consistency_score": 0.4054,
+     "global_accuracy": 0.1206,
+     "inconclusive": true,
+     "ood_features": [
+      "accuracy_mean",
+      "global_accuracy",
+      "perfect_rounds",
+      "low_accuracy_rounds"
+     ],
+     "out_of_distribution": true,
+     "rounds_used": 32
+    }
+   }
+  },
+  "Alto con alerta": {
+   "entrada": {
+    "user": {
+     "age": 9,
+     "gender": "Female",
+     "native_lang": true,
+     "other_lang": false
+    },
+    "activities": [
+     {
+      "name": "screening_test",
+      "rounds": [
+       {
+        "clicks": 1,
+        "hits": 0,
+        "misses": 1,
+        "score": 0
+       },
+       {
+        "clicks": 8,
+        "hits": 8,
+        "misses": 0,
+        "score": 8
+       },
+       {
+        "clicks": 7,
+        "hits": 7,
+        "misses": 0,
+        "score": 7
+       },
+       {
+        "clicks": 7,
+        "hits": 0,
+        "misses": 7,
+        "score": 0
+       },
+       {
+        "clicks": 6,
+        "hits": 6,
+        "misses": 0,
+        "score": 6
+       },
+       {
+        "clicks": 7,
+        "hits": 5,
+        "misses": 2,
+        "score": 5
+       },
+       {
+        "clicks": 5,
+        "hits": 5,
+        "misses": 0,
+        "score": 5
+       },
+       {
+        "clicks": 5,
+        "hits": 5,
+        "misses": 0,
+        "score": 5
+       },
+       {
+        "clicks": 4,
+        "hits": 2,
+        "misses": 2,
+        "score": 2
+       },
+       {
+        "clicks": 7,
+        "hits": 7,
+        "misses": 0,
+        "score": 7
+       },
+       {
+        "clicks": 4,
+        "hits": 2,
+        "misses": 2,
+        "score": 2
+       },
+       {
+        "clicks": 5,
+        "hits": 3,
+        "misses": 2,
+        "score": 3
+       },
+       {
+        "clicks": 4,
+        "hits": 3,
+        "misses": 1,
+        "score": 3
+       },
+       {
+        "clicks": 9,
+        "hits": 9,
+        "misses": 0,
+        "score": 9
+       },
+       {
+        "clicks": 7,
+        "hits": 7,
+        "misses": 0,
+        "score": 7
+       },
+       {
+        "clicks": 5,
+        "hits": 5,
+        "misses": 0,
+        "score": 5
+       },
+       {
+        "clicks": 5,
+        "hits": 5,
+        "misses": 0,
+        "score": 5
+       },
+       {
+        "clicks": 4,
+        "hits": 2,
+        "misses": 2,
+        "score": 2
+       },
+       {
+        "clicks": 8,
+        "hits": 0,
+        "misses": 8,
+        "score": 0
+       },
+       {
+        "clicks": 7,
+        "hits": 0,
+        "misses": 7,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 6,
+        "hits": 4,
+        "misses": 2,
+        "score": 4
+       },
+       {
+        "clicks": 14,
+        "hits": 1,
+        "misses": 13,
+        "score": 1
+       },
+       {
+        "clicks": 5,
+        "hits": 4,
+        "misses": 1,
+        "score": 4
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 10,
+        "hits": 4,
+        "misses": 6,
+        "score": 4
+       },
+       {
+        "clicks": 4,
+        "hits": 2,
+        "misses": 2,
+        "score": 2
+       },
+       {
+        "clicks": 7,
+        "hits": 0,
+        "misses": 7,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 4,
+        "hits": 0,
+        "misses": 4,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       }
+      ]
+     }
+    ]
+   },
+   "salida": {
+    "confidence": 0.6717,
+    "model": {
+     "decision_threshold": 0.1201,
+     "inference_ms": 9.0,
+     "test_recall": 0.6388888888888888,
+     "test_roc_auc": 0.7675411522633746,
+     "type": "mlp_sigmoid_calibrated",
+     "version": "5.0.0"
+    },
+    "prediction": true,
+    "probability": 0.4222,
+    "recommendation": "El patrón de respuestas es compatible con riesgo de dislexia. Se recomienda una evaluación profesional especializada. Este resultado NO es un diagnóstico.",
+    "risk_level": "Alto",
+    "trace": {
+     "above_training_range": false,
+     "accuracy_trend": -0.018,
+     "age_out_of_range": false,
+     "applied_threshold": 0.1201,
+     "consistency_score": 0.6005,
+     "global_accuracy": 0.5818,
+     "inconclusive": false,
+     "ood_features": [],
+     "out_of_distribution": false,
+     "rounds_used": 32
+    }
+   }
+  },
+  "Medio sin alerta": {
+   "entrada": {
+    "user": {
+     "age": 7,
+     "gender": "Female",
+     "native_lang": true,
+     "other_lang": false
+    },
+    "activities": [
+     {
+      "name": "screening_test",
+      "rounds": [
+       {
+        "clicks": 2,
+        "hits": 1,
+        "misses": 1,
+        "score": 1
+       },
+       {
+        "clicks": 2,
+        "hits": 2,
+        "misses": 0,
+        "score": 2
+       },
+       {
+        "clicks": 5,
+        "hits": 5,
+        "misses": 0,
+        "score": 5
+       },
+       {
+        "clicks": 2,
+        "hits": 1,
+        "misses": 1,
+        "score": 1
+       },
+       {
+        "clicks": 3,
+        "hits": 3,
+        "misses": 0,
+        "score": 3
+       },
+       {
+        "clicks": 4,
+        "hits": 3,
+        "misses": 1,
+        "score": 3
+       },
+       {
+        "clicks": 2,
+        "hits": 2,
+        "misses": 0,
+        "score": 2
+       },
+       {
+        "clicks": 3,
+        "hits": 3,
+        "misses": 0,
+        "score": 3
+       },
+       {
+        "clicks": 3,
+        "hits": 3,
+        "misses": 0,
+        "score": 3
+       },
+       {
+        "clicks": 10,
+        "hits": 9,
+        "misses": 1,
+        "score": 9
+       },
+       {
+        "clicks": 4,
+        "hits": 4,
+        "misses": 0,
+        "score": 4
+       },
+       {
+        "clicks": 5,
+        "hits": 4,
+        "misses": 1,
+        "score": 4
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 5,
+        "hits": 3,
+        "misses": 2,
+        "score": 3
+       },
+       {
+        "clicks": 1,
+        "hits": 1,
+        "misses": 0,
+        "score": 1
+       },
+       {
+        "clicks": 5,
+        "hits": 3,
+        "misses": 2,
+        "score": 3
+       },
+       {
+        "clicks": 2,
+        "hits": 1,
+        "misses": 1,
+        "score": 1
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 4,
+        "hits": 3,
+        "misses": 1,
+        "score": 3
+       },
+       {
+        "clicks": 6,
+        "hits": 6,
+        "misses": 0,
+        "score": 6
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       }
+      ]
+     }
+    ]
+   },
+   "salida": {
+    "confidence": 0.5417,
+    "model": {
+     "decision_threshold": 0.1201,
+     "inference_ms": 7.9,
+     "test_recall": 0.6388888888888888,
+     "test_roc_auc": 0.7675411522633746,
+     "type": "mlp_sigmoid_calibrated",
+     "version": "5.0.0"
+    },
+    "prediction": false,
+    "probability": 0.0467,
+    "recommendation": "Se observan algunos indicadores compatibles con dislexia. Se recomienda repetir el cribado y consultar con un especialista si el patrón persiste.",
+    "risk_level": "Medio",
+    "trace": {
+     "above_training_range": false,
+     "accuracy_trend": -0.0021,
+     "age_out_of_range": false,
+     "applied_threshold": 0.1201,
+     "consistency_score": 0.8064,
+     "global_accuracy": 0.8382,
+     "inconclusive": false,
+     "ood_features": [],
+     "out_of_distribution": false,
+     "rounds_used": 32
+    }
+   }
+  },
+  "Bajo sin alerta": {
+   "entrada": {
+    "user": {
+     "age": 10,
+     "gender": "Male",
+     "native_lang": true,
+     "other_lang": false
+    },
+    "activities": [
+     {
+      "name": "screening_test",
+      "rounds": [
+       {
+        "clicks": 5,
+        "hits": 5,
+        "misses": 0,
+        "score": 5
+       },
+       {
+        "clicks": 5,
+        "hits": 5,
+        "misses": 0,
+        "score": 5
+       },
+       {
+        "clicks": 7,
+        "hits": 7,
+        "misses": 0,
+        "score": 7
+       },
+       {
+        "clicks": 2,
+        "hits": 2,
+        "misses": 0,
+        "score": 2
+       },
+       {
+        "clicks": 6,
+        "hits": 6,
+        "misses": 0,
+        "score": 6
+       },
+       {
+        "clicks": 3,
+        "hits": 2,
+        "misses": 1,
+        "score": 2
+       },
+       {
+        "clicks": 2,
+        "hits": 2,
+        "misses": 0,
+        "score": 2
+       },
+       {
+        "clicks": 4,
+        "hits": 4,
+        "misses": 0,
+        "score": 4
+       },
+       {
+        "clicks": 3,
+        "hits": 3,
+        "misses": 0,
+        "score": 3
+       },
+       {
+        "clicks": 5,
+        "hits": 5,
+        "misses": 0,
+        "score": 5
+       },
+       {
+        "clicks": 3,
+        "hits": 3,
+        "misses": 0,
+        "score": 3
+       },
+       {
+        "clicks": 4,
+        "hits": 4,
+        "misses": 0,
+        "score": 4
+       },
+       {
+        "clicks": 4,
+        "hits": 2,
+        "misses": 2,
+        "score": 2
+       },
+       {
+        "clicks": 5,
+        "hits": 5,
+        "misses": 0,
+        "score": 5
+       },
+       {
+        "clicks": 4,
+        "hits": 4,
+        "misses": 0,
+        "score": 4
+       },
+       {
+        "clicks": 3,
+        "hits": 3,
+        "misses": 0,
+        "score": 3
+       },
+       {
+        "clicks": 4,
+        "hits": 4,
+        "misses": 0,
+        "score": 4
+       },
+       {
+        "clicks": 2,
+        "hits": 2,
+        "misses": 0,
+        "score": 2
+       },
+       {
+        "clicks": 4,
+        "hits": 1,
+        "misses": 3,
+        "score": 1
+       },
+       {
+        "clicks": 2,
+        "hits": 2,
+        "misses": 0,
+        "score": 2
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 5,
+        "hits": 4,
+        "misses": 1,
+        "score": 4
+       },
+       {
+        "clicks": 5,
+        "hits": 4,
+        "misses": 1,
+        "score": 4
+       },
+       {
+        "clicks": 2,
+        "hits": 1,
+        "misses": 1,
+        "score": 1
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 8,
+        "hits": 7,
+        "misses": 1,
+        "score": 7
+       },
+       {
+        "clicks": 2,
+        "hits": 2,
+        "misses": 0,
+        "score": 2
+       },
+       {
+        "clicks": 2,
+        "hits": 2,
+        "misses": 0,
+        "score": 2
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 4,
+        "hits": 1,
+        "misses": 3,
+        "score": 1
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       }
+      ]
+     }
+    ]
+   },
+   "salida": {
+    "confidence": 0.5512,
+    "model": {
+     "decision_threshold": 0.1201,
+     "inference_ms": 8.6,
+     "test_recall": 0.6388888888888888,
+     "test_roc_auc": 0.7675411522633746,
+     "type": "mlp_sigmoid_calibrated",
+     "version": "5.0.0"
+    },
+    "prediction": false,
+    "probability": 0.03,
+    "recommendation": "El cribado no generó una alerta. Esto no descarta la dislexia: si persisten las dificultades de lectura o escritura, consulte con un especialista.",
+    "risk_level": "Bajo",
+    "trace": {
+     "above_training_range": false,
+     "accuracy_trend": -0.011,
+     "age_out_of_range": false,
+     "applied_threshold": 0.1201,
+     "consistency_score": 0.7928,
+     "global_accuracy": 0.8762,
+     "inconclusive": false,
+     "ood_features": [],
+     "out_of_distribution": false,
+     "rounds_used": 32
+    }
+   }
+  },
+  "Medio con alerta": {
+   "entrada": {
+    "user": {
+     "age": 8,
+     "gender": "Female",
+     "native_lang": true,
+     "other_lang": false
+    },
+    "activities": [
+     {
+      "name": "screening_test",
+      "rounds": [
+       {
+        "clicks": 5,
+        "hits": 5,
+        "misses": 0,
+        "score": 5
+       },
+       {
+        "clicks": 5,
+        "hits": 5,
+        "misses": 0,
+        "score": 5
+       },
+       {
+        "clicks": 4,
+        "hits": 4,
+        "misses": 0,
+        "score": 4
+       },
+       {
+        "clicks": 7,
+        "hits": 6,
+        "misses": 1,
+        "score": 6
+       },
+       {
+        "clicks": 4,
+        "hits": 0,
+        "misses": 4,
+        "score": 0
+       },
+       {
+        "clicks": 4,
+        "hits": 3,
+        "misses": 1,
+        "score": 3
+       },
+       {
+        "clicks": 2,
+        "hits": 2,
+        "misses": 0,
+        "score": 2
+       },
+       {
+        "clicks": 4,
+        "hits": 4,
+        "misses": 0,
+        "score": 4
+       },
+       {
+        "clicks": 3,
+        "hits": 1,
+        "misses": 2,
+        "score": 1
+       },
+       {
+        "clicks": 4,
+        "hits": 4,
+        "misses": 0,
+        "score": 4
+       },
+       {
+        "clicks": 4,
+        "hits": 3,
+        "misses": 1,
+        "score": 3
+       },
+       {
+        "clicks": 3,
+        "hits": 2,
+        "misses": 1,
+        "score": 2
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 6,
+        "hits": 6,
+        "misses": 0,
+        "score": 6
+       },
+       {
+        "clicks": 2,
+        "hits": 2,
+        "misses": 0,
+        "score": 2
+       },
+       {
+        "clicks": 3,
+        "hits": 1,
+        "misses": 2,
+        "score": 1
+       },
+       {
+        "clicks": 1,
+        "hits": 0,
+        "misses": 1,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 3,
+        "hits": 3,
+        "misses": 0,
+        "score": 3
+       },
+       {
+        "clicks": 5,
+        "hits": 4,
+        "misses": 1,
+        "score": 4
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 2,
+        "hits": 1,
+        "misses": 1,
+        "score": 1
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       }
+      ]
+     }
+    ]
+   },
+   "salida": {
+    "confidence": 0.5266,
+    "model": {
+     "decision_threshold": 0.1201,
+     "inference_ms": 8.0,
+     "test_recall": 0.6388888888888888,
+     "test_roc_auc": 0.7675411522633746,
+     "type": "mlp_sigmoid_calibrated",
+     "version": "5.0.0"
+    },
+    "prediction": true,
+    "probability": 0.167,
+    "recommendation": "Se observan algunos indicadores compatibles con dislexia. Se recomienda repetir el cribado y consultar con un especialista si el patrón persiste.",
+    "risk_level": "Medio",
+    "trace": {
+     "above_training_range": false,
+     "accuracy_trend": -0.0095,
+     "age_out_of_range": false,
+     "applied_threshold": 0.1201,
+     "consistency_score": 0.6882,
+     "global_accuracy": 0.7887,
+     "inconclusive": false,
+     "ood_features": [],
+     "out_of_distribution": false,
+     "rounds_used": 32
+    }
+   }
+  }
+ },
+ "carga_modelo_ms": {
+  "n": 10,
+  "mediana": 2.6690000013331883,
+  "minimo": 2.4641999989398755,
+  "maximo": 2.8644000012718607
+ },
+ "latencia_secuencial": {
+  "solicitudes": 500,
+  "correctas": 500,
+  "errores": 0,
+  "mediana_ms": 30.202750001990353,
+  "p95_ms": 32.75252999828808,
+  "p99_ms": 35.65047700085415,
+  "minimo_ms": 9.492799999861745,
+  "maximo_ms": 36.24839999974938,
+  "inferencia_mediana_ms": 8.7,
+  "inferencia_p95_ms": 9.8,
+  "segundos": 11.66339440000229,
+  "por_segundo": 42.8691668010388,
+  "bytes_peticion": 1777
+ },
+ "latencia_concurrente_4": {
+  "solicitudes": 400,
+  "correctas": 400,
+  "errores": 0,
+  "mediana_ms": 41.65465000005497,
+  "p95_ms": 61.52064500147389,
+  "p99_ms": 74.28325100085169,
+  "minimo_ms": 11.660299998766277,
+  "maximo_ms": 127.6525000030233,
+  "inferencia_mediana_ms": 8.8,
+  "inferencia_p95_ms": 11.029999999999973,
+  "segundos": 4.291044400000828,
+  "por_segundo": 93.21739947503754,
+  "bytes_peticion": 1777
+ },
+ "latencia_concurrente_8": {
+  "solicitudes": 400,
+  "correctas": 400,
+  "errores": 0,
+  "mediana_ms": 82.51744999870425,
+  "p95_ms": 103.5253450023447,
+  "p99_ms": 113.11329300100623,
+  "minimo_ms": 22.330399999191286,
+  "maximo_ms": 118.09989999892423,
+  "inferencia_mediana_ms": 8.7,
+  "inferencia_p95_ms": 9.909999999999991,
+  "segundos": 4.164979400000448,
+  "por_segundo": 96.03889037241265,
+  "bytes_peticion": 1777
+ },
+ "latencia_concurrente_16": {
+  "solicitudes": 400,
+  "correctas": 400,
+  "errores": 0,
+  "mediana_ms": 164.78900000220165,
+  "p95_ms": 191.7672199992011,
+  "p99_ms": 199.1563999984646,
+  "minimo_ms": 22.168200001033256,
+  "maximo_ms": 225.27400000035414,
+  "inferencia_mediana_ms": 8.7,
+  "inferencia_p95_ms": 12.16499999999994,
+  "segundos": 4.157446699999127,
+  "por_segundo": 96.21289913351961,
+  "bytes_peticion": 1777
+ },
+ "entorno": {
+  "so": "Windows-10-10.0.26300-SP0",
+  "procesador": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+  "nucleos": 16,
+  "python": "3.10.11",
+  "flask": "3.0.0",
+  "scikit_learn": "1.7.2",
+  "waitress": "3.0.2",
+  "numpy": "2.2.6",
+  "pandas": "2.3.3",
+  "base": "SQLite en memoria (TestingConfig)"
+ }
+}
