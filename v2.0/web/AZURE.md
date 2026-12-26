@@ -15,6 +15,15 @@ y del modelo solo ejecutan sus pruebas (`pruebas-app.yml` y
 OIDC de GitHub para Azure, ejecuta pruebas, construye y publica en ACR,
 actualiza Container Apps y verifica `/api/health` y el panel.
 
+El servicio responde en `https://api.dyslexiapp.online` y el panel en
+`https://dyslexiapp.online`. Los dos nombres están enlazados a la misma
+aplicación de contenedor, con certificados administrados por Azure, y la
+dirección `*.azurecontainerapps.io` sigue activa. El DNS está en Spaceship: un
+registro A de la raíz hacia la IP del entorno, un CNAME de `api` hacia el nombre
+de Azure y un TXT `asuid` por cada nombre con el identificador de verificación.
+La verificación del despliegue usa las variables `AZURE_APP_URL` (servicio) y
+`AZURE_PANEL_URL` (panel) del repositorio.
+
 El origen de producción de Flutter apunta por defecto a Azure; se puede
 sobrescribir con `--dart-define=API_URL=https://<dominio>/api` al compilar.
 Los APK ya instalados conservan su URL anterior. Las claves incluidas en un APK o en

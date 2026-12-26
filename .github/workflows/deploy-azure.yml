@@ -59,11 +59,12 @@ jobs:
           az containerapp ingress update --resource-group rg-dyslexiapp --name dyslexiapp-web --target-port 8080
       - name: Verify deployment
         env:
-          APP_URL: ${{ vars.AZURE_APP_URL }}
+          API_URL: ${{ vars.AZURE_APP_URL }}
+          PANEL_URL: ${{ vars.AZURE_PANEL_URL }}
         run: |
           ready=0
           for i in $(seq 1 18); do
-            if curl --fail --silent --max-time 20 "$APP_URL/api/health" -o /tmp/health.json &&
+            if curl --fail --silent --max-time 20 "$API_URL/api/health" -o /tmp/health.json &&
               python -c "import json; d=json.load(open('/tmp/health.json'))['data']; assert d['model_loaded'] and d['model_version']=='5.0.0' and d['database_connected']"; then
               ready=1
               break
@@ -71,8 +72,8 @@ jobs:
             sleep 10
           done
           test "$ready" = 1
-          curl --fail --retry 5 --retry-delay 5 "$APP_URL/" -o /tmp/panel.html
+          curl --fail --retry 5 --retry-delay 5 "$PANEL_URL/" -o /tmp/panel.html
           grep -qi '<html' /tmp/panel.html
           python -c "import re; h=open('/tmp/panel.html').read(); m=re.search(r'src=\"([^\"]+\.js)\"',h); assert m; open('/tmp/panel-asset','w').write(m.group(1))"
-          curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors "$APP_URL$(cat /tmp/panel-asset)" -o /tmp/panel.js
+          curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors "$PANEL_URL$(cat /tmp/panel-asset)" -o /tmp/panel.js
           test -s /tmp/panel.js

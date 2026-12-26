@@ -398,6 +398,8 @@ def despliegue():
         ('Servicio de correo', 'Envía el código de recuperación.', 'SMTP con STARTTLS.'),
         ('ElevenLabs', 'Genera la voz.', 'Modelo `eleven_multilingual_v2`, voz «Eva».'),
         ('GitHub Actions', 'Prueba, construye y despliega.', 'Tres flujos en `.github/workflows`: uno de despliegue y dos de pruebas.'),
+        ('Dominio propio', 'Da nombre público al servicio.', '`api.dyslexiapp.online`, con HTTPS y certificado administrado por Azure; '
+                                                             'el DNS está en Spaceship.'),
     ], anchos=(3.8, 4.4, 7.8), titulo='Recursos del despliegue')
     d.h1('2. Canalización de despliegue')
     d.p('Cada parte del sistema tiene su flujo, que se ejecuta solo cuando un cambio de la rama `main` toca su código. '
@@ -441,7 +443,7 @@ def despliegue():
     d.tabla(['Paso', 'Acción'], [
         ('1', 'Fijar la versión en `pubspec.yaml`: `1.3.14+18`.'),
         ('2', 'Ejecutar `flutter analyze` y `flutter test`.'),
-        ('3', 'Compilar con `flutter build apk --release --dart-define=API_URL=https://<dominio>/api --dart-define=API_KEY=<clave>`.'),
+        ('3', 'Compilar con `flutter build apk --release --dart-define=API_URL=https://api.dyslexiapp.online/api --dart-define=API_KEY=<clave>`.'),
         ('4', 'Firmar con el almacén de claves local, que no está en el repositorio.'),
         ('5', 'Instalar el APK en el dispositivo Android.'),
     ], anchos=(1.4, 14.6), alin='cl', titulo='Compilación de la aplicación')
