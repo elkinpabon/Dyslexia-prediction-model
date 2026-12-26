@@ -6,7 +6,7 @@ import SearchOffRounded from '@mui/icons-material/SearchOffRounded';
 export function PageHeader({ title, description, onRefresh, loading }) {
   return <Stack direction="row" flexWrap="wrap" gap={2} justifyContent="space-between" alignItems="center" sx={{ mb: 3.5 }}>
     <Box sx={{ flex: '1 1 300px' }}>
-      <Typography variant="h4" component="h1" sx={{ mb: 1, fontSize: { xs: 29, sm: 36 } }}>{title}</Typography>
+      <Typography variant="h4" component="h1" sx={{ mb: 1, fontSize: { xs: 26, sm: 34 } }}>{title}</Typography>
       <Typography variant="body2" color="text.secondary">{description}</Typography>
     </Box>
     {onRefresh && <Button variant="outlined" startIcon={<RefreshRounded />} onClick={onRefresh}

@@ -14,7 +14,7 @@ No es necesario instalar habilidades de asistentes para ejecutar el panel.
 
 - Logo de Android en el acceso y la navegación. Índigo para acciones y coral para alertas.
 - Colores semánticos de Material UI para texto, acciones, alertas y riesgo.
-- DM Sans para lectura y Fraunces para títulos, empaquetadas con el panel.
+- Lexend para toda la interfaz, igual que en la aplicación móvil. El panel incluye la fuente variable.
 - Espaciado sobre la escala de 8 px de Material UI; márgenes adaptables.
 - Iconos Material Rounded; botones y filtros con etiquetas accesibles.
 - Paneles con bordes suaves, jerarquía tipográfica y sombras discretas.

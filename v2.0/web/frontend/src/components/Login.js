@@ -8,7 +8,7 @@ import LockOutlined from '@mui/icons-material/LockOutlined';
 import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
 import Brand from './Brand';
-import reading from '../reading.svg';
+import { ReactComponent as Reading } from '../reading.svg';
 import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
 import VisibilityOffRounded from '@mui/icons-material/VisibilityOffRounded';
 import VisibilityRounded from '@mui/icons-material/VisibilityRounded';
@@ -64,13 +64,13 @@ export default function Login({ adult = false }) {
         display: 'flex', alignItems: 'center', justifyContent: { xs: 'space-between', md: 'center' },
         px: { xs: 3, md: 0 }, overflow: 'hidden' }}>
         <Box sx={{ position: { md: 'absolute' }, top: '5%', left: '7%' }}><Brand /></Box>
-        <Box component="img" alt="" src={reading} sx={{ width: { xs: '30%', md: '92%' }, maxWidth: { xs: 150, md: 660 },
+        <Box component={Reading} aria-hidden="true" sx={{ width: { xs: '30%', md: '92%' }, maxWidth: { xs: 150, md: 660 },
           maxHeight: { md: '68vh' }, my: { xs: 1.5, md: 8 }, transform: { md: 'translateY(4%)' } }} />
       </Box>
       <Box sx={{ display: 'grid', placeItems: 'center', px: { xs: 3, sm: 6 }, py: 5 }}>
         <Box sx={{ width: '100%', maxWidth: 398 }}>
           <Typography variant="overline" color="primary.main">{adult ? 'Docentes y familias' : 'Panel administrativo'}</Typography>
-          <Typography component="h1" variant="h4" sx={{ fontSize: { xs: 36, sm: 44 }, mt: 1, mb: 1.5 }}>Iniciar sesión</Typography>
+          <Typography component="h1" variant="h4" sx={{ fontSize: { xs: 30, sm: 44 }, mt: 1, mb: 1.5 }}>Iniciar sesión</Typography>
           <Typography color="text.secondary" sx={{ mb: 4 }}>{adult ? 'Usa tu cuenta de la app para consultar las actividades de tus estudiantes.' : 'Ingresa con tu cuenta de administrador.'}</Typography>
 
           {error && <Alert ref={errorRef} tabIndex={-1} severity="error" sx={{ mb: 3 }}>

@@ -1,5 +1,4 @@
-import '@fontsource-variable/dm-sans';
-import '@fontsource-variable/fraunces';
+import '@fontsource-variable/lexend';
 import { createTheme } from '@mui/material/styles';
 
 const theme = createTheme({
@@ -15,22 +14,25 @@ const theme = createTheme({
   },
   shape: { borderRadius: 8 },
   typography: {
-    fontFamily: '"DM Sans Variable", "Segoe UI", Helvetica, Arial, sans-serif',
-    h4: { fontFamily: '"Fraunces Variable", Georgia, serif', fontSize: '2.25rem', fontWeight: 580, letterSpacing: '-0.035em' },
-    h5: { fontSize: '1.45rem', fontWeight: 700, letterSpacing: '-0.025em' },
-    h6: { fontSize: '1.08rem', fontWeight: 700 },
+    fontFamily: '"Lexend Variable", Arial, sans-serif',
+    h4: { fontSize: 34, fontWeight: 700, letterSpacing: '1px', lineHeight: 1.15 },
+    h5: { fontSize: 22, fontWeight: 600, letterSpacing: '0.6px' },
+    h6: { fontSize: 17, fontWeight: 600, letterSpacing: '0.3px' },
     subtitle1: { fontWeight: 600 },
-    button: { textTransform: 'none', fontWeight: 650 },
-    body2: { lineHeight: 1.65 },
+    button: { textTransform: 'none', fontWeight: 600, letterSpacing: '0.4px' },
+    body1: { fontSize: 17, letterSpacing: '0.4px', lineHeight: 1.55 },
+    body2: { fontSize: 15, letterSpacing: '0.3px', lineHeight: 1.5 },
+    caption: { fontSize: 13, letterSpacing: '0.3px', lineHeight: 1.45 },
     overline: { fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.09em' },
   },
   components: {
     MuiCssBaseline: { styleOverrides: {
       body: { margin: 0 },
+      'button, input, select, textarea': { fontFamily: 'inherit' },
       '*': { boxSizing: 'border-box' },
       'button:focus-visible, a:focus-visible, [tabindex]:focus-visible': { outline: '3px solid #4946ca', outlineOffset: 3 },
       'a': { color: 'inherit' },
-      'pre': { fontSize: '0.8rem', overflowWrap: 'anywhere' },
+      'pre, input[type=file], input::file-selector-button': { fontFamily: 'inherit', fontSize: '0.85rem', overflowWrap: 'anywhere' },
       '@media (prefers-reduced-motion: reduce)': {
         '*, *::before, *::after': { animationDuration: '0.01ms !important', transitionDuration: '0.01ms !important', scrollBehavior: 'auto !important' },
       },

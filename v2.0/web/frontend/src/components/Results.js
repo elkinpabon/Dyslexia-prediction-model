@@ -51,7 +51,11 @@ export default function Results() {
       </Grid>
     </Paper>
     <Paper sx={{ overflow: 'hidden' }}>
-      <Stack direction="row" alignItems="center" spacing={1.5} sx={{ p: 2.5 }}><Typography variant="h6">Evaluaciones</Typography><Chip label={filtered.length} size="small" variant="outlined" /><Typography variant="caption" color="text.secondary" sx={{ ml: 'auto !important' }}>Registros cargados: {results.length}</Typography></Stack>
+      <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1.5} sx={{ p: 2.5 }}>
+        <Typography variant="h6">Evaluaciones</Typography>
+        <Chip label={filtered.length} size="small" variant="outlined" />
+        <Typography variant="caption" color="text.secondary" sx={{ ml: { sm: 'auto' } }}>Registros cargados: {results.length}</Typography>
+      </Stack>
       {loading ? <Box sx={{ p: 3 }}><LoadingState /></Box> : <>
         <TableContainer><Table sx={{ minWidth: 1000 }} aria-label="Resultados de evaluaciones"><TableHead><TableRow>
           <TableCell>Usuario</TableCell><TableCell>Actividad</TableCell><TableCell sortDirection={sort.field === 'timestamp' ? sort.direction : false}><TableSortLabel active={sort.field === 'timestamp'} direction={sort.field === 'timestamp' ? sort.direction : 'desc'} onClick={() => changeSort('timestamp')}>Fecha</TableSortLabel></TableCell><TableCell>Resultado</TableCell><TableCell sortDirection={sort.field === 'probability' ? sort.direction : false}><TableSortLabel active={sort.field === 'probability'} direction={sort.field === 'probability' ? sort.direction : 'desc'} onClick={() => changeSort('probability')}>Probabilidad</TableSortLabel></TableCell><TableCell>Riesgo</TableCell><TableCell>Duración</TableCell><TableCell align="right">Detalle</TableCell>

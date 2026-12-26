@@ -5,8 +5,7 @@
   "dependencies": {
     "@emotion/react": "^11.11.0",
     "@emotion/styled": "^11.11.0",
-    "@fontsource-variable/dm-sans": "^6.0.0",
-    "@fontsource-variable/fraunces": "^6.0.0",
+    "@fontsource-variable/lexend": "^6.0.0",
     "@mui/icons-material": "^5.14.0",
     "@mui/material": "^5.14.0",
     "axios": "^1.6.0",

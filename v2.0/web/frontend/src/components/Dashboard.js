@@ -48,7 +48,7 @@ export default function Dashboard() {
         {metrics.map(([title, value], i) => <Box key={title} sx={{ p: { xs: 2, sm: 3 }, bgcolor: i === 1 ? 'primary.main' : 'white',
           color: i === 1 ? 'white' : 'text.primary' }}>
           <Typography variant="body2" fontWeight={550}>{title}</Typography>
-          <Typography sx={{ fontSize: { xs: 28, sm: 36 }, fontWeight: 680, letterSpacing: '-.04em', mt: .5 }}>{value ?? 0}</Typography>
+          <Typography sx={{ fontSize: { xs: 26, sm: 34 }, fontWeight: 700, mt: .5 }}>{value ?? 0}</Typography>
         </Box>)}
       </Paper>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '2fr 3fr' }, gap: 3 }}>
@@ -75,7 +75,7 @@ export default function Dashboard() {
           <Typography variant="body2" color="text.secondary">{results.length} {results.length === 1 ? 'evaluación' : 'evaluaciones'} en esta consulta</Typography>
           {results.length ? levels.map(([level, color]) => {
             const count = results.filter(row => row.risk_level === level).length;
-            return <Box key={level} sx={{ display: 'grid', gridTemplateColumns: 'minmax(86px, 114px) 1fr auto',
+            return <Box key={level} sx={{ display: 'grid', gridTemplateColumns: 'minmax(86px, 130px) 1fr auto',
               alignItems: 'center', gap: 1.5, mt: 2.25 }}>
               <Typography variant="body2">{level}</Typography>
               <Box sx={{ height: 10, bgcolor: '#eff0f7', borderRadius: 1 }}>

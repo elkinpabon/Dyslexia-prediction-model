@@ -53,7 +53,7 @@
     <path fill="#ffba47" d="M163 222C120 184 97 221 135 248C180 274 188 249 166 240Q185 238 163 222ZM414 205C455 163 478 201 443 228C417 247 387 234 410 220Q396 220 414 205Z"/>
     <path d="M182 128L162 117M192 113L184 95M389 125L410 112"/>
   </g>
-  <g font-family="Georgia,serif" font-weight="bold" fill="#31306d">
+  <g font-weight="bold" fill="#31306d">
     <text transform="translate(109 109) rotate(-18)" font-size="61">a</text>
     <text transform="translate(460 151) rotate(14)" font-size="54" fill="#d95437">b</text>
     <text transform="translate(192 61) rotate(12)" font-size="38" fill="#5251d5">c</text>
