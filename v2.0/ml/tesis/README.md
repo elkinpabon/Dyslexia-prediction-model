@@ -9,7 +9,7 @@ ningún artefacto.
 | `informe_modelo.py` | `modelo.json` y las figuras del modelo: partición, búsqueda de hiperparámetros, predicciones fuera de pliegue, umbrales, métricas de prueba con intervalos por *bootstrap*, bandas, subgrupos, calibración y estudio de ablación |
 | `medir_api.py` | `api.json`: casos de contrato del servicio, consistencia entre el modelo y la ruta de predicción, y latencia en serie y con 4, 8 y 16 solicitudes simultáneas |
 | `figuras.py` | Esquemas y gráficos que se dibujan a partir de los dos archivos anteriores |
-| `figura_casos_uso.py`, `figura_actividad.py` | Versión apaisada de los diagramas de casos de uso y de actividad del cribado de `documentacion/diagramas` |
+| `figura_casos_uso.py`, `figura_actividad.py` | Versión apaisada del diagrama general de casos de uso (13 casos) y del de actividad del cribado de `documentacion/diagramas` |
 | `rsl/` | Revisión sistemática de literatura: programas de búsqueda y depuración, decisión de cribado de cada registro y conteos |
 
 ## Ejecución
