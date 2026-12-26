@@ -64,7 +64,7 @@ def requisitos():
          'Presenta las tareas y los juegos, registra las respuestas, guarda el avance y muestra los resultados.'),
         ('Servicio web', 'Flask 3.0 sobre Python 3.10',
          'Autentica, valida las peticiones, calcula las variables, consulta el modelo, guarda los datos y genera la voz.'),
-        ('Modelo de cribado', 'Red neuronal de scikit-learn, versión 5.0.0',
+        ('Modelo de cribado', 'Redes neuronales y árboles monótonos de scikit-learn, versión 5.3.0',
          'Estima la probabilidad de riesgo a partir de las 32 rondas y de los datos del perfil.'),
         ('Base de datos central', 'TiDB Cloud, compatible con MySQL',
          'Conserva cuentas, perfiles, aulas, asignaciones, sesiones y resultados.'),
@@ -86,7 +86,7 @@ def requisitos():
         ('Edad', 'El cribado se aplica a niños de 7 a 12 años; fuera de ese rango la prueba no se abre.'),
         ('Conexión', 'Calcular el resultado requiere conexión con el servicio. Los juegos y el avance funcionan sin ella.'),
         ('Resultado', 'El resultado es orientativo. No confirma ni descarta la dislexia.'),
-        ('Modelo', 'El modelo 5.0.0 recibe exactamente 32 rondas y devuelve una probabilidad calibrada.'),
+        ('Modelo', 'El modelo 5.3.0 recibe exactamente 32 rondas y devuelve una probabilidad calibrada.'),
         ('Datos del niño', 'La aplicación no captura audio ni imágenes del niño; registra toques, aciertos, fallos y tiempos.'),
     ], anchos=(3.2, 12.8), titulo='Restricciones')
     d.h2('2.5 Suposiciones y dependencias')
@@ -145,8 +145,8 @@ def requisitos():
     d.tabla(['Fase', 'Tareas', 'Qué hace el niño'], FASES_CRIBADO, anchos=(4.0, 1.6, 10.4), alin='lcl',
             titulo='Fases de la prueba de cribado (32 tareas)')
     d.tabla(['Condición', 'Nivel', 'Alerta'], NIVELES, anchos=(10.2, 3.2, 2.6), alin='lcc',
-            titulo='Reglas que convierten la probabilidad en nivel de riesgo (modelo 5.0.0)')
-    d.p('La alerta se activa cuando la probabilidad alcanza el umbral de decisión, 0,1201. El nivel depende de las dos '
+            titulo='Reglas que convierten la probabilidad en nivel de riesgo (modelo 5.3.0)')
+    d.p('La alerta se activa cuando la probabilidad alcanza el umbral de decisión, 0,0818. El nivel depende de las dos '
         'bandas, de modo que el nivel medio abarca probabilidades a ambos lados del umbral. Una alerta nunca pasa a no '
         'concluyente.')
 

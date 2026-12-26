@@ -8,7 +8,7 @@ from rutas import (ARQUITECTURA, CASOS_DE_USO, DICCIONARIO, NOMBRE_DOCUMENTO, TR
 
 VERSIONES = [
     ('Aplicación móvil', '1.3.15 (compilación 19)', '`v2.0/dyslexia_app/pubspec.yaml`'),
-    ('Modelo de cribado', '5.0.0', '`v2.0/web/backend/ml_artifacts/v5.0.0/model_card.json`'),
+    ('Modelo de cribado', '5.3.0', '`v2.0/web/backend/ml_artifacts/v5.3.0/model_card.json`'),
     ('Esquema de la base central', '27 tablas', '`v2.0/web/backend/migraciones/esquema_escolar.sql`'),
     ('Esquema de la base local', '7', '`lib/data/services/db/database_service.dart`'),
 ]
@@ -20,13 +20,14 @@ PRUEBAS_SERVICIO = [
     ('`test_speech.py`', '14', 'Autorización y validación de la voz, caché en memoria y en disco, errores del proveedor y formato WAV.'),
     ('`test_learning.py`', '7', 'Aulas y asignaciones, código de un solo uso, vencimiento y límite de intentos, entrega sin '
                                 'modelo y reintento, orden de las tareas, práctica sin predicción y cancelación.'),
-    ('`test_inference.py`', '6', 'Reglas del resultado no concluyente y de los niveles.'),
+    ('`test_inference.py`', '8', 'Reglas del resultado no concluyente y de los niveles; el riesgo crece con los fallos.'),
     ('`test_database_config.py`', '5', 'Conexión local y conexión a TiDB con TLS; salud con la base caída.'),
     ('`test_modelo_escolar_tidb.py`', '4', 'Esquema de 27 tablas y sus claves foráneas sobre TiDB.'),
 ]
 PRUEBAS_MODELO = [
     ('`test_ml_core.py`', '19', 'Cálculo de las variables y validación de la entrada: edad de 7 a 12, 32 rondas y valores negativos.'),
     ('`test_train_mobile_mlp.py`', '3', 'Entrenamiento, exportación y carga del paquete del modelo en el servicio.'),
+    ('`test_train_ensemble.py`', '5', 'Modelo 5.3.0: variables por habilidad, elección del umbral y efecto monótono del acierto.'),
     ('`test_audit_mlp.py`', '2', 'Auditoría de las métricas.'),
     ('`test_experiment_mlp_precision.py`', '2', 'Selección del umbral.'),
     ('`test_experiment_tablet_mlp.py`', '2', 'El umbral no sacrifica sensibilidad; una ronda sin intentos es un dato faltante.'),
@@ -188,15 +189,15 @@ def implementacion():
     ], anchos=(7.4, 8.6), titulo='Módulos del servicio')
     d.h1('4. Modelo de cribado')
     d.ficha([
-        ('Tipo', 'Red neuronal multicapa con dos capas ocultas de 32 y 16 neuronas y calibración sigmoide.'),
-        ('Entrada', '31 variables calculadas de las 32 rondas (toques, aciertos, fallos y puntuación) y del perfil: edad, género e idiomas.'),
+        ('Tipo', 'Promedio de 12 redes neuronales (capas ocultas de 64 y 32 neuronas) y 6 modelos de árboles monótonos, con calibración sigmoide.'),
+        ('Entrada', '31 variables: 19 de rendimiento y 7 de acierto por habilidad, calculadas de las 32 rondas, y 5 del perfil y el dispositivo.'),
         ('Datos de entrenamiento', 'Conjunto público Dytective: 5.039 registros, de los que 540 tienen diagnóstico de dislexia.'),
         ('Salida', 'Probabilidad calibrada, alerta, nivel de riesgo, indicador de confianza y recomendación.'),
-        ('Umbrales', 'Decisión 0,1201 · límite del nivel bajo 0,0461 · límite del nivel medio 0,1802.'),
-        ('Desempeño en la partición de prueba', 'n = 1.008. Sensibilidad 63,9 % · especificidad 74,8 % · precisión 23,3 % · área ROC 0,768 · área PR 0,310.'),
+        ('Umbrales', 'Decisión 0,0818 · límite del nivel bajo 0,0421 · límite del nivel medio 0,1802.'),
+        ('Desempeño en la partición de prueba', 'n = 1.008. Sensibilidad 77,8 % · especificidad 67,1 % · precisión 22,1 % · valor predictivo negativo 96,2 % · área ROC 0,792 · área PR 0,341.'),
         ('Resultado no concluyente', 'Se asigna cuando no hay alerta y los aciertos quedan por debajo de lo observado en el entrenamiento.'),
-        ('Paquete', '`ml_artifacts/v5.0.0`: modelo serializado y ficha `model_card.json`.'),
-    ], titulo='Ficha del modelo 5.0.0', anchos=(4.2, 11.8))
+        ('Paquete', '`ml_artifacts/v5.3.0`: modelo serializado y ficha `model_card.json`.'),
+    ], titulo='Ficha del modelo 5.3.0', anchos=(4.2, 11.8))
     d.tabla(['Condición', 'Nivel', 'Alerta'], NIVELES, anchos=(10.2, 3.2, 2.6), alin='lcc', titulo='Niveles de riesgo')
     d.h1('5. Dictado y voz')
     d.p('El sistema usa dos técnicas de procesamiento de lenguaje natural. La distancia de Levenshtein mide cuánto se '
@@ -311,14 +312,14 @@ def pruebas():
     d.tabla(['Elemento', 'Detalle'], [
         ('Aplicación', 'Versión 1.3.15 con Flutter 3.35.5.'),
         ('Servicio', 'Python 3.10 con la configuración de pruebas y base de datos en memoria.'),
-        ('Modelo', 'Versión 5.0.0.'),
+        ('Modelo', 'Versión 5.3.0.'),
         ('Extremo a extremo', 'Emulador de Android 15 (API 35) en resolución de tableta y de teléfono, con perfiles ficticios.'),
         ('Integración continua', 'GitHub Actions ejecuta cada suite cuando cambia su código en la rama principal.'),
     ], anchos=(4.0, 12.0), titulo='Entorno de pruebas')
     d.h1('3. Resultados')
     d.tabla(['Suite', 'Comando', 'Casos', 'Aprobados', 'Resultado'], [
-        ('Modelo', '`python -m pytest ml/tests`', '34', '34', 'Aprobada'),
-        ('Servicio', '`python -m pytest web/backend/tests`', '114', '110', 'Aprobada; 4 casos se ejecutan solo contra TiDB'),
+        ('Modelo', '`python -m pytest ml/tests`', '39', '39', 'Aprobada'),
+        ('Servicio', '`python -m pytest web/backend/tests`', '118', '114', 'Aprobada; 4 casos se ejecutan solo contra TiDB'),
         ('Aplicación', '`flutter test`', '197', '197', 'Aprobada'),
         ('Análisis estático', '`flutter analyze`', '—', '—', 'Sin observaciones'),
         ('Extremo a extremo', 'Recorridos en el emulador', '12', '12', 'Aprobada'),
@@ -327,9 +328,9 @@ def pruebas():
     d.h1('4. Suites automatizadas')
     d.tabla(['Archivo', 'Funciones', 'Qué cubre'], PRUEBAS_SERVICIO, anchos=(4.6, 2.2, 9.2), alin='lcl', tam=8.5,
             titulo='Pruebas del servicio (`v2.0/web/backend/tests`)')
-    d.p('Una función con varios juegos de datos cuenta como varios casos; por eso las 82 funciones de la tabla, más '
+    d.p('Una función con varios juegos de datos cuenta como varios casos; por eso las 84 funciones de la tabla, más '
         'las 8 de `test_apk_updates.py` y `test_panel_serving.py`, que prueban las herramientas internas del equipo, '
-        'suman los 114 casos de la suite.')
+        'suman los 118 casos de la suite.')
     d.tabla(['Archivo', 'Funciones', 'Qué cubre'], PRUEBAS_MODELO, anchos=(6.4, 2.2, 7.4), alin='lcl', tam=8.5,
             titulo='Pruebas del modelo (`v2.0/ml/tests`)')
     d.tabla(['Archivo', 'Qué cubre'], PRUEBAS_APP, anchos=(6.6, 9.4), tam=8.5,
@@ -356,22 +357,24 @@ def pruebas():
         ('35 envíos seguidos desde una dirección', 'PI-21', '30 respuestas 200 y 5 respuestas 429'),
     ], anchos=(8.0, 3.4, 4.6), titulo='Casos de contrato del servicio')
     d.tabla(['Medición', 'Resultado'], [
-        ('Predicción en serie', 'Mediana de 30,2 ms; percentil 95 de 32,8 ms.'),
-        ('4, 8 y 16 solicitudes simultáneas', 'Medianas de 41,7, 82,5 y 164,8 ms.'),
-        ('Caudal', 'Cerca de 96 solicitudes por segundo.'),
+        ('Predicción en serie', 'Mediana de 62,6 ms; percentil 95 de 69,7 ms.'),
+        ('4, 8 y 16 solicitudes simultáneas', 'Medianas de 368, 749 y 1.511 ms.'),
+        ('Caudal', 'Cerca de 11 solicitudes por segundo.'),
         ('Errores', '0 en 1.700 solicitudes.'),
     ], anchos=(6.0, 10.0), titulo='Rendimiento del servicio en un computador de desarrollo')
     d.h1('8. Evaluación del modelo')
     d.tabla(['Métrica', 'Valor'], [
         ('Registros de la partición de prueba', '1.008 (108 con diagnóstico)'),
-        ('Verdaderos positivos / falsos negativos', '69 / 39'),
-        ('Verdaderos negativos / falsos positivos', '673 / 227'),
-        ('Sensibilidad', '63,9 % (intervalo de confianza del 95 %: 55,0 a 72,6)'),
-        ('Especificidad', '74,8 %'),
-        ('Precisión', '23,3 %'),
-        ('Área bajo la curva ROC', '0,768'),
-        ('Área bajo la curva de precisión y sensibilidad', '0,310'),
-    ], anchos=(8.0, 8.0), titulo='Desempeño del modelo 5.0.0 con el umbral 0,1201')
+        ('Verdaderos positivos / falsos negativos', '84 / 24'),
+        ('Verdaderos negativos / falsos positivos', '604 / 296'),
+        ('Sensibilidad', '77,8 % (intervalo de confianza del 95 %: 69,7 a 85,5)'),
+        ('Especificidad', '67,1 %'),
+        ('Precisión', '22,1 %'),
+        ('Valor predictivo negativo', '96,2 %'),
+        ('Área bajo la curva ROC', '0,792'),
+        ('Área bajo la curva de precisión y sensibilidad', '0,341'),
+        ('Validación anidada, tableta de 7 a 12 años', 'Sensibilidad 79,9 %; especificidad 58,0 %; área ROC 0,747'),
+    ], anchos=(8.0, 8.0), titulo='Desempeño del modelo 5.3.0 con el umbral 0,0818')
     d.h1('9. Cobertura de los requisitos')
     por_requisito = {}
     for caso in CASOS_PRUEBA:
@@ -417,7 +420,7 @@ def despliegue():
         ('2. Construcción', 'Construye la imagen con `Dockerfile.azure` y la etiqueta con la confirmación.'),
         ('3. Publicación', 'Sube la imagen a Azure Container Registry, con identidad federada de GitHub.'),
         ('4. Despliegue', 'Actualiza la aplicación de contenedor con la imagen nueva.'),
-        ('5. Verificación', 'Consulta el servicio desplegado, con reintentos, hasta que responde.'),
+        ('5. Verificación', 'Consulta el servicio desplegado, con reintentos, hasta que responde con la versión esperada del modelo.'),
     ], anchos=(5.2, 10.8), titulo='Etapas del flujo de despliegue')
     d.h1('3. Configuración')
     d.p('La configuración llega al contenedor como variables de entorno. Los valores no están en el repositorio.')
@@ -435,7 +438,7 @@ def despliegue():
     d.h1('4. Verificación del despliegue')
     d.ficha([
         ('Ruta', 'GET `/api/health`, sin clave.'),
-        ('Respuesta correcta', '200 con `status: healthy`, `database_connected: true`, `model_loaded: true` y `model_version: 5.0.0`.'),
+        ('Respuesta correcta', '200 con `status: healthy`, `database_connected: true`, `model_loaded: true` y `model_version: 5.3.0`.'),
         ('Respuesta degradada', '503 con `status: degraded` si la base no responde o el modelo no está cargado.'),
         ('En la aplicación', 'El botón de estado de la conexión consulta esta ruta, con hasta 4 intentos.'),
     ], titulo='Comprobación de salud', anchos=(4.0, 12.0))
@@ -463,7 +466,7 @@ def despliegue():
         ('Levantar el servicio', '`python run.py`, desde `web/backend`'),
         ('Ejecutar las pruebas de la aplicación', '`flutter test`, desde `dyslexia_app`'),
         ('Ejecutar la aplicación', '`flutter run --dart-define=API_URL=http://<IP>:8080/api`'),
-        ('Entrenar el modelo', '`python ml/train_mlp.py`'),
+        ('Entrenar el modelo', '`python ml/train_ensemble.py --export`'),
     ], anchos=(5.6, 10.4), titulo='Ejecución local')
     d.guardar(documento('DEP-01'))
 
@@ -478,7 +481,7 @@ def memoria():
         ('Quién lo usa', 'El adulto responsable, el docente y el estudiante.'),
         ('Qué entrega', 'Un nivel de riesgo (Bajo, Medio, Alto o No concluyente) con una recomendación y un informe en PDF.'),
         ('Qué no es', 'No es un diagnóstico: orienta sobre la conveniencia de consultar a un especialista.'),
-        ('Versión descrita', 'Aplicación 1.3.15 (compilación 19) y servicio con el modelo 5.0.0.'),
+        ('Versión descrita', 'Aplicación 1.3.15 (compilación 19) y servicio con el modelo 5.3.0.'),
     ], titulo='Ficha del producto', anchos=(3.6, 12.4))
     d.h1('2. Ciclo de vida y entregables')
     d.p('El software se construyó con Scrum, en iteraciones cortas con un incremento funcional en cada una. Los '
@@ -486,9 +489,9 @@ def memoria():
     d.tabla(['Fase', 'Resultado', 'Entregable'], [
         ('Requisitos', '13 requisitos funcionales, 8 no funcionales, 13 historias de usuario y 13 casos de uso.', 'ERS-01, HU-01, CU-01'),
         ('Diseño', 'Arquitectura cliente-servidor de tres capas, esquema de 27 tablas y 26 diagramas.', 'DAS-01, BDD-01, UML-01'),
-        ('Implementación', 'Aplicación Flutter por funcionalidades, servicio Flask por capas y modelo 5.0.0.', 'IMP-01'),
+        ('Implementación', 'Aplicación Flutter por funcionalidades, servicio Flask por capas y modelo 5.3.0.', 'IMP-01'),
         ('Integración', 'Contrato del servicio verificado y consistencia entre el servicio y el modelo.', 'INT-01'),
-        ('Pruebas', '345 casos automatizados, 12 recorridos de extremo a extremo y evaluación del modelo.', 'PRU-01'),
+        ('Pruebas', '354 casos automatizados, 12 recorridos de extremo a extremo y evaluación del modelo.', 'PRU-01'),
         ('Despliegue', 'Servicio en Azure Container Apps con integración y despliegue continuos.', 'DEP-01'),
     ], anchos=(2.8, 9.6, 3.6), titulo='Fases y entregables')
     d.h1('3. Requisitos')
@@ -504,24 +507,24 @@ def memoria():
         ('Cribado', '32 tareas en 7 fases, en orden aleatorio, sin límite de tiempo y con retroalimentación neutra.'),
         ('Juegos', 'Cinco juegos de 10 rondas; el dictado se evalúa con la distancia de Levenshtein.'),
         ('Servicio', 'API Flask con sesiones revocables, titularidad por cuenta y límites de frecuencia.'),
-        ('Modelo', 'Red neuronal de 32 y 16 neuronas con calibración sigmoide, entrenada con 5.039 registros de Dytective.'),
+        ('Modelo', '12 redes neuronales y 6 modelos de árboles monótonos con calibración sigmoide, entrenados con 5.039 registros de Dytective.'),
         ('Voz', 'Instrucciones y estímulos sintetizados con ElevenLabs y guardados en caché.'),
         ('Datos', '27 tablas en TiDB Cloud; copia local en SQLite; sesión en almacenamiento cifrado.'),
         ('Trabajo en el aula', 'Aulas, asignación con código de 4 dígitos, sincronización por ronda y seguimiento.'),
     ], anchos=(3.6, 12.4), titulo='Soluciones de diseño e implementación')
     d.h1('5. Resultados')
     d.tabla(['Aspecto', 'Resultado'], [
-        ('Pruebas del modelo', '34 de 34 aprobadas.'),
-        ('Pruebas del servicio', '110 aprobadas; 4 se ejecutan solo contra TiDB.'),
+        ('Pruebas del modelo', '39 de 39 aprobadas.'),
+        ('Pruebas del servicio', '114 aprobadas; 4 se ejecutan solo contra TiDB.'),
         ('Pruebas de la aplicación', '197 de 197 aprobadas; análisis estático sin observaciones.'),
         ('Recorridos de extremo a extremo', '12 de 12 aprobados.'),
         ('Contrato del servicio', '21 de 21 casos; 220 de 220 coincidencias con el modelo.'),
-        ('Rendimiento del servicio', 'Mediana de 30,2 ms por predicción; 0 errores en 1.700 solicitudes.'),
-        ('Modelo', 'Sensibilidad 63,9 %, especificidad 74,8 %, área ROC 0,768.'),
+        ('Rendimiento del servicio', 'Mediana de 62,6 ms por predicción; 0 errores en 1.700 solicitudes.'),
+        ('Modelo', 'Sensibilidad 77,8 %, especificidad 67,1 %, valor predictivo negativo 96,2 %, área ROC 0,792.'),
     ], anchos=(5.6, 10.4), titulo='Resultados')
     d.h1('6. Alcance del resultado')
     d.tabla(['Aspecto', 'Alcance'], [
-        ('Naturaleza del resultado', 'Orientativo. De cada 100 alertas, unas 23 corresponden a un niño con diagnóstico; '
+        ('Naturaleza del resultado', 'Orientativo. De cada 100 alertas, unas 22 corresponden a un niño con diagnóstico, el doble de la proporción de partida; '
                                      'por eso el resultado remite a un especialista.'),
         ('Datos del modelo', 'El modelo se entrenó con el conjunto Dytective; las 32 tareas de la aplicación reproducen ese formato.'),
         ('Escritura', 'El dictado evalúa la escritura con un teclado en pantalla, no la escritura a mano, y no entra en el cálculo del riesgo.'),

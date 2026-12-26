@@ -1,7 +1,7 @@
 """Especificación del sistema: actores, requisitos, historias de usuario y casos de uso.
 
 Cada dato describe el comportamiento del sistema construido (aplicación 1.3.15 y
-servicio con el modelo 5.0.0). Los documentos, la matriz de trazabilidad y los
+servicio con el modelo 5.3.0). Los documentos, la matriz de trazabilidad y los
 diagramas de casos de uso se generan a partir de este archivo.
 """
 
@@ -58,8 +58,8 @@ GLOSARIO = [
 ]
 
 NIVELES = [
-    ('Probabilidad menor que 0,0461', 'Bajo', 'No'),
-    ('De 0,0461 a menos de 0,1802', 'Medio', 'Desde 0,1201'),
+    ('Probabilidad menor que 0,0421', 'Bajo', 'No'),
+    ('De 0,0421 a menos de 0,1802', 'Medio', 'Desde 0,0818'),
     ('0,1802 o más', 'Alto', 'Sí'),
     ('Sin alerta y aciertos por debajo de lo observado en el entrenamiento', 'No concluyente', 'No'),
 ]
@@ -199,7 +199,7 @@ RF = [
                    'El servicio exige exactamente 32 rondas con valores de 0 a 10.000 y toma la edad, el género y los '
                    'idiomas del perfil guardado, no de la petición.',
                    'Cada envío lleva un identificador; si se repite, el servicio devuelve el resultado ya guardado.',
-                   'El nivel se asigna con los umbrales del modelo 5.0.0: Bajo, Medio, Alto o No concluyente.',
+                   'El nivel se asigna con los umbrales del modelo 5.3.0: Bajo, Medio, Alto o No concluyente.',
                    'El resultado se muestra con su recomendación y con el aviso de que no constituye un diagnóstico. '
                    'Si es no concluyente no se muestran la probabilidad ni la confianza.',
                    'Sin conexión, la prueba queda en espera en el dispositivo y se reenvía sola al recuperar el '

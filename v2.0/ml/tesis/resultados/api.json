@@ -141,7 +141,7 @@
    "escenario": "El mismo envío repetido 50 veces",
    "esperado": "1 valor",
    "obtenido": "1 valor",
-   "mensaje": "[0.0172]",
+   "mensaje": "[0.1015]",
    "estado": "Aprobado"
   },
   {
@@ -175,32 +175,32 @@
   "esquema_operativo": "espanol",
   "model_error": null,
   "model_loaded": true,
-  "model_version": "5.0.0",
+  "model_version": "5.3.0",
   "status": "healthy"
  },
  "respuesta_valida": {
   "data": {
-   "confidence": 0.3351,
+   "confidence": 0.3064,
    "model": {
-    "decision_threshold": 0.1201,
-    "inference_ms": 9.5,
-    "test_recall": 0.6388888888888888,
-    "test_roc_auc": 0.7675411522633746,
-    "type": "mlp_sigmoid_calibrated",
-    "version": "5.0.0"
+    "decision_threshold": 0.0818,
+    "inference_ms": 1373.5,
+    "test_recall": 0.7777777777777778,
+    "test_roc_auc": 0.7920370370370371,
+    "type": "mlp_monotone_trees_sigmoid_calibrated",
+    "version": "5.3.0"
    },
-   "prediction": false,
-   "probability": 0.0172,
-   "recommendation": "Hubo tantas respuestas incorrectas que el modelo no puede estimar el riesgo. Este resultado no significa ausencia de dislexia. Repita la prueba con acompañamiento y, si las dificultades continúan, consulte con un especialista.",
-   "risk_level": "No concluyente",
+   "prediction": true,
+   "probability": 0.1015,
+   "recommendation": "Se observan algunos indicadores compatibles con dislexia. Se recomienda repetir el cribado y consultar con un especialista si el patrón persiste. Nota: el patrón de respuestas está fuera del rango típico del modelo, por lo que este resultado tiene menor confiabilidad; se sugiere repetir la prueba.",
+   "risk_level": "Medio",
    "trace": {
     "above_training_range": false,
     "accuracy_trend": -0.0063,
     "age_out_of_range": false,
-    "applied_threshold": 0.1201,
+    "applied_threshold": 0.0818,
     "consistency_score": 0.4054,
     "global_accuracy": 0.1206,
-    "inconclusive": true,
+    "inconclusive": false,
     "ood_features": [
      "accuracy_mean",
      "global_accuracy",
@@ -216,21 +216,21 @@
  },
  "consistencia": {
   "casos": 220,
-  "diferencia_maxima": 4.992909192166883e-05,
+  "diferencia_maxima": 4.9820870080811985e-05,
   "dentro_de_tolerancia": 220,
   "tolerancia": 5e-05,
   "etiquetas_iguales": 220,
-  "version": "5.0.0",
+  "version": "5.3.0",
   "niveles": {
-   "No concluyente sin alerta": 3,
-   "Alto con alerta": 43,
+   "Medio con alerta": 40,
+   "Alto con alerta": 48,
    "Medio sin alerta": 61,
-   "Bajo sin alerta": 85,
-   "Medio con alerta": 28
+   "Bajo sin alerta": 70,
+   "No concluyente sin alerta": 1
   }
  },
  "ejemplos": {
-  "No concluyente sin alerta": {
+  "Medio con alerta": {
    "entrada": {
     "user": {
      "age": 11,
@@ -439,27 +439,27 @@
     ]
    },
    "salida": {
-    "confidence": 0.3351,
+    "confidence": 0.3064,
     "model": {
-     "decision_threshold": 0.1201,
-     "inference_ms": 9.3,
-     "test_recall": 0.6388888888888888,
-     "test_roc_auc": 0.7675411522633746,
-     "type": "mlp_sigmoid_calibrated",
-     "version": "5.0.0"
+     "decision_threshold": 0.0818,
+     "inference_ms": 45.7,
+     "test_recall": 0.7777777777777778,
+     "test_roc_auc": 0.7920370370370371,
+     "type": "mlp_monotone_trees_sigmoid_calibrated",
+     "version": "5.3.0"
     },
-    "prediction": false,
-    "probability": 0.0172,
-    "recommendation": "Hubo tantas respuestas incorrectas que el modelo no puede estimar el riesgo. Este resultado no significa ausencia de dislexia. Repita la prueba con acompañamiento y, si las dificultades continúan, consulte con un especialista.",
-    "risk_level": "No concluyente",
+    "prediction": true,
+    "probability": 0.1015,
+    "recommendation": "Se observan algunos indicadores compatibles con dislexia. Se recomienda repetir el cribado y consultar con un especialista si el patrón persiste. Nota: el patrón de respuestas está fuera del rango típico del modelo, por lo que este resultado tiene menor confiabilidad; se sugiere repetir la prueba.",
+    "risk_level": "Medio",
     "trace": {
      "above_training_range": false,
      "accuracy_trend": -0.0063,
      "age_out_of_range": false,
-     "applied_threshold": 0.1201,
+     "applied_threshold": 0.0818,
      "consistency_score": 0.4054,
      "global_accuracy": 0.1206,
-     "inconclusive": true,
+     "inconclusive": false,
      "ood_features": [
       "accuracy_mean",
       "global_accuracy",
@@ -680,24 +680,24 @@
     ]
    },
    "salida": {
-    "confidence": 0.6717,
+    "confidence": 0.6413,
     "model": {
-     "decision_threshold": 0.1201,
-     "inference_ms": 9.0,
-     "test_recall": 0.6388888888888888,
-     "test_roc_auc": 0.7675411522633746,
-     "type": "mlp_sigmoid_calibrated",
-     "version": "5.0.0"
+     "decision_threshold": 0.0818,
+     "inference_ms": 43.0,
+     "test_recall": 0.7777777777777778,
+     "test_roc_auc": 0.7920370370370371,
+     "type": "mlp_monotone_trees_sigmoid_calibrated",
+     "version": "5.3.0"
     },
     "prediction": true,
-    "probability": 0.4222,
+    "probability": 0.3413,
     "recommendation": "El patrón de respuestas es compatible con riesgo de dislexia. Se recomienda una evaluación profesional especializada. Este resultado NO es un diagnóstico.",
     "risk_level": "Alto",
     "trace": {
      "above_training_range": false,
      "accuracy_trend": -0.018,
      "age_out_of_range": false,
-     "applied_threshold": 0.1201,
+     "applied_threshold": 0.0818,
      "consistency_score": 0.6005,
      "global_accuracy": 0.5818,
      "inconclusive": false,
@@ -916,24 +916,24 @@
     ]
    },
    "salida": {
-    "confidence": 0.5417,
+    "confidence": 0.5017,
     "model": {
-     "decision_threshold": 0.1201,
-     "inference_ms": 7.9,
-     "test_recall": 0.6388888888888888,
-     "test_roc_auc": 0.7675411522633746,
-     "type": "mlp_sigmoid_calibrated",
-     "version": "5.0.0"
+     "decision_threshold": 0.0818,
+     "inference_ms": 41.8,
+     "test_recall": 0.7777777777777778,
+     "test_roc_auc": 0.7920370370370371,
+     "type": "mlp_monotone_trees_sigmoid_calibrated",
+     "version": "5.3.0"
     },
     "prediction": false,
-    "probability": 0.0467,
+    "probability": 0.0787,
     "recommendation": "Se observan algunos indicadores compatibles con dislexia. Se recomienda repetir el cribado y consultar con un especialista si el patrón persiste.",
     "risk_level": "Medio",
     "trace": {
      "above_training_range": false,
      "accuracy_trend": -0.0021,
      "age_out_of_range": false,
-     "applied_threshold": 0.1201,
+     "applied_threshold": 0.0818,
      "consistency_score": 0.8064,
      "global_accuracy": 0.8382,
      "inconclusive": false,
@@ -1152,24 +1152,24 @@
     ]
    },
    "salida": {
-    "confidence": 0.5512,
+    "confidence": 0.5236,
     "model": {
-     "decision_threshold": 0.1201,
-     "inference_ms": 8.6,
-     "test_recall": 0.6388888888888888,
-     "test_roc_auc": 0.7675411522633746,
-     "type": "mlp_sigmoid_calibrated",
-     "version": "5.0.0"
+     "decision_threshold": 0.0818,
+     "inference_ms": 43.9,
+     "test_recall": 0.7777777777777778,
+     "test_roc_auc": 0.7920370370370371,
+     "type": "mlp_monotone_trees_sigmoid_calibrated",
+     "version": "5.3.0"
     },
     "prediction": false,
-    "probability": 0.03,
+    "probability": 0.0385,
     "recommendation": "El cribado no generó una alerta. Esto no descarta la dislexia: si persisten las dificultades de lectura o escritura, consulte con un especialista.",
     "risk_level": "Bajo",
     "trace": {
      "above_training_range": false,
      "accuracy_trend": -0.011,
      "age_out_of_range": false,
-     "applied_threshold": 0.1201,
+     "applied_threshold": 0.0818,
      "consistency_score": 0.7928,
      "global_accuracy": 0.8762,
      "inconclusive": false,
@@ -1179,10 +1179,10 @@
     }
    }
   },
-  "Medio con alerta": {
+  "No concluyente sin alerta": {
    "entrada": {
     "user": {
-     "age": 8,
+     "age": 9,
      "gender": "Female",
      "native_lang": true,
      "other_lang": false
@@ -1192,183 +1192,183 @@
       "name": "screening_test",
       "rounds": [
        {
-        "clicks": 5,
-        "hits": 5,
-        "misses": 0,
-        "score": 5
+        "clicks": 11,
+        "hits": 2,
+        "misses": 9,
+        "score": 2
        },
        {
-        "clicks": 5,
-        "hits": 5,
-        "misses": 0,
-        "score": 5
-       },
-       {
-        "clicks": 4,
+        "clicks": 18,
         "hits": 4,
-        "misses": 0,
+        "misses": 14,
         "score": 4
        },
        {
         "clicks": 7,
-        "hits": 6,
-        "misses": 1,
-        "score": 6
-       },
-       {
-        "clicks": 4,
-        "hits": 0,
-        "misses": 4,
-        "score": 0
-       },
-       {
-        "clicks": 4,
-        "hits": 3,
-        "misses": 1,
-        "score": 3
-       },
-       {
-        "clicks": 2,
-        "hits": 2,
+        "hits": 7,
         "misses": 0,
-        "score": 2
-       },
-       {
-        "clicks": 4,
-        "hits": 4,
-        "misses": 0,
-        "score": 4
-       },
-       {
-        "clicks": 3,
-        "hits": 1,
-        "misses": 2,
-        "score": 1
-       },
-       {
-        "clicks": 4,
-        "hits": 4,
-        "misses": 0,
-        "score": 4
-       },
-       {
-        "clicks": 4,
-        "hits": 3,
-        "misses": 1,
-        "score": 3
-       },
-       {
-        "clicks": 3,
-        "hits": 2,
-        "misses": 1,
-        "score": 2
-       },
-       {
-        "clicks": 0,
-        "hits": 0,
-        "misses": 0,
-        "score": 0
-       },
-       {
-        "clicks": 6,
-        "hits": 6,
-        "misses": 0,
-        "score": 6
-       },
-       {
-        "clicks": 2,
-        "hits": 2,
-        "misses": 0,
-        "score": 2
-       },
-       {
-        "clicks": 3,
-        "hits": 1,
-        "misses": 2,
-        "score": 1
-       },
-       {
-        "clicks": 1,
-        "hits": 0,
-        "misses": 1,
-        "score": 0
-       },
-       {
-        "clicks": 0,
-        "hits": 0,
-        "misses": 0,
-        "score": 0
-       },
-       {
-        "clicks": 0,
-        "hits": 0,
-        "misses": 0,
-        "score": 0
-       },
-       {
-        "clicks": 0,
-        "hits": 0,
-        "misses": 0,
-        "score": 0
-       },
-       {
-        "clicks": 0,
-        "hits": 0,
-        "misses": 0,
-        "score": 0
-       },
-       {
-        "clicks": 3,
-        "hits": 3,
-        "misses": 0,
-        "score": 3
+        "score": 7
        },
        {
         "clicks": 5,
+        "hits": 3,
+        "misses": 2,
+        "score": 3
+       },
+       {
+        "clicks": 25,
         "hits": 4,
-        "misses": 1,
+        "misses": 21,
         "score": 4
        },
        {
-        "clicks": 0,
-        "hits": 0,
-        "misses": 0,
-        "score": 0
+        "clicks": 6,
+        "hits": 3,
+        "misses": 3,
+        "score": 3
        },
        {
-        "clicks": 0,
-        "hits": 0,
-        "misses": 0,
-        "score": 0
+        "clicks": 20,
+        "hits": 4,
+        "misses": 16,
+        "score": 4
        },
        {
-        "clicks": 0,
-        "hits": 0,
-        "misses": 0,
-        "score": 0
-       },
-       {
-        "clicks": 0,
-        "hits": 0,
-        "misses": 0,
-        "score": 0
-       },
-       {
-        "clicks": 0,
-        "hits": 0,
-        "misses": 0,
-        "score": 0
-       },
-       {
-        "clicks": 0,
-        "hits": 0,
-        "misses": 0,
-        "score": 0
-       },
-       {
-        "clicks": 2,
+        "clicks": 8,
         "hits": 1,
-        "misses": 1,
+        "misses": 7,
+        "score": 1
+       },
+       {
+        "clicks": 7,
+        "hits": 1,
+        "misses": 6,
+        "score": 1
+       },
+       {
+        "clicks": 9,
+        "hits": 7,
+        "misses": 2,
+        "score": 7
+       },
+       {
+        "clicks": 33,
+        "hits": 5,
+        "misses": 28,
+        "score": 5
+       },
+       {
+        "clicks": 37,
+        "hits": 1,
+        "misses": 36,
+        "score": 1
+       },
+       {
+        "clicks": 3,
+        "hits": 3,
+        "misses": 0,
+        "score": 3
+       },
+       {
+        "clicks": 8,
+        "hits": 6,
+        "misses": 2,
+        "score": 6
+       },
+       {
+        "clicks": 9,
+        "hits": 7,
+        "misses": 2,
+        "score": 7
+       },
+       {
+        "clicks": 8,
+        "hits": 2,
+        "misses": 6,
+        "score": 2
+       },
+       {
+        "clicks": 22,
+        "hits": 1,
+        "misses": 21,
+        "score": 1
+       },
+       {
+        "clicks": 5,
+        "hits": 1,
+        "misses": 4,
+        "score": 1
+       },
+       {
+        "clicks": 5,
+        "hits": 3,
+        "misses": 2,
+        "score": 3
+       },
+       {
+        "clicks": 6,
+        "hits": 1,
+        "misses": 5,
+        "score": 1
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 8,
+        "hits": 2,
+        "misses": 6,
+        "score": 2
+       },
+       {
+        "clicks": 17,
+        "hits": 5,
+        "misses": 12,
+        "score": 5
+       },
+       {
+        "clicks": 63,
+        "hits": 15,
+        "misses": 48,
+        "score": 15
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 150,
+        "hits": 17,
+        "misses": 133,
+        "score": 17
+       },
+       {
+        "clicks": 9,
+        "hits": 2,
+        "misses": 7,
+        "score": 2
+       },
+       {
+        "clicks": 17,
+        "hits": 1,
+        "misses": 16,
+        "score": 1
+       },
+       {
+        "clicks": 0,
+        "hits": 0,
+        "misses": 0,
+        "score": 0
+       },
+       {
+        "clicks": 4,
+        "hits": 1,
+        "misses": 3,
         "score": 1
        },
        {
@@ -1388,29 +1388,34 @@
     ]
    },
    "salida": {
-    "confidence": 0.5266,
+    "confidence": 0.3057,
     "model": {
-     "decision_threshold": 0.1201,
-     "inference_ms": 8.0,
-     "test_recall": 0.6388888888888888,
-     "test_roc_auc": 0.7675411522633746,
-     "type": "mlp_sigmoid_calibrated",
-     "version": "5.0.0"
+     "decision_threshold": 0.0818,
+     "inference_ms": 42.9,
+     "test_recall": 0.7777777777777778,
+     "test_roc_auc": 0.7920370370370371,
+     "type": "mlp_monotone_trees_sigmoid_calibrated",
+     "version": "5.3.0"
     },
-    "prediction": true,
-    "probability": 0.167,
-    "recommendation": "Se observan algunos indicadores compatibles con dislexia. Se recomienda repetir el cribado y consultar con un especialista si el patrón persiste.",
-    "risk_level": "Medio",
+    "prediction": false,
+    "probability": 0.0645,
+    "recommendation": "Hubo tantas respuestas incorrectas que el modelo no puede estimar el riesgo. Este resultado no significa ausencia de dislexia. Repita la prueba con acompañamiento y, si las dificultades continúan, consulte con un especialista.",
+    "risk_level": "No concluyente",
     "trace": {
      "above_training_range": false,
-     "accuracy_trend": -0.0095,
+     "accuracy_trend": -0.0088,
      "age_out_of_range": false,
-     "applied_threshold": 0.1201,
-     "consistency_score": 0.6882,
-     "global_accuracy": 0.7887,
-     "inconclusive": false,
-     "ood_features": [],
-     "out_of_distribution": false,
+     "applied_threshold": 0.0818,
+     "consistency_score": 0.5464,
+     "global_accuracy": 0.2096,
+     "inconclusive": true,
+     "ood_features": [
+      "accuracy_mean",
+      "global_accuracy",
+      "perfect_rounds",
+      "low_accuracy_rounds"
+     ],
+     "out_of_distribution": true,
      "rounds_used": 32
     }
    }
@@ -1418,68 +1423,68 @@
  },
  "carga_modelo_ms": {
   "n": 10,
-  "mediana": 2.6690000013331883,
-  "minimo": 2.4641999989398755,
-  "maximo": 2.8644000012718607
+  "mediana": 159.75800000160234,
+  "minimo": 145.3553000028478,
+  "maximo": 241.94770000030985
  },
  "latencia_secuencial": {
   "solicitudes": 500,
   "correctas": 500,
   "errores": 0,
-  "mediana_ms": 30.202750001990353,
-  "p95_ms": 32.75252999828808,
-  "p99_ms": 35.65047700085415,
-  "minimo_ms": 9.492799999861745,
-  "maximo_ms": 36.24839999974938,
-  "inferencia_mediana_ms": 8.7,
-  "inferencia_p95_ms": 9.8,
-  "segundos": 11.66339440000229,
-  "por_segundo": 42.8691668010388,
+  "mediana_ms": 62.587149997852976,
+  "p95_ms": 69.71279000135836,
+  "p99_ms": 75.6906349989731,
+  "minimo_ms": 54.313599997840356,
+  "maximo_ms": 87.28289999999106,
+  "inferencia_mediana_ms": 60.1,
+  "inferencia_p95_ms": 67.10999999999999,
+  "segundos": 31.633578699998907,
+  "por_segundo": 15.805989096011363,
   "bytes_peticion": 1777
  },
  "latencia_concurrente_4": {
   "solicitudes": 400,
   "correctas": 400,
   "errores": 0,
-  "mediana_ms": 41.65465000005497,
-  "p95_ms": 61.52064500147389,
-  "p99_ms": 74.28325100085169,
-  "minimo_ms": 11.660299998766277,
-  "maximo_ms": 127.6525000030233,
-  "inferencia_mediana_ms": 8.8,
-  "inferencia_p95_ms": 11.029999999999973,
-  "segundos": 4.291044400000828,
-  "por_segundo": 93.21739947503754,
+  "mediana_ms": 367.63444999814965,
+  "p95_ms": 422.87018500246626,
+  "p99_ms": 476.54695299759624,
+  "minimo_ms": 161.91990000515943,
+  "maximo_ms": 487.9073999982211,
+  "inferencia_mediana_ms": 362.75,
+  "inferencia_p95_ms": 415.76499999999993,
+  "segundos": 36.84719039999618,
+  "por_segundo": 10.855644505260338,
   "bytes_peticion": 1777
  },
  "latencia_concurrente_8": {
   "solicitudes": 400,
   "correctas": 400,
   "errores": 0,
-  "mediana_ms": 82.51744999870425,
-  "p95_ms": 103.5253450023447,
-  "p99_ms": 113.11329300100623,
-  "minimo_ms": 22.330399999191286,
-  "maximo_ms": 118.09989999892423,
-  "inferencia_mediana_ms": 8.7,
-  "inferencia_p95_ms": 9.909999999999991,
-  "segundos": 4.164979400000448,
-  "por_segundo": 96.03889037241265,
+  "mediana_ms": 748.9527999969141,
+  "p95_ms": 846.5761849991394,
+  "p99_ms": 984.2716619993006,
+  "minimo_ms": 290.227400000731,
+  "maximo_ms": 1124.3983999956981,
+  "inferencia_mediana_ms": 733.65,
+  "inferencia_p95_ms": 820.415,
+  "segundos": 37.59095260000322,
+  "por_segundo": 10.640858300567933,
   "bytes_peticion": 1777
  },
  "latencia_concurrente_16": {
   "solicitudes": 400,
   "correctas": 400,
   "errores": 0,
-  "mediana_ms": 164.78900000220165,
-  "p95_ms": 191.7672199992011,
-  "p99_ms": 199.1563999984646,
-  "minimo_ms": 22.168200001033256,
-  "maximo_ms": 225.27400000035414,
-  "inferencia_mediana_ms": 8.7,
-  "inferencia_p95_ms": 12.16499999999994,
-  "segundos": 4.157446699999127,
-  "por_segundo": 96.21289913351961,
+  "mediana_ms": 1510.9704999995301,
+  "p95_ms": 1602.9002800034505,
+  "p99_ms": 1684.28538100321,
+  "minimo_ms": 724.6548999974038,
+  "maximo_ms": 1785.9749999988708,
+  "inferencia_mediana_ms": 751.25,
+  "inferencia_p95_ms": 842.3299999999999,
+  "segundos": 37.76359240000602,
+  "por_segundo": 10.592212620109104,
   "bytes_peticion": 1777
  },
  "entorno": {

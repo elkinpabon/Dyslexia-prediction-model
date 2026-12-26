@@ -47,7 +47,7 @@ flowchart LR
   subgraph Azure["Microsoft Azure"]
     ACR["Azure Container Registry"]
     subgraph Contenedor["Azure Container Apps"]
-      API["Flask sobre Gunicorn<br/>1 proceso de 4 hilos<br/>Modelo de cribado 5.0.0"]
+      API["Flask sobre Gunicorn<br/>1 proceso de 4 hilos<br/>Modelo de cribado 5.3.0"]
     end
     ACR -->|Imagen| API
   end

@@ -60,7 +60,7 @@ def arquitectura():
         ('Evaluación del cribado', 'Flask · `routes/api.py` y `ml_core`', 'Validación de las 32 rondas, variables e inferencia.',
          'Modelo y TiDB Cloud'),
         ('Síntesis de voz', 'Flask · `routes/speech.py`', 'Audio de instrucciones y estímulos, con caché.', 'ElevenLabs'),
-        ('Modelo de cribado', 'scikit-learn 1.7 · paquete 5.0.0', 'Probabilidad calibrada de riesgo.', 'Evaluación'),
+        ('Modelo de cribado', 'scikit-learn 1.7 · paquete 5.3.0', 'Probabilidad calibrada de riesgo.', 'Evaluación'),
         ('Base de datos central', 'TiDB Cloud (MySQL)', 'Persistencia de las 27 tablas.', 'Servicio web, con TLS'),
     ], anchos=(3.4, 3.6, 5.4, 3.6), tam=8.5, titulo='Componentes')
     d.figura(diagrama(ARQUITECTURA, 'Diagrama de componentes'), 'Diagrama de componentes', ancho=10.0, alto_max=17.5)
@@ -91,7 +91,7 @@ def arquitectura():
     d.figura(diagrama(ARQUITECTURA, 'Diagrama de despliegue'), 'Diagrama de despliegue', ancho=16.0)
     d.tabla(['Nodo', 'Qué ejecuta', 'Detalle'], [
         ('Dispositivo Android', 'Aplicación 1.3.15', 'Base SQLite, preferencias y almacenamiento cifrado.'),
-        ('Azure Container Apps', 'Servicio web y modelo 5.0.0', 'Contenedor con Gunicorn, un proceso de cuatro hilos, puerto 8080; se detiene sin tráfico.'),
+        ('Azure Container Apps', 'Servicio web y modelo 5.3.0', 'Contenedor con Gunicorn, un proceso de cuatro hilos, puerto 8080; se detiene sin tráfico.'),
         ('Azure Container Registry', 'Imágenes del servicio', 'Una imagen por cada cambio desplegado del servicio.'),
         ('TiDB Cloud', 'Base de datos central', 'Conexión con TLS y certificado verificado.'),
         ('GitHub Actions', 'Integración y despliegue continuos', 'Pruebas, construcción de la imagen, despliegue y verificación.'),
