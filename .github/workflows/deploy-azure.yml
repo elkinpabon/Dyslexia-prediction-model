@@ -55,7 +55,7 @@ jobs:
           docker push dyslexiappregistry01.azurecr.io/dyslexiapp:${{ github.sha }}
       - name: Deploy
         run: |
-          az containerapp update --resource-group rg-dyslexiapp --name dyslexiapp-web --image dyslexiappregistry01.azurecr.io/dyslexiapp:${{ github.sha }}
+          az containerapp update --resource-group rg-dyslexiapp --name dyslexiapp-web --image dyslexiappregistry01.azurecr.io/dyslexiapp:${{ github.sha }} --set-env-vars ML_MODEL_VERSION=5.3.0
           az containerapp ingress update --resource-group rg-dyslexiapp --name dyslexiapp-web --target-port 8080
       - name: Verify deployment
         env:
@@ -65,7 +65,7 @@ jobs:
           ready=0
           for i in $(seq 1 18); do
             if curl --fail --silent --max-time 20 "$API_URL/api/health" -o /tmp/health.json &&
-              python -c "import json; d=json.load(open('/tmp/health.json'))['data']; assert d['model_loaded'] and d['model_version']=='5.0.0' and d['database_connected']"; then
+              python -c "import json; d=json.load(open('/tmp/health.json'))['data']; assert d['model_loaded'] and d['model_version']=='5.3.0' and d['database_connected']"; then
               ready=1
               break
             fi

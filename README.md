@@ -11,7 +11,7 @@ de señales relacionadas con la dislexia**.
 ## Funcionalidades
 
 - **Cribado:** 32 tareas y un resultado orientativo calculado por el modelo
-  `v5.0.0`, con recomendación y consulta del historial.
+  `v5.3.0`, con recomendación y consulta del historial.
 - **Práctica lúdica:** cinco juegos independientes de letras, sonidos, memoria,
   dictado y ortografía. Los juegos **no generan predicciones**.
 - **Actividades recientes:** permite retomar el cribado o una partida de práctica
@@ -30,7 +30,7 @@ La app está diseñada para utilizarse en **horizontal** en celulares y tabletas
 App Flutter ── HTTPS ──┐
                        ├── API Flask ── TiDB Cloud
 Panel React ── HTTPS ──┘       │
-                               └── Modelo de inferencia v5.0.0
+                               └── Modelo de inferencia v5.3.0
 ```
 
 - La app conserva datos, partidas en curso y cribados pendientes en el

@@ -64,7 +64,7 @@ class Config:
 
     # Artefactos versionados; el prototipo usa la red de ml/train_mlp.py.
     # Para desplegar otra versión: exportar ML_MODEL_VERSION=X.Y.Z
-    ML_MODEL_VERSION = os.getenv('ML_MODEL_VERSION', '5.0.0')
+    ML_MODEL_VERSION = os.getenv('ML_MODEL_VERSION', '5.3.0')
     ML_ARTIFACTS_DIR = os.path.join(
         BACKEND_ROOT, "ml_artifacts", f"v{ML_MODEL_VERSION}"
     )

@@ -11,6 +11,12 @@ USER = {'gender': 'Female', 'age': 8, 'native_lang': True, 'other_lang': False}
 
 @pytest.fixture(scope='module')
 def service():
+    return InferenceService(str(Path(__file__).parents[1] / 'ml_artifacts' / 'v5.3.0'))
+
+
+@pytest.fixture(scope='module')
+def backup_service():
+    """Versión de respaldo: su red sí necesita la regla de resultado no concluyente."""
     return InferenceService(str(Path(__file__).parents[1] / 'ml_artifacts' / 'v5.0.0'))
 
 
@@ -24,8 +30,20 @@ def answers(failed):
 
 
 @pytest.mark.parametrize('failed', [24, 28, 32])
-def test_failing_almost_everything_is_inconclusive(service, failed):
+def test_failing_almost_everything_is_never_low(service, failed):
     outcome = service.predict(USER, answers(failed))
+    assert outcome['prediction'] is True
+    assert outcome['risk_level'] in ('Medio', 'Alto')
+
+
+def test_risk_grows_with_failed_tasks(service):
+    risks = [service.predict(USER, answers(n))['probability'] for n in (0, 4, 8, 12, 16, 20)]
+    assert risks == sorted(risks)
+
+
+@pytest.mark.parametrize('failed', [24, 28, 32])
+def test_failing_almost_everything_is_inconclusive(backup_service, failed):
+    outcome = backup_service.predict(USER, answers(failed))
     assert outcome['prediction'] is False
     assert outcome['risk_level'] == 'No concluyente'
     assert outcome['trace']['inconclusive'] is True
@@ -42,12 +60,12 @@ def test_perfect_answers_keep_low_level(service):
     assert outcome['confidence'] > 0.5
 
 
-def test_atypical_pattern_without_alert_is_inconclusive(service):
+def test_atypical_pattern_without_alert_is_inconclusive(backup_service):
     # Todas las tareas resueltas al segundo intento: acierto del 50 %, por
     # encima del percentil 1, pero ninguna a la primera. El modelo devuelve
     # su probabilidad mínima; presentarlo como "riesgo bajo" sería engañoso.
     rounds = [{'clicks': 2, 'hits': 1, 'misses': 1, 'score': 1} for _ in range(32)]
-    outcome = service.predict(USER, rounds)
+    outcome = backup_service.predict(USER, rounds)
     assert outcome['prediction'] is False
     assert len(outcome['trace']['ood_features']) >= 2
     assert outcome['trace']['above_training_range'] is False

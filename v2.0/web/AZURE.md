@@ -1,7 +1,8 @@
 # Despliegue Azure
 
 El panel y Flask comparten un origen HTTPS en Container Apps. La imagen se
-construye desde `v2.0/Dockerfile.azure` e incluye solo el bundle `v5.0.0`.
+construye desde `v2.0/Dockerfile.azure` e incluye el bundle activo, `v5.3.0`, y el de
+respaldo, `v5.0.0`. El flujo fija `ML_MODEL_VERSION` al desplegar.
 La conexión a TiDB requiere las variables `DB_HOST`, `DB_PORT`, `DB_USER`,
 `DB_PASSWORD` y `DB_NAME`, con `certs/isrgrootx1.pem` y verificación TLS.
 Una base SQLite o las credenciales administrativas de desarrollo impiden el

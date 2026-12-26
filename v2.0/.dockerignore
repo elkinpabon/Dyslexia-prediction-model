@@ -10,6 +10,9 @@
 !web/backend/ml_artifacts/v5.0.0/
 !web/backend/ml_artifacts/v5.0.0/model_card.json
 !web/backend/ml_artifacts/v5.0.0/pipeline.joblib
+!web/backend/ml_artifacts/v5.3.0/
+!web/backend/ml_artifacts/v5.3.0/model_card.json
+!web/backend/ml_artifacts/v5.3.0/pipeline.joblib
 !web/backend/certs/
 !web/backend/certs/isrgrootx1.pem
 !web/backend/requirements.txt

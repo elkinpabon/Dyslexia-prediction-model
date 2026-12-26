@@ -132,10 +132,11 @@ api_mod._request_log.clear()
 
 # consistencia script - API en los 220 registros de tablet (7-12) de la particion de prueba
 import joblib  # noqa: E402
-from ml_core.features import build_feature_frame  # noqa: E402
+from ml_core.features import APP_SKILLS, build_feature_frame, build_skill_frame  # noqa: E402
 modelo = joblib.load(os.path.join(Config.ML_ARTIFACTS_DIR, 'pipeline.joblib'))
 card = json.load(open(os.path.join(Config.ML_ARTIFACTS_DIR, 'model_card.json'), encoding='utf-8'))
-ref = modelo.predict_proba(build_feature_frame(tab))[:, 1]
+variables = build_feature_frame(tab).set_index(tab.index).join(build_skill_frame(tab, APP_SKILLS))
+ref = modelo.predict_proba(variables[card['feature_columns']])[:, 1]
 dif, etiquetas, niveles, ejemplos = [], 0, {}, {}
 with patch.object(Config, 'RATE_LIMIT_MAX_REQUESTS', 100000):
     for c, esperado in zip(cargas, ref):

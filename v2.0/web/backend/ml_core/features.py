@@ -73,6 +73,24 @@ AGGREGATE_COLUMNS = [
 #: verifica al cargar el bundle).
 FEATURE_COLUMNS = DEMOGRAPHIC_COLUMNS + AGGREGATE_COLUMNS
 
+#: Tareas (desde 1) que miden cada habilidad en Dytective y en la app. Las de
+#: Dytective siguen la descripción de Rello et al. (2020),
+#: doi:10.1371/journal.pone.0241687. Son habilidades análogas, no preguntas
+#: equivalentes. Las tareas 21-24 de la app (oraciones) no tienen un equivalente
+#: respondido en todas las edades y solo cuentan en los agregados.
+DYTECTIVE_SKILLS = {
+    "visual": range(14, 18), "sound_letter": range(1, 5), "memory": range(30, 31),
+    "heard_word": range(10, 14), "extra_letter": range(23, 24), "missing_letter": range(22, 23),
+}
+APP_SKILLS = {
+    "visual": range(1, 6), "sound_letter": range(6, 11), "memory": range(11, 16),
+    "heard_word": range(16, 21), "extra_letter": range(25, 29), "missing_letter": range(29, 33),
+}
+SKILL_COLUMNS = [f"skill_{name}" for name in APP_SKILLS] + ["skill_mean"]
+
+#: Entrada de los modelos que también usan el acierto por habilidad (5.3.0).
+SKILL_FEATURE_COLUMNS = FEATURE_COLUMNS + SKILL_COLUMNS
+
 
 def payload_to_row(user: Dict[str, Any], rounds: List[Dict[str, Any]],
                    platform: int = 1) -> Dict[str, float]:
@@ -215,6 +233,20 @@ def build_feature_frame(raw: pd.DataFrame) -> pd.DataFrame:
         out[name] = feats[name]
 
     return out[FEATURE_COLUMNS]
+
+
+def build_skill_frame(raw: pd.DataFrame, skills: Dict[str, range]) -> pd.DataFrame:
+    """Acierto por habilidad; NaN si no hubo intentos en ninguna de sus tareas."""
+    values: Dict[str, np.ndarray] = {}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", category=RuntimeWarning)
+        for name, tasks in skills.items():
+            hits = raw[[f"Hits{i}" for i in tasks]].to_numpy(dtype=float)
+            attempts = hits + raw[[f"Misses{i}" for i in tasks]].to_numpy(dtype=float)
+            accuracy = np.where(attempts > 0, hits / np.maximum(attempts, 1e-8), np.nan)
+            values[f"skill_{name}"] = np.nanmean(accuracy, axis=1)
+        values["skill_mean"] = np.nanmean(np.column_stack(list(values.values())), axis=1)
+    return pd.DataFrame(values, index=raw.index)[SKILL_COLUMNS]
 
 
 def _rowwise_trend(values: np.ndarray, mask: np.ndarray) -> np.ndarray:

@@ -19,7 +19,14 @@ from typing import Any, Dict, List, Optional
 import joblib
 import pandas as pd
 
-from ml_core.features import FEATURE_COLUMNS, build_feature_frame, payload_to_row
+from ml_core.features import (
+    APP_SKILLS,
+    FEATURE_COLUMNS,
+    SKILL_FEATURE_COLUMNS,
+    build_feature_frame,
+    build_skill_frame,
+    payload_to_row,
+)
 
 RISK_LOW = "Bajo"
 RISK_MEDIUM = "Medio"
@@ -85,7 +92,7 @@ class InferenceService:
             # Verificacion de contrato: el bundle debe haberse entrenado con
             # exactamente las mismas columnas que define ml_core.features.
             trained_cols = self._card.get("feature_columns", [])
-            if trained_cols != FEATURE_COLUMNS:
+            if trained_cols not in (FEATURE_COLUMNS, SKILL_FEATURE_COLUMNS):
                 raise RuntimeError(
                     "El bundle fue entrenado con otra version del feature "
                     "engineering (feature_columns no coincide). Reentrena con "
@@ -120,7 +127,10 @@ class InferenceService:
         started = time.perf_counter()
 
         row = payload_to_row(user, rounds, platform=1)
-        features = build_feature_frame(pd.DataFrame([row]))
+        raw = pd.DataFrame([row])
+        features = build_feature_frame(raw)
+        if self._card["feature_columns"] == SKILL_FEATURE_COLUMNS:
+            features = features.join(build_skill_frame(raw, APP_SKILLS))
         probability = float(self._pipeline.predict_proba(features)[0, 1])
 
         threshold = float(self._card["decision_threshold"])

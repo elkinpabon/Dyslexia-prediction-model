@@ -36,10 +36,10 @@ backend/
 │   ├── services/database_service.py
 │   └── utils/                      # Respuestas y token administrativo
 ├── ml_core/
-│   ├── features.py                 # 31 features canónicas
+│   ├── features.py                 # 31 agregadas + 7 por habilidad
 │   ├── schema.py                   # Validación de payload
 │   └── inference.py                # Carga y ejecución del bundle
-├── ml_artifacts/v5.0.0/
+├── ml_artifacts/v5.3.0/
 ├── tests/
 ├── Dockerfile
 └── run.py
@@ -66,7 +66,7 @@ sequenceDiagram
     else payload válido
         S-->>A: usuario + rondas planas
         A->>M: predict(usuario, rondas)
-        M->>M: 31 features + predict_proba<br/>umbral de subgrupo + OOD
+        M->>M: 38 features + predict_proba<br/>umbral de subgrupo + OOD
         M-->>A: alerta orientativa
         A->>D: guardar resultado (best effort)
         A-->>F: 200 + resultado
@@ -77,7 +77,7 @@ La inferencia:
 
 1. valida el contrato del bundle y las features;
 2. construye una fila de plataforma tablet;
-3. calcula las 31 variables agregadas;
+3. calcula las 38 variables (31 agregadas y 7 de acierto por habilidad);
 4. obtiene `predict_proba`;
 5. aplica el umbral configurado para `Nativelang` cuando existe;
 6. calcula la banda global Bajo/Medio/Alto;
@@ -258,7 +258,7 @@ reacción, y con múltiples actividades solo persiste las rondas de la primera.
 | `ADMIN_USERNAME` | `admin` | Login del panel |
 | `ADMIN_PASSWORD` | `admin-dev-password` | Login del panel |
 | `ADMIN_TOKEN_MAX_AGE` | `28800` | Expiración del token |
-| `ML_MODEL_VERSION` | `5.0.0` | Red neuronal activa; `4.2.0` es una referencia histórica |
+| `ML_MODEL_VERSION` | `5.3.0` | Modelo activo; `5.0.0` queda como respaldo |
 | `RATE_LIMIT_MAX_REQUESTS` | `30` | Límite por IP y proceso |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Ventana del límite |
 | `CORS_ORIGINS` | `http://localhost:3000` | Orígenes permitidos |

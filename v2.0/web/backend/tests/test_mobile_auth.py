@@ -188,7 +188,7 @@ def test_evaluation_uses_authenticated_owner_and_rejects_another_child(client):
 
 @pytest.mark.parametrize('n_rounds, status', [(31, 400), (32, 200), (33, 400)])
 def test_neural_bundle_evaluates_mobile_screening(client, monkeypatch, n_rounds, status):
-    model_dir = Path(__file__).resolve().parents[1] / 'ml_artifacts' / 'v5.0.0'
+    model_dir = Path(__file__).resolve().parents[1] / 'ml_artifacts' / 'v5.3.0'
     service = InferenceService(str(model_dir))
     assert service.is_ready, service.load_error
     monkeypatch.setattr(api, 'inference_service', service)
@@ -213,15 +213,15 @@ def test_neural_bundle_evaluates_mobile_screening(client, monkeypatch, n_rounds,
         return
 
     data = response.json['data']
-    assert data['model']['type'] == 'mlp_sigmoid_calibrated'
-    assert data['model']['version'] == '5.0.0'
+    assert data['model']['type'] == 'mlp_monotone_trees_sigmoid_calibrated'
+    assert data['model']['version'] == '5.3.0'
     assert data['details']['total_rounds'] == 32
     assert 0 <= data['probability'] <= 100
     assert data['risk_level'] in ('Bajo', 'Medio', 'Alto')
     assert data['result'] in ('SÍ', 'NO')
     assert len(results) == 1
     assert results[0]['id'] == data['id']
-    assert results[0]['details']['model_version'] == '5.0.0'
+    assert results[0]['details']['model_version'] == '5.3.0'
     assert len(results[0]['details']['rounds']) == 32
 
 

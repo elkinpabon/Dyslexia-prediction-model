@@ -13,7 +13,7 @@ from config import CONFIG
 from data import load_dataset
 from app import create_app
 from app.config import Config, TestingConfig
-from ml_core.features import build_feature_frame
+from ml_core.features import APP_SKILLS, build_feature_frame, build_skill_frame
 
 
 def replay():
@@ -27,8 +27,10 @@ def replay():
     model_dir = Path(Config.ML_ARTIFACTS_DIR)
     model = joblib.load(model_dir / 'pipeline.joblib')
     card = json.loads((model_dir / 'model_card.json').read_text(encoding='utf-8'))
-    assert version == card['version'] and version in ('5.0.0', '5.1.0')
-    reference = model.predict_proba(build_feature_frame(test))[:, 1]
+    assert version == card['version']
+    # Comprueba el transporte: el servicio lee las tareas en las posiciones de la app.
+    features = build_feature_frame(test).set_index(test.index).join(build_skill_frame(test, APP_SKILLS))
+    reference = model.predict_proba(features[card['feature_columns']])[:, 1]
     login = client.post('/api/admin/login', json={'username': TestingConfig.ADMIN_USERNAME,
                         'password': TestingConfig.ADMIN_PASSWORD}, headers=headers)
     headers['Authorization'] = 'Bearer ' + login.json['data']['token']
