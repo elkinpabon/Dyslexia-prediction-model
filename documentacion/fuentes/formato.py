@@ -215,9 +215,9 @@ class Documento:
     def _portada(self):
         doc = self.doc
 
-        def parrafo(texto='', tam=10, negrita=False, alineacion=WD_ALIGN_PARAGRAPH.LEFT, despues=4):
+        def parrafo(texto='', tam=10, negrita=False, despues=4):
             p = doc.add_paragraph()
-            p.alignment = alineacion
+            p.alignment = WD_ALIGN_PARAGRAPH.LEFT
             p.paragraph_format.left_indent = Cm(6.6)
             p.paragraph_format.right_indent = Cm(-1.6)
             p.paragraph_format.space_after = Pt(despues)
@@ -230,15 +230,15 @@ class Documento:
         parrafo(despues=0).paragraph_format.line_spacing = Pt(152)
         titulo = parrafo(self.titulo, tam=17, negrita=True, despues=10)
         _linea(titulo, 'top', grosor=18, espacio=12)
-        parrafo(f'Proyecto: {PROYECTO}', tam=14, negrita=True, alineacion=WD_ALIGN_PARAGRAPH.CENTER)
-        parrafo(TITULO_PROYECTO, alineacion=WD_ALIGN_PARAGRAPH.CENTER, despues=12)
+        parrafo(f'Proyecto: {PROYECTO}', tam=14, negrita=True)
+        parrafo(TITULO_PROYECTO, despues=12)
         datos = [('Código', self.codigo), ('Versión', f'{VERSION} ({FECHA})'), ('Autores', ' · '.join(AUTORES)),
                   ('Tutor', TUTOR)]
         for etiqueta, valor in datos:
             p = parrafo(f'{etiqueta}: ', tam=9, negrita=True, despues=2)
             p.add_run(valor).font.size = Pt(9)
         parrafo(despues=0).paragraph_format.line_spacing = Pt(224)
-        fecha = parrafo(f'Sangolquí · {FECHA_LARGA}', tam=9, alineacion=WD_ALIGN_PARAGRAPH.RIGHT, despues=0)
+        fecha = parrafo(f'Sangolquí · {FECHA_LARGA}', tam=9, despues=0)
         _linea(fecha, 'top', grosor=18, espacio=9)
         doc.add_page_break()
 
