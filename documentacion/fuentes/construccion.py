@@ -582,7 +582,8 @@ def indice():
     d = Documento('IND-01', 'Índice y control documental',
                   'Enumera los documentos, los diagramas y las matrices del sistema, e indica cómo se generan.')
     d.h1('1. Documentos')
-    d.p('Cada documento está en `documentacion/documentos`, en una carpeta con su mismo nombre, en DOCX y en PDF.')
+    d.p('Cada documento está en `documentacion/documentos`, en una carpeta con su mismo nombre, en DOCX y en PDF. '
+        'El manual de usuario está en `documentacion/manual de usuario`.')
     d.tabla(['Código', 'Documento', 'Carpeta y archivo', 'Contenido'],
             [(c, n, f'`{NOMBRE_DOCUMENTO[c]}`', q) for c, n, q in INVENTARIO],
             anchos=(1.6, 4.0, 5.6, 4.8), tam=8.5, titulo='Documentos')

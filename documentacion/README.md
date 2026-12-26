@@ -8,7 +8,7 @@ enumera todo el contenido.
 ## Documentos
 
 Cada documento está en `documentos/`, en una carpeta con su mismo nombre, en
-DOCX y en PDF.
+DOCX y en PDF. El manual de usuario tiene su propia carpeta, `manual de usuario/`.
 
 | Código | Documento | Contenido |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ DOCX y en PDF.
 | PRU-01 | [09 Plan y resultados de pruebas](<documentos/09 Plan y resultados de pruebas/09 Plan y resultados de pruebas.pdf>) | Estrategia, suites, casos y resultados |
 | DEP-01 | [10 Despliegue y operación](<documentos/10 Despliegue y operación/10 Despliegue y operación.pdf>) | Entorno, canalización, configuración y operación |
 | MTD-01 | [11 Memoria técnica](<documentos/11 Memoria técnica/11 Memoria técnica.pdf>) | Resumen del producto por fases del ciclo de vida |
-| MAN-01 | [12 Manual de usuario](<documentos/12 Manual de usuario/12 Manual de usuario.pdf>) | Uso de la aplicación y del panel web, con capturas |
+| MAN-01 | [Manual de usuario](<manual de usuario/Manual de usuario.pdf>) | Uso de la aplicación y del panel web, con capturas |
 
 Cada requisito funcional tiene una historia de usuario y un caso de uso con el
 mismo número: RF-05, HU-05 y CU-05 describen el cribado.
@@ -82,6 +82,7 @@ python generar-entidad-relacion.py   # fuentes Mermaid del esquema completo y de
 ./renderizar-diagramas.ps1           # SVG, PDF y PNG de las fuentes Mermaid
 python generar-entregables.py        # 13 documentos DOCX y 2 matrices XLSX
 ./exportar-pdf.ps1                   # índices y PDF
+./exportar-pdf.ps1 -Carpeta "../manual de usuario"   # PDF del manual
 ```
 
 | Archivo | Función |

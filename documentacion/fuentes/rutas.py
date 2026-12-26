@@ -5,6 +5,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[2]
 DOCUMENTACION = RAIZ / 'documentacion'
 DOCUMENTOS = DOCUMENTACION / 'documentos'
+MANUAL = DOCUMENTACION / 'manual de usuario'
 DIAGRAMAS = DOCUMENTACION / 'diagramas'
 CAPTURAS = DOCUMENTACION / 'capturas'
 MATRICES = DOCUMENTACION / 'matrices'
@@ -24,7 +25,7 @@ NOMBRE_DOCUMENTO = {
     'PRU-01': '09 Plan y resultados de pruebas',
     'DEP-01': '10 Despliegue y operación',
     'MTD-01': '11 Memoria técnica',
-    'MAN-01': '12 Manual de usuario',
+    'MAN-01': 'Manual de usuario',
 }
 
 CASOS_DE_USO = '01 Casos de uso'
@@ -42,7 +43,8 @@ DICCIONARIO = 'Diccionario de datos.xlsx'
 def documento(codigo):
     """Ruta del DOCX de un documento."""
     nombre = NOMBRE_DOCUMENTO[codigo]
-    return DOCUMENTOS / nombre / f'{nombre}.docx'
+    carpeta = MANUAL if codigo == 'MAN-01' else DOCUMENTOS / nombre
+    return carpeta / f'{nombre}.docx'
 
 
 def diagrama(carpeta, nombre):
