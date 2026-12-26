@@ -135,12 +135,13 @@ export default function LearningDashboard({ admin = false }) {
   const submitLabels = { cancel: 'Confirmar cancelación', live: 'Generar código' };
 
   return <>
-    <PageHeader eyebrow={admin ? 'Administración' : 'DyslexiaApp'} title="Seguimiento de estudiantes"
-      description="Consulta el último avance recibido, las actividades pendientes y las pruebas entregadas."
+    <PageHeader title="Seguimiento de estudiantes"
+      description="Actividades asignadas, avances y entregas por estudiante."
       onRefresh={() => { setError(''); load(); }} loading={busy} />
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
     {!data ? (!error && <LoadingState />) : <>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 2 }} flexWrap="wrap">
+      <Stack direction={{ xs: 'column', sm: 'row' }} gap={2} sx={{ mb: 2, p: 2.5, bgcolor: 'white',
+        border: 1, borderColor: 'divider', borderRadius: 2 }} flexWrap="wrap">
         <TextField select size="small" label="Aula" value={room} onChange={event => setRoom(event.target.value)} sx={{ minWidth: 168 }}>
           <MenuItem value="all">Todos los perfiles</MenuItem>
           <MenuItem value="family">Sin aula</MenuItem>

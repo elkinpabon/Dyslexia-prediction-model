@@ -12,13 +12,13 @@ No es necesario instalar habilidades de asistentes para ejecutar el panel.
 
 ## Dirección visual
 
-- Superficies claras, navegación azul petróleo y acentos turquesa.
+- Logo de Android en el acceso y la navegación. Índigo para acciones y coral para alertas.
 - Colores semánticos de Material UI para texto, acciones, alertas y riesgo.
-- Tipografía del sistema: Segoe UI / Roboto, sin descargas externas de fuentes.
+- DM Sans para lectura y Fraunces para títulos, empaquetadas con el panel.
 - Espaciado sobre la escala de 8 px de Material UI; márgenes adaptables.
 - Iconos Material Rounded; botones y filtros con etiquetas accesibles.
 - Paneles con bordes suaves, jerarquía tipográfica y sombras discretas.
-- Tema claro; la navegación oscura constituye una superficie de marca.
+- Tema claro con barra lateral blanca y sección activa resaltada.
 
 ## Interacciones
 

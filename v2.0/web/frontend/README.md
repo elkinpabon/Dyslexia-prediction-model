@@ -12,7 +12,7 @@ paginación local y estados de carga, vacío y error con reintento.
 
 - React 18 y React Router 6.
 - Material UI 5.
-- Recharts.
+- DM Sans y Fraunces, incluidas en la compilación.
 - Axios.
 - Create React App (`react-scripts 5.0.1`).
 

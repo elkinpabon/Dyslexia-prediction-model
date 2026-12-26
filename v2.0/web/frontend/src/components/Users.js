@@ -2,8 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Avatar, Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, Chip, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, Button, Grid, Stack, TextField, InputAdornment, MenuItem, TablePagination, Tooltip, Alert } from '@mui/material';
 import VisibilityRounded from '@mui/icons-material/VisibilityRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
-import PeopleAltRounded from '@mui/icons-material/PeopleAltRounded';
-import FaceRounded from '@mui/icons-material/FaceRounded';
 import { apiService } from '../services/api';
 import { EmptyState, LoadError, LoadingState, PageHeader, RiskChip, resultLabel, formatDate, formatPercent } from './PanelUI';
 
@@ -50,13 +48,16 @@ export default function Users() {
   const tutorCount = new Set(rows.map(row => row.tutorId)).size;
 
   return <Box>
-    <PageHeader title="Usuarios y perfiles" description="Consulta los tutores, sus niños y el historial de evaluaciones." onRefresh={loadData} loading={loading} />
+    <PageHeader title="Usuarios y perfiles" description="Selecciona el historial de un perfil para consultar sus evaluaciones." onRefresh={loadData} loading={loading} />
     <LoadError error={error} onRetry={loadData} />
-    <Grid container spacing={2} sx={{ mb: 3 }}>{[
-      { label: 'Tutores en esta consulta', count: tutorCount, icon: <PeopleAltRounded /> },
-      { label: 'Perfiles de niños cargados', count: rows.filter(row => row.childId).length, icon: <FaceRounded /> },
-    ].map(item => <Grid item xs={12} sm={6} key={item.label}><Paper sx={{ p: 2.5 }}><Stack direction="row" alignItems="center" spacing={2}><Avatar variant="rounded" sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>{item.icon}</Avatar><Box><Typography variant="h5">{loading ? '—' : item.count}</Typography><Typography variant="body2" color="text.secondary">{item.label}</Typography></Box></Stack></Paper></Grid>)}</Grid>
     <Paper sx={{ overflow: 'hidden' }}>
+      <Stack direction="row" gap={3} flexWrap="wrap" sx={{ px: 2.5, pt: 2.5 }}>
+        {[['Tutores', tutorCount], ['Perfiles de niños', rows.filter(row => row.childId).length]].map(([label, count]) =>
+          <Stack key={label} direction="row" spacing={1} alignItems="center">
+            <Typography variant="subtitle2">{label}</Typography>
+            <Chip size="small" sx={{ bgcolor: 'primary.light', color: 'primary.dark' }} label={loading ? '—' : count} />
+          </Stack>)}
+      </Stack>
       <Stack spacing={2} direction={{ xs: 'column', sm: 'row' }} sx={{ p: 2.5 }}>
         <TextField fullWidth label="Buscar tutor, niño o ID" value={search} onChange={event => { setSearch(event.target.value); setPage(0); }} InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded fontSize="small" /></InputAdornment> }} />
         <TextField select label="Perfiles" value={profile} onChange={event => { setProfile(event.target.value); setPage(0); }} sx={{ minWidth: 200 }}><MenuItem value="all">Todos los tutores</MenuItem><MenuItem value="with">Con perfil de niño</MenuItem><MenuItem value="without">Sin perfil de niño</MenuItem></TextField>
@@ -73,7 +74,7 @@ export default function Users() {
         <TablePagination component="div" count={filtered.length} page={page} rowsPerPage={pageSize} onPageChange={(_, next) => setPage(next)} onRowsPerPageChange={event => { setPageSize(Number(event.target.value)); setPage(0); }} rowsPerPageOptions={[10, 25, 50]} labelRowsPerPage="Filas:" labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`} getItemAriaLabel={type => type === 'next' ? 'Página siguiente' : 'Página anterior'} />
       </>}
     </Paper>
-    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>Los listados corresponden a los registros recibidos en esta consulta del servidor.</Typography>
+    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>Los totales corresponden a esta consulta.</Typography>
     <Dialog open={Boolean(selected)} onClose={() => setSelected(null)} maxWidth="md" fullWidth>
       <DialogTitle>Historial de {selected?.childName || selected?.tutorName}</DialogTitle>
       <DialogContent><Grid container spacing={2} sx={{ my: 1, mb: 3 }}>{[

@@ -6,11 +6,12 @@ import { ThemeProvider } from '@mui/material';
 import Results from './Results';
 import Users from './Users';
 import Login from './Login';
+import Dashboard from './Dashboard';
 import theme from '../theme';
 import { apiService, authService } from '../services/api';
 
 jest.mock('../services/api', () => ({
-  apiService: { getAllResults: jest.fn(), getUsers: jest.fn(), getChildren: jest.fn(), getResultsByUser: jest.fn() },
+  apiService: { getStatistics: jest.fn(), getAllResults: jest.fn(), getUsers: jest.fn(), getChildren: jest.fn(), getResultsByUser: jest.fn() },
   authService: { login: jest.fn() },
 }));
 
@@ -105,6 +106,15 @@ test('resultados: error visible y recuperación mediante reintento', async () =>
   await click(Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Reintentar'));
   expect(host.querySelector('[role="alert"]')).toBeNull();
   expect(host.textContent).toContain('Aún no hay evaluaciones');
+});
+
+test('resumen: distingue el total global de los niveles en la consulta', async () => {
+  apiService.getStatistics.mockResolvedValue({ data: { total_tests: 12, positive_tests: 3, negative_tests: 9 } });
+  apiService.getAllResults.mockResolvedValue({ data: [{ id: 1, risk_level: 'No concluyente' }] });
+  await render(<Dashboard />);
+  expect(host.textContent).toContain('25.0%');
+  expect(host.querySelector('tbody').textContent).toContain('No concluyente');
+  expect(host.querySelector('a').getAttribute('href')).toBe('/results');
 });
 
 test('login: alterna contraseña y conserva el envío de credenciales', async () => {

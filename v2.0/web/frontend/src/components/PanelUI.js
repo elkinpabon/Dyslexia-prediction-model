@@ -3,10 +3,14 @@ import { Alert, Box, Button, Chip, Skeleton, Stack, Typography } from '@mui/mate
 import RefreshRounded from '@mui/icons-material/RefreshRounded';
 import SearchOffRounded from '@mui/icons-material/SearchOffRounded';
 
-export function PageHeader({ eyebrow, title, description, onRefresh, loading }) {
-  return <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} spacing={2} sx={{ mb: 3.5 }}>
-    <Box><Typography variant="overline" color="primary.main">{eyebrow || 'Administración'}</Typography><Typography variant="h4" component="h1" sx={{ mt: 0.5, mb: 1, fontSize: { xs: '1.55rem', sm: '1.85rem' } }}>{title}</Typography><Typography variant="body2" color="text.secondary">{description}</Typography></Box>
-    {onRefresh && <Button variant="outlined" startIcon={<RefreshRounded />} onClick={onRefresh} disabled={loading} sx={{ flexShrink: 0, bgcolor: 'background.paper' }}>Actualizar</Button>}
+export function PageHeader({ title, description, onRefresh, loading }) {
+  return <Stack direction="row" flexWrap="wrap" gap={2} justifyContent="space-between" alignItems="center" sx={{ mb: 3.5 }}>
+    <Box sx={{ flex: '1 1 300px' }}>
+      <Typography variant="h4" component="h1" sx={{ mb: 1, fontSize: { xs: 29, sm: 36 } }}>{title}</Typography>
+      <Typography variant="body2" color="text.secondary">{description}</Typography>
+    </Box>
+    {onRefresh && <Button variant="outlined" startIcon={<RefreshRounded />} onClick={onRefresh}
+      disabled={loading} sx={{ bgcolor: 'white', color: 'text.primary', borderColor: 'divider' }}>Actualizar</Button>}
   </Stack>;
 }
 
@@ -23,7 +27,8 @@ export function EmptyState({ title = 'Sin registros todavía', description = 'Lo
 }
 
 export function RiskChip({ level }) {
-  return <Chip size="small" variant="outlined" label={level || 'No disponible'} color={{ Bajo: 'success', Medio: 'warning', Alto: 'error' }[level] || 'default'} />;
+  const colors = { Bajo: '#def5ec', Medio: '#fff1ce', Alto: '#ffe7e2' };
+  return <Chip size="small" sx={{ bgcolor: colors[level] || '#eff0f6', border: 0 }} variant="outlined" label={level || 'No disponible'} color={{ Bajo: 'success', Medio: 'warning', Alto: 'error' }[level] || 'default'} />;
 }
 
 // Un cribado no concluyente no debe leerse como «sin alerta».

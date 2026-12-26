@@ -5,32 +5,16 @@ import {
 } from '@mui/material';
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
 import LockOutlined from '@mui/icons-material/LockOutlined';
-import MenuBookRounded from '@mui/icons-material/MenuBookRounded';
+import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
+import Brand from './Brand';
+import reading from '../reading.svg';
 import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
 import VisibilityOffRounded from '@mui/icons-material/VisibilityOffRounded';
 import VisibilityRounded from '@mui/icons-material/VisibilityRounded';
 import { Link, useNavigate } from 'react-router-dom';
 import { authService } from '../services/api';
 import { adultAuth } from '../features/learning/learningApi';
-
-function Brand({ adult }) {
-  return (
-    <Stack spacing={{ xs: 2, md: 4 }} alignItems={{ xs: 'center', md: 'flex-start' }} sx={{ textAlign: { xs: 'center', md: 'left' }, position: 'relative', zIndex: 1 }}>
-      <Box sx={{ display: 'grid', placeItems: 'center', width: { xs: 64, md: 88 }, height: { xs: 64, md: 88 },
-        borderRadius: { xs: '18px', md: '25px' }, bgcolor: 'primary.main', color: '#fff',
-        backgroundImage: 'linear-gradient(145deg, rgba(255,255,255,0.12), rgba(0,0,0,0.08))',
-        boxShadow: '0 10px 24px -12px rgba(8,127,140,0.45)' }}>
-        <MenuBookRounded sx={{ fontSize: { xs: 36, md: 52 } }} />
-      </Box>
-      <Box>
-        <Typography sx={{ fontSize: { xs: 25, md: 35 }, fontWeight: 750, letterSpacing: '-0.045em', lineHeight: 1.2 }}>DyslexiaApp</Typography>
-        <Typography sx={{ color: 'primary.dark', fontSize: 14, fontWeight: 650, mt: 1.25 }}>{adult ? 'Docentes y familias' : 'Panel administrativo'}</Typography>
-        <Box sx={{ width: 30, height: 2, bgcolor: 'primary.main', opacity: 0.5, my: 2.5, mx: { xs: 'auto', md: 0 }, display: { xs: 'none', md: 'block' } }} />
-        <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 245, mt: { xs: 1.5, md: 0 }, lineHeight: 1.8 }}>Consulta de perfiles y evaluaciones en un solo lugar.</Typography>
-      </Box>
-    </Stack>
-  );
-}
 
 export default function Login({ adult = false }) {
   const navigate = useNavigate();
@@ -74,22 +58,28 @@ export default function Login({ adult = false }) {
   const passwordError = touched.password && !password;
 
   return (
-    <Box component="main" sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column',
-      bgcolor: 'background.default', px: { xs: 2.5, sm: 5 }, py: { xs: 3, sm: 4 },
-      backgroundImage: 'radial-gradient(ellipse at 50% 42%, rgba(8,127,140,0.045), transparent 60%)' }}>
-      <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', py: { xs: 2, sm: 7 } }}>
-        <Box sx={{ width: '100%', maxWidth: 920, display: 'flex', flexDirection: { xs: 'column', md: 'row' },
-          minHeight: { md: 510 }, bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: '24px', overflow: 'hidden',
-          boxShadow: '0 24px 64px -32px rgba(23,43,64,0.22)' }}>
-        <Box sx={{ flex: 1.1, minWidth: 0, p: { xs: 3, sm: 5, md: 6 }, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <Typography component="h1" sx={{ fontSize: 30, lineHeight: 1.2, fontWeight: 700, letterSpacing: '-0.045em', mb: 1 }}>Bienvenido</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>Accede al panel de información.</Typography>
+    <Box component="main" sx={{ minHeight: '100dvh', display: 'grid', bgcolor: 'white',
+      gridTemplateColumns: { md: '1fr 1fr' }, gridTemplateRows: { xs: 'auto 1fr', md: '1fr' } }}>
+      <Box sx={{ bgcolor: '#e6e7ff', position: 'relative', m: { md: 2 }, borderRadius: { md: '24px' },
+        display: 'flex', alignItems: 'center', justifyContent: { xs: 'space-between', md: 'center' },
+        px: { xs: 3, md: 0 }, overflow: 'hidden' }}>
+        <Box sx={{ position: { md: 'absolute' }, top: '5%', left: '7%' }}><Brand /></Box>
+        <Box component="img" alt="" src={reading} sx={{ width: { xs: '30%', md: '92%' }, maxWidth: { xs: 150, md: 660 },
+          maxHeight: { md: '68vh' }, my: { xs: 1.5, md: 8 }, transform: { md: 'translateY(4%)' } }} />
+      </Box>
+      <Box sx={{ display: 'grid', placeItems: 'center', px: { xs: 3, sm: 6 }, py: 5 }}>
+        <Box sx={{ width: '100%', maxWidth: 398 }}>
+          <Typography variant="overline" color="primary.main">{adult ? 'Docentes y familias' : 'Panel administrativo'}</Typography>
+          <Typography component="h1" variant="h4" sx={{ fontSize: { xs: 36, sm: 44 }, mt: 1, mb: 1.5 }}>Iniciar sesión</Typography>
+          <Typography color="text.secondary" sx={{ mb: 4 }}>{adult ? 'Usa tu cuenta de la app para consultar las actividades de tus estudiantes.' : 'Ingresa con tu cuenta de administrador.'}</Typography>
 
           {error && <Alert ref={errorRef} tabIndex={-1} severity="error" sx={{ mb: 3 }}>
             <Typography variant="body2" fontWeight={700}>No se pudo iniciar sesión</Typography>{error}
           </Alert>}
 
-          <Box component="form" noValidate onSubmit={handleSubmit} aria-busy={loading}>
+          <Box component="form" noValidate onSubmit={handleSubmit} aria-busy={loading}
+            sx={{ '& label': { position: 'static', transform: 'none', mb: 1, fontWeight: 650, fontSize: 14, color: 'text.primary' },
+              '& legend, & .MuiFormLabel-asterisk': { display: 'none' }, '& fieldset': { top: 0 }, '& input': { fontSize: 16 } }}>
             <Stack spacing={2.5}>
               <TextField id="login-username" name="username" inputRef={usernameRef} fullWidth size="medium"
                 label="Usuario" placeholder="Ingresa tu usuario" value={username} required
@@ -122,24 +112,13 @@ export default function Login({ adult = false }) {
               {loading ? <Stack direction="row" alignItems="center" spacing={1.25} role="status"><CircularProgress size={18} color="inherit" /><span>Iniciando sesión…</span></Stack> : 'Iniciar sesión'}
             </Button>
           </Box>
-          <Button component={Link} to={adult ? '/login' : '/acceso-adultos'} sx={{ mt: 2, alignSelf: 'flex-start' }}>
+          <Button component={Link} to={adult ? '/login' : '/acceso-adultos'} fullWidth
+            startIcon={adult ? <AdminPanelSettingsOutlined /> : <SchoolOutlined />}
+            sx={{ mt: 4, borderTop: 1, borderColor: 'divider', pt: 3, borderRadius: 0 }}>
             {adult ? 'Acceso administrativo' : 'Acceso para docentes y familias'}
           </Button>
-
-        </Box>
-        <Box component="aside" aria-label="DyslexiaApp" sx={{
-          display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 0.9,
-          order: -1, px: { xs: 3, md: 6 }, py: { xs: 3.5, md: 6 }, position: 'relative', overflow: 'hidden',
-          bgcolor: 'primary.light', borderRight: { md: 1 }, borderBottom: { xs: 1, md: 0 }, borderColor: 'divider',
-        }}>
-          <Box aria-hidden="true" sx={{ position: 'absolute', bottom: -140, right: -140, width: 300, height: 300,
-            borderRadius: '50%', border: '1px solid rgba(8,127,140,0.08)',
-            '&::after': { content: '""', position: 'absolute', inset: 35, borderRadius: '50%', border: '1px solid rgba(8,127,140,0.06)' } }} />
-          <Brand adult={adult} />
-        </Box>
         </Box>
       </Box>
-      <Typography component="footer" variant="caption" color="text.secondary" textAlign="center">DyslexiaApp · Administración</Typography>
     </Box>
   );
 }

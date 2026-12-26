@@ -39,7 +39,7 @@ export default function Results() {
   const reset = () => { setSearch(''); setFilterRisk('all'); setFilterResult('all'); setPage(0); };
 
   return <Box>
-    <PageHeader title="Resultados de cribado" description="Explora las evaluaciones, filtra por nivel de riesgo y consulta sus detalles." onRefresh={loadData} loading={loading} />
+    <PageHeader title="Resultados de cribado" description="Cada resultado es orientativo. El nivel medio puede incluir pruebas con y sin alerta." onRefresh={loadData} loading={loading} />
     <LoadError error={error} onRetry={loadData} />
     <Paper sx={{ p: 2.5, mb: 3 }}>
       <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}><FilterAltOutlined fontSize="small" color="primary" /><Typography variant="subtitle2" fontWeight={700}>Filtrar evaluaciones</Typography></Stack>
@@ -47,7 +47,7 @@ export default function Results() {
         <Grid item xs={12} md={5}><TextField fullWidth label="Buscar usuario, actividad o ID" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded fontSize="small" /></InputAdornment> }} /></Grid>
         <Grid item xs={12} sm={6} md={3}><TextField select fullWidth label="Resultado" value={filterResult} onChange={e => { setFilterResult(e.target.value); setPage(0); }}><MenuItem value="all">Todos los resultados</MenuItem><MenuItem value="Con alerta">Con alerta (SÍ)</MenuItem><MenuItem value="Sin alerta">Sin alerta (NO)</MenuItem><MenuItem value="No concluyente">No concluyente</MenuItem></TextField></Grid>
         <Grid item xs={12} sm={6} md={3}><TextField select fullWidth label="Nivel de riesgo" value={filterRisk} onChange={e => { setFilterRisk(e.target.value); setPage(0); }}><MenuItem value="all">Todos los niveles</MenuItem>{['Bajo', 'Medio', 'Alto', 'No concluyente'].map(level => <MenuItem key={level} value={level}>{level}</MenuItem>)}</TextField></Grid>
-        <Grid item xs={12} md={1}><Button onClick={reset} disabled={!search && filterResult === 'all' && filterRisk === 'all'}>Limpiar</Button></Grid>
+        <Grid item xs={12} md={1}><Button sx={{ px: 0, minWidth: 0 }} onClick={reset} disabled={!search && filterResult === 'all' && filterRisk === 'all'}>Limpiar</Button></Grid>
       </Grid>
     </Paper>
     <Paper sx={{ overflow: 'hidden' }}>

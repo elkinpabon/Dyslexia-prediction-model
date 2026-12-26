@@ -97,8 +97,8 @@ export default function ApkUpdates() {
   };
 
   return <>
-    <PageHeader eyebrow="Administración" title="Actualizaciones Android"
-      description="Sube el APK firmado, revisa el borrador y publica la versión que aparecerá en los dispositivos."
+    <PageHeader title="Actualizaciones Android"
+      description="Verifica el instalador y elige cuándo publicarlo."
       onRefresh={load} loading={Boolean(phase)} />
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
     {message && <Alert severity="success" sx={{ mb: 2 }}>{message}</Alert>}
@@ -106,19 +106,27 @@ export default function ApkUpdates() {
       {!data.configured && <Alert severity="warning" sx={{ mb: 2 }}>
         Falta configurar Azure Blob Storage o el certificado de distribución. Aún no se pueden subir APK.
       </Alert>}
-      <Paper component="form" onSubmit={upload} sx={{ p: 3, mb: 3 }}>
+      <Paper component="form" onSubmit={upload} sx={{ p: { xs: 2, sm: 3 }, mb: 3 }}>
         <Stack spacing={2} alignItems="flex-start">
-          <Typography variant="h6">Nueva versión</Typography>
-          <Typography variant="body2" color="text.secondary">
-            Usa el APK universal de DyslexiaApp, firmado para distribución y con un número de compilación mayor.
-          </Typography>
-          <Box>
+          <Stack direction="row" alignItems="center" spacing={1.5}>
+            <img src="/logo.png" width="42" height="42" alt="" />
+            <Box>
+              <Typography variant="h6">Nueva versión</Typography>
+              <Typography variant="body2" color="text.secondary">
+                APK universal firmado · Máximo {data.max_bytes / 1048576} MiB
+                {data.current_version_code != null && ` · Compilación superior a ${data.current_version_code}`}
+              </Typography>
+            </Box>
+          </Stack>
+          <Box sx={{ width: '100%', p: 2, bgcolor: 'background.default', border: '1px dashed #acafc9', borderRadius: 1 }}>
             <Typography component="label" htmlFor="apk-file" variant="subtitle2">Archivo APK</Typography>
             <Box component="input" type="file" id="apk-file" ref={fileInput}
               accept=".apk,application/vnd.android.package-archive" onChange={selectFile}
-              disabled={!data.configured || Boolean(phase)} sx={{ display: 'block', mt: 1, maxWidth: '100%' }} />
+              disabled={!data.configured || Boolean(phase)} sx={{ display: 'block', mt: 1, maxWidth: '100%',
+                '&::file-selector-button': { border: '1px solid #cccde1', borderRadius: 6, p: 1.25,
+                  bgcolor: 'white', color: 'primary.dark', fontWeight: 650, mr: 1, cursor: 'pointer' } }} />
           </Box>
-          <TextField label="Novedades para la persona que usa la app" fullWidth multiline minRows={2}
+          <TextField label="Novedades de la versión" fullWidth multiline minRows={2}
             value={notes} disabled={!data.configured || Boolean(phase) || Boolean(ticket)} inputProps={{ maxLength: 1500 }}
             onChange={event => setNotes(event.target.value)} />
           {phase && <Box role="status" sx={{ width: '100%' }}>
@@ -130,6 +138,7 @@ export default function ApkUpdates() {
           </Button>
         </Stack>
       </Paper>
+      <Typography variant="h6" sx={{ mb: 2 }}>Historial de versiones</Typography>
       {data.releases.length === 0 ? <EmptyState title="Todavía no hay versiones verificadas" /> :
         <TableContainer component={Paper}>
           <Table aria-label="Versiones de Android" sx={{ minWidth: 520 }}>
