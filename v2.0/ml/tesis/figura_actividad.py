@@ -1,6 +1,6 @@
 """Diagrama de actividad del cribado en formato apaisado. uso: python figura_actividad.py CARPETA_FIG
 
-Reproduce el flujo de documentacion/diagramas/11_actividad_cribado del repositorio.
+Reproduce el flujo de «documentacion/diagramas/05 Actividad/Actividad del cribado» del repositorio.
 El lienzo mide lo mismo que la figura en el documento (15,4 cm), de modo que el tamaño de letra es el real.
 """
 import os

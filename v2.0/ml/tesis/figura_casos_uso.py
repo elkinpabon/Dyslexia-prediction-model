@@ -1,6 +1,6 @@
 """Diagrama general de casos de uso en formato apaisado. uso: python figura_casos_uso.py CARPETA_FIG
 
-Resume documentacion/diagramas/03_casos_uso/CU-00_general del repositorio: los 13 casos de uso y sus actores.
+Resume «documentacion/diagramas/01 Casos de uso/CU-00 Diagrama general» del repositorio: los 13 casos de uso y sus actores.
 El lienzo mide lo mismo que la figura en el documento (13 cm), de modo que el tamaño de letra es el real.
 """
 import os
