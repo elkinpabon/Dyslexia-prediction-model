@@ -170,7 +170,7 @@ def historias():
         ('Prioridad', 'Alta o Media, la misma del requisito del que deriva.'),
         ('Criterios de aceptación', 'Situaciones concretas con su resultado esperado.'),
         ('Verificación', 'Pruebas automatizadas y recorridos de extremo a extremo que comprueban la historia.'),
-        ('Estado', 'Todas las historias están implementadas en la aplicación 1.3.14 y verificadas.'),
+        ('Estado', 'Todas las historias están implementadas en la aplicación 1.3.15 y verificadas.'),
     ], anchos=(4.0, 12.0), titulo='Contenido de cada historia')
     d.h2('1.1 Definición de terminado')
     d.lista(['El comportamiento está implementado en la aplicación y en el servicio.',

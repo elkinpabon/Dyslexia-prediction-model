@@ -24,7 +24,8 @@ de Azure y un TXT `asuid` por cada nombre con el identificador de verificación.
 La verificación del despliegue usa las variables `AZURE_APP_URL` (servicio) y
 `AZURE_PANEL_URL` (panel) del repositorio.
 
-El origen de producción de Flutter apunta por defecto a Azure; se puede
+Desde la versión 1.3.15, el origen de producción de Flutter es
+`https://api.dyslexiapp.online/api`; se puede
 sobrescribir con `--dart-define=API_URL=https://<dominio>/api` al compilar.
 Los APK ya instalados conservan su URL anterior. Las claves incluidas en un APK o en
 JavaScript son públicas: `X-Api-Key` no es una barrera de seguridad por sí

@@ -7,7 +7,7 @@ from especificacion import FASES_CRIBADO, HU, JUEGOS, NIVELES, RF, RNF
 from rutas import (ARQUITECTURA, CASOS_DE_USO, DICCIONARIO, NOMBRE_DOCUMENTO, TRAZABILIDAD, diagrama, documento)
 
 VERSIONES = [
-    ('Aplicación móvil', '1.3.14 (compilación 18)', '`v2.0/dyslexia_app/pubspec.yaml`'),
+    ('Aplicación móvil', '1.3.15 (compilación 19)', '`v2.0/dyslexia_app/pubspec.yaml`'),
     ('Modelo de cribado', '5.0.0', '`v2.0/web/backend/ml_artifacts/v5.0.0/model_card.json`'),
     ('Esquema de la base central', '27 tablas', '`v2.0/web/backend/migraciones/esquema_escolar.sql`'),
     ('Esquema de la base local', '7', '`lib/data/services/db/database_service.dart`'),
@@ -309,7 +309,7 @@ def pruebas():
     ], anchos=(3.8, 4.6, 7.6), titulo='Niveles de prueba')
     d.h1('2. Entorno')
     d.tabla(['Elemento', 'Detalle'], [
-        ('Aplicación', 'Versión 1.3.14 con Flutter 3.35.5.'),
+        ('Aplicación', 'Versión 1.3.15 con Flutter 3.35.5.'),
         ('Servicio', 'Python 3.10 con la configuración de pruebas y base de datos en memoria.'),
         ('Modelo', 'Versión 5.0.0.'),
         ('Extremo a extremo', 'Emulador de Android 15 (API 35) en resolución de tableta y de teléfono, con perfiles ficticios.'),
@@ -441,7 +441,7 @@ def despliegue():
     ], titulo='Comprobación de salud', anchos=(4.0, 12.0))
     d.h1('5. Compilación de la aplicación')
     d.tabla(['Paso', 'Acción'], [
-        ('1', 'Fijar la versión en `pubspec.yaml`: `1.3.14+18`.'),
+        ('1', 'Fijar la versión en `pubspec.yaml`: `1.3.15+19`.'),
         ('2', 'Ejecutar `flutter analyze` y `flutter test`.'),
         ('3', 'Compilar con `flutter build apk --release --dart-define=API_URL=https://api.dyslexiapp.online/api --dart-define=API_KEY=<clave>`.'),
         ('4', 'Firmar con el almacén de claves local, que no está en el repositorio.'),
@@ -478,7 +478,7 @@ def memoria():
         ('Quién lo usa', 'El adulto responsable, el docente y el estudiante.'),
         ('Qué entrega', 'Un nivel de riesgo (Bajo, Medio, Alto o No concluyente) con una recomendación y un informe en PDF.'),
         ('Qué no es', 'No es un diagnóstico: orienta sobre la conveniencia de consultar a un especialista.'),
-        ('Versión descrita', 'Aplicación 1.3.14 (compilación 18) y servicio con el modelo 5.0.0.'),
+        ('Versión descrita', 'Aplicación 1.3.15 (compilación 19) y servicio con el modelo 5.0.0.'),
     ], titulo='Ficha del producto', anchos=(3.6, 12.4))
     d.h1('2. Ciclo de vida y entregables')
     d.p('El software se construyó con Scrum, en iteraciones cortas con un incremento funcional en cada una. Los '

@@ -1,6 +1,6 @@
 """Especificación del sistema: actores, requisitos, historias de usuario y casos de uso.
 
-Cada dato describe el comportamiento del sistema construido (aplicación 1.3.14 y
+Cada dato describe el comportamiento del sistema construido (aplicación 1.3.15 y
 servicio con el modelo 5.0.0). Los documentos, la matriz de trazabilidad y los
 diagramas de casos de uso se generan a partir de este archivo.
 """

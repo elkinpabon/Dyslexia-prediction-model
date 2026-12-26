@@ -16,10 +16,10 @@ TITULO_PROYECTO = ('Sistema de detección temprana de dislexia en escritura infa
 INSTITUCION = ('Universidad de las Fuerzas Armadas ESPE', 'Departamento de Ciencias de la Computación', 'Carrera de Software')
 AUTORES = ('Elkin Andrés Pabón González', 'Isaac Alejandro Escobar Rivadeneira')
 TUTOR = 'Ángel Geovanny Cudco Pomaguallo'
-VERSION = '2.3'
+VERSION = '2.4'
 FECHA = '25/12/2026'
 FECHA_LARGA = 'Diciembre de 2026'
-LINEA_BASE = 'Aplicación 1.3.14 (compilación 18) · servicio web con el modelo 5.0.0'
+LINEA_BASE = 'Aplicación 1.3.15 (compilación 19) · servicio web con el modelo 5.0.0'
 HISTORIAL = [
     ('1.0', '22/12/2026', 'Primera emisión de los entregables.'),
     ('1.1', '22/12/2026', 'Reorganización en una carpeta por documento y por diagrama.'),
@@ -28,6 +28,7 @@ HISTORIAL = [
     ('2.1', '25/12/2026', 'Carpetas y archivos con nombres descriptivos; modelo entidad-relación explicado por partes.'),
     ('2.2', '25/12/2026', 'Canalización separada: el servicio se despliega solo cuando cambia su código.'),
     ('2.3', '25/12/2026', 'Dominio propio del servicio.'),
+    ('2.4', '25/12/2026', 'Aplicación 1.3.15, que usa el dominio propio del servicio.'),
 ]
 GRIS, GRIS_CLARO, NEGRO = 'D9D9D9', 'F2F2F2', RGBColor(0, 0, 0)
 ANCHO_VERTICAL, ANCHO_HORIZONTAL = 16.0, 24.7

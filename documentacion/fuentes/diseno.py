@@ -90,7 +90,7 @@ def arquitectura():
     d.h1('4. Vista de despliegue')
     d.figura(diagrama(ARQUITECTURA, 'Diagrama de despliegue'), 'Diagrama de despliegue', ancho=16.0)
     d.tabla(['Nodo', 'Qué ejecuta', 'Detalle'], [
-        ('Dispositivo Android', 'Aplicación 1.3.14', 'Base SQLite, preferencias y almacenamiento cifrado.'),
+        ('Dispositivo Android', 'Aplicación 1.3.15', 'Base SQLite, preferencias y almacenamiento cifrado.'),
         ('Azure Container Apps', 'Servicio web y modelo 5.0.0', 'Contenedor con Gunicorn, un proceso de cuatro hilos, puerto 8080; se detiene sin tráfico.'),
         ('Azure Container Registry', 'Imágenes del servicio', 'Una imagen por cada cambio desplegado del servicio.'),
         ('TiDB Cloud', 'Base de datos central', 'Conexión con TLS y certificado verificado.'),
