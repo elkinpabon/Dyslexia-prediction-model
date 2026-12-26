@@ -3,11 +3,11 @@
 from formato import Documento
 from rutas import captura, documento
 
-ANCHO, ANCHO_DIALOGO = 13.0, 12.0
+ANCHO, ANCHO_DIALOGO = 13.0, 10.0
 
 
 def _app(d, nombre, pie, ancho=ANCHO):
-    d.figura(captura('app', nombre), pie, ancho=ancho, alto_max=11.5)
+    d.figura(captura('app', nombre), pie, ancho=ancho, alto_max=11.5 if nombre == 'informe' else 8.2)
 
 
 def _panel(d, nombre, pie, ancho=14.0):
