@@ -13,7 +13,6 @@ from docx.shared import Cm, Pt, RGBColor
 PROYECTO = 'DyslexiaApp'
 TITULO_PROYECTO = ('Sistema de detección temprana de dislexia en escritura infantil mediante '
                    'procesamiento de lenguaje natural y redes neuronales')
-INSTITUCION = ('Universidad de las Fuerzas Armadas ESPE', 'Departamento de Ciencias de la Computación', 'Carrera de Software')
 AUTORES = ('Elkin Andrés Pabón González', 'Isaac Alejandro Escobar Rivadeneira')
 TUTOR = 'Ángel Geovanny Cudco Pomaguallo'
 VERSION = '2.4'
@@ -215,38 +214,32 @@ class Documento:
 
     def _portada(self):
         doc = self.doc
-        for i, linea in enumerate(INSTITUCION):
+
+        def parrafo(texto='', tam=10, negrita=False, alineacion=WD_ALIGN_PARAGRAPH.LEFT, despues=4):
             p = doc.add_paragraph()
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            p.paragraph_format.space_after = Pt(2)
-            corrida = p.add_run(linea)
-            corrida.bold = i == 0
-            corrida.font.size = Pt(13 if i == 0 else 11)
-        p = doc.add_paragraph()
-        p.paragraph_format.space_before = Pt(120)
-        p.paragraph_format.space_after = Pt(4)
-        corrida = p.add_run(PROYECTO)
-        corrida.bold = True
-        corrida.font.size = Pt(13)
-        _linea(p, 'top', grosor=18, espacio=10)
-        p = doc.add_paragraph(self.titulo, style='Title')
-        p.paragraph_format.space_after = Pt(10)
-        p = doc.add_paragraph()
-        p.paragraph_format.space_after = Pt(14)
-        p.add_run(TITULO_PROYECTO).font.size = Pt(10.5)
-        _linea(p, 'bottom', grosor=6, espacio=12)
+            p.alignment = alineacion
+            p.paragraph_format.left_indent = Cm(6.6)
+            p.paragraph_format.right_indent = Cm(-1.6)
+            p.paragraph_format.space_after = Pt(despues)
+            if texto:
+                corrida = p.add_run(texto)
+                corrida.bold = negrita
+                corrida.font.size = Pt(tam)
+            return p
+
+        parrafo(despues=0).paragraph_format.line_spacing = Pt(152)
+        titulo = parrafo(self.titulo, tam=17, negrita=True, despues=10)
+        _linea(titulo, 'top', grosor=18, espacio=12)
+        parrafo(f'Proyecto: {PROYECTO}', tam=14, negrita=True, alineacion=WD_ALIGN_PARAGRAPH.CENTER)
+        parrafo(TITULO_PROYECTO, alineacion=WD_ALIGN_PARAGRAPH.CENTER, despues=12)
         datos = [('Código', self.codigo), ('Versión', f'{VERSION} ({FECHA})'), ('Autores', ' · '.join(AUTORES)),
-                 ('Tutor', TUTOR)]
+                  ('Tutor', TUTOR)]
         for etiqueta, valor in datos:
-            p = doc.add_paragraph()
-            p.paragraph_format.space_after = Pt(2)
-            p.paragraph_format.tab_stops.add_tab_stop(Cm(2.6))
-            p.add_run(f'{etiqueta}\t').bold = True
-            p.add_run(valor)
-        p = doc.add_paragraph()
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p.paragraph_format.space_before = Pt(190)
-        p.add_run(f'Sangolquí · {FECHA_LARGA}').font.size = Pt(10.5)
+            p = parrafo(f'{etiqueta}: ', tam=9, negrita=True, despues=2)
+            p.add_run(valor).font.size = Pt(9)
+        parrafo(despues=0).paragraph_format.line_spacing = Pt(224)
+        fecha = parrafo(f'Sangolquí · {FECHA_LARGA}', tam=9, alineacion=WD_ALIGN_PARAGRAPH.RIGHT, despues=0)
+        _linea(fecha, 'top', grosor=18, espacio=9)
         doc.add_page_break()
 
     def _control(self, proposito):
