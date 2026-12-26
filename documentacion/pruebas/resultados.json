@@ -1,0 +1,2545 @@
+{
+  "consistencia": {
+    "casos": 220,
+    "diferencia_maxima": 4.9820870080811985e-05,
+    "dentro_de_tolerancia": 220,
+    "tolerancia": 5e-05,
+    "etiquetas_iguales": 220,
+    "version": "5.3.0",
+    "niveles": {
+      "Medio con alerta": 40,
+      "Alto con alerta": 48,
+      "Medio sin alerta": 61,
+      "Bajo sin alerta": 70,
+      "No concluyente sin alerta": 1
+    }
+  },
+  "latencia_secuencial": {
+    "solicitudes": 500,
+    "correctas": 500,
+    "errores": 0,
+    "mediana_ms": 74.60084999911487,
+    "p95_ms": 329.2431450041474,
+    "p99_ms": 957.3903770005551,
+    "minimo_ms": 55.44559999543708,
+    "maximo_ms": 5337.362400008715,
+    "inferencia_mediana_ms": 71.85,
+    "inferencia_p95_ms": 325.87999999999977,
+    "segundos": 63.411835400009295,
+    "por_segundo": 7.884963380194586,
+    "bytes_peticion": 1777
+  },
+  "latencia_concurrente_4": {
+    "solicitudes": 400,
+    "correctas": 400,
+    "errores": 0,
+    "mediana_ms": 429.4639500003541,
+    "p95_ms": 2703.261284995824,
+    "p99_ms": 11199.509489994522,
+    "minimo_ms": 292.0746999880066,
+    "maximo_ms": 14597.727300002589,
+    "inferencia_mediana_ms": 420.04999999999995,
+    "inferencia_p95_ms": 2696.985,
+    "segundos": 99.70812480000313,
+    "por_segundo": 4.01170918420469,
+    "bytes_peticion": 1777
+  },
+  "latencia_concurrente_8": {
+    "solicitudes": 400,
+    "correctas": 400,
+    "errores": 0,
+    "mediana_ms": 843.3830499998294,
+    "p95_ms": 4230.032340004981,
+    "p99_ms": 22245.48734000053,
+    "minimo_ms": 239.37409999780357,
+    "maximo_ms": 26206.281400009175,
+    "inferencia_mediana_ms": 820.05,
+    "inferencia_p95_ms": 4226.0199999999995,
+    "segundos": 83.98165180000069,
+    "por_segundo": 4.762945136547037,
+    "bytes_peticion": 1777
+  },
+  "latencia_concurrente_16": {
+    "solicitudes": 400,
+    "correctas": 400,
+    "errores": 0,
+    "mediana_ms": 2205.488999999943,
+    "p95_ms": 6194.570310002018,
+    "p99_ms": 6795.51520101202,
+    "minimo_ms": 758.6047999939183,
+    "maximo_ms": 7533.114099991508,
+    "inferencia_mediana_ms": 1077.9,
+    "inferencia_p95_ms": 2725.0299999999993,
+    "segundos": 66.4384097000002,
+    "por_segundo": 6.02061370532773,
+    "bytes_peticion": 1777
+  },
+  "entorno": {
+    "so": "Windows-10-10.0.26100-SP0",
+    "procesador": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+    "nucleos": 16,
+    "python": "3.10.11",
+    "flask": "3.0.0",
+    "scikit_learn": "1.7.2",
+    "waitress": "3.0.2",
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "base": "SQLite en memoria (TestingConfig)"
+  },
+  "casos": [
+    [
+      "ML-001",
+      "test_audit_mlp.py",
+      "test_no_counts_empty_alert_set_or_splits_tied_scores",
+      "Aprobada"
+    ],
+    [
+      "ML-002",
+      "test_audit_mlp.py",
+      "test_reports_false_negatives_even_with_perfect_precision",
+      "Aprobada"
+    ],
+    [
+      "ML-003",
+      "test_benchmark_dytective_transfer.py",
+      "test_no_tablet_rows_can_enter_training_or_threshold_selection",
+      "Aprobada"
+    ],
+    [
+      "ML-004",
+      "test_experiment_mlp_precision.py",
+      "test_threshold_requires_at_least_five_alerts_and_counts_ties",
+      "Aprobada"
+    ],
+    [
+      "ML-005",
+      "test_experiment_mlp_precision.py",
+      "test_no_alerts_do_not_count_as_perfect_precision",
+      "Aprobada"
+    ],
+    [
+      "ML-006",
+      "test_experiment_tablet_mlp.py",
+      "test_threshold_does_not_trade_away_recall_for_perfect_precision",
+      "Aprobada"
+    ],
+    [
+      "ML-007",
+      "test_experiment_tablet_mlp.py",
+      "test_round_without_attempts_is_missing_not_incorrect",
+      "Aprobada"
+    ],
+    [
+      "ML-008",
+      "test_ml_core.py",
+      "test_missing_rounds_are_nan_not_zero",
+      "Aprobada"
+    ],
+    [
+      "ML-009",
+      "test_ml_core.py",
+      "test_demographics_encoding",
+      "Aprobada"
+    ],
+    [
+      "ML-010",
+      "test_ml_core.py",
+      "test_accuracy_derived_when_absent",
+      "Aprobada"
+    ],
+    [
+      "ML-011",
+      "test_ml_core.py",
+      "test_output_matches_contract",
+      "Aprobada"
+    ],
+    [
+      "ML-012",
+      "test_ml_core.py",
+      "test_aggregates_with_partial_rounds",
+      "Aprobada"
+    ],
+    [
+      "ML-013",
+      "test_ml_core.py",
+      "test_perfect_and_poor_performers_separate",
+      "Aprobada"
+    ],
+    [
+      "ML-014",
+      "test_ml_core.py",
+      "test_no_positional_features_in_model_input",
+      "Aprobada"
+    ],
+    [
+      "ML-015",
+      "test_ml_core.py",
+      "test_vectorized_matches_single_row",
+      "Aprobada"
+    ],
+    [
+      "ML-016",
+      "test_ml_core.py",
+      "test_valid_payload_passes",
+      "Aprobada"
+    ],
+    [
+      "ML-017",
+      "test_ml_core.py",
+      "test_rejects_missing_user",
+      "Aprobada"
+    ],
+    [
+      "ML-018",
+      "test_ml_core.py",
+      "test_rejects_ages_outside_7_to_12[6]",
+      "Aprobada"
+    ],
+    [
+      "ML-019",
+      "test_ml_core.py",
+      "test_rejects_ages_outside_7_to_12[13]",
+      "Aprobada"
+    ],
+    [
+      "ML-020",
+      "test_ml_core.py",
+      "test_rejects_ages_outside_7_to_12[99]",
+      "Aprobada"
+    ],
+    [
+      "ML-021",
+      "test_ml_core.py",
+      "test_rejects_ages_outside_7_to_12[None]",
+      "Aprobada"
+    ],
+    [
+      "ML-022",
+      "test_ml_core.py",
+      "test_accepts_age_limits[7]",
+      "Aprobada"
+    ],
+    [
+      "ML-023",
+      "test_ml_core.py",
+      "test_accepts_age_limits[12]",
+      "Aprobada"
+    ],
+    [
+      "ML-024",
+      "test_ml_core.py",
+      "test_rejects_too_few_rounds",
+      "Aprobada"
+    ],
+    [
+      "ML-025",
+      "test_ml_core.py",
+      "test_rejects_negative_metrics",
+      "Aprobada"
+    ],
+    [
+      "ML-026",
+      "test_ml_core.py",
+      "test_rejects_more_than_32_rounds",
+      "Aprobada"
+    ],
+    [
+      "ML-027",
+      "test_ml_core.py",
+      "test_accepts_exactly_32_rounds",
+      "Aprobada"
+    ],
+    [
+      "ML-028",
+      "test_ml_core.py",
+      "test_umbral_garantiza_recall_objetivo",
+      "Aprobada"
+    ],
+    [
+      "ML-029",
+      "test_ml_core.py",
+      "test_umbral_es_el_mas_alto_posible",
+      "Aprobada"
+    ],
+    [
+      "ML-030",
+      "test_ml_core.py",
+      "test_objetivo_inalcanzable_devuelve_umbral_minimo",
+      "Aprobada"
+    ],
+    [
+      "ML-031",
+      "test_train_ensemble.py",
+      "test_threshold_is_the_highest_that_keeps_the_recall",
+      "Aprobada"
+    ],
+    [
+      "ML-032",
+      "test_train_ensemble.py",
+      "test_app_population_is_tablet_from_7_to_12",
+      "Aprobada"
+    ],
+    [
+      "ML-033",
+      "test_train_ensemble.py",
+      "test_skill_accuracy_uses_only_its_tasks",
+      "Aprobada"
+    ],
+    [
+      "ML-034",
+      "test_train_ensemble.py",
+      "test_failing_half_is_never_lower_risk_than_doing_well",
+      "Aprobada"
+    ],
+    [
+      "ML-035",
+      "test_train_ensemble.py",
+      "test_bundle_keeps_the_service_contract",
+      "Aprobada"
+    ],
+    [
+      "ML-036",
+      "test_train_mobile_mlp.py",
+      "test_training_export_and_backend_loading_with_synthetic_fixture[False]",
+      "Aprobada"
+    ],
+    [
+      "ML-037",
+      "test_train_mobile_mlp.py",
+      "test_training_export_and_backend_loading_with_synthetic_fixture[True]",
+      "Aprobada"
+    ],
+    [
+      "ML-038",
+      "test_train_mobile_mlp.py",
+      "test_external_gate_rejects_perfect_precision_on_too_few_alerts",
+      "Aprobada"
+    ],
+    [
+      "ML-039",
+      "test_train_mobile_mlp.py",
+      "test_rejects_wrong_round_count_and_shared_participant",
+      "Aprobada"
+    ],
+    [
+      "API-001",
+      "test_api.py",
+      "test_health_no_requiere_api_key",
+      "Aprobada"
+    ],
+    [
+      "API-002",
+      "test_api.py",
+      "test_endpoints_rechazan_sin_api_key",
+      "Aprobada"
+    ],
+    [
+      "API-003",
+      "test_api.py",
+      "test_endpoints_rechazan_api_key_invalida",
+      "Aprobada"
+    ],
+    [
+      "API-004",
+      "test_api.py",
+      "test_health_reporta_modelo_cargado",
+      "Aprobada"
+    ],
+    [
+      "API-005",
+      "test_api.py",
+      "test_health_devuelve_503_si_el_modelo_no_esta_disponible",
+      "Aprobada"
+    ],
+    [
+      "API-006",
+      "test_api.py",
+      "test_model_info_expone_model_card",
+      "Aprobada"
+    ],
+    [
+      "API-007",
+      "test_api.py",
+      "test_evaluacion_exitosa_contrato_completo",
+      "Aprobada"
+    ],
+    [
+      "API-008",
+      "test_api.py",
+      "test_rechaza_payload_sin_user",
+      "Aprobada"
+    ],
+    [
+      "API-009",
+      "test_api.py",
+      "test_rechaza_pocas_rondas",
+      "Aprobada"
+    ],
+    [
+      "API-010",
+      "test_api.py",
+      "test_rechaza_mas_de_32_rondas",
+      "Aprobada"
+    ],
+    [
+      "API-011",
+      "test_api.py",
+      "test_acepta_exactamente_32_rondas",
+      "Aprobada"
+    ],
+    [
+      "API-012",
+      "test_api.py",
+      "test_rechaza_edad_invalida",
+      "Aprobada"
+    ],
+    [
+      "API-013",
+      "test_api.py",
+      "test_edad_fuera_de_rango_de_entrenamiento_advierte",
+      "Aprobada"
+    ],
+    [
+      "API-014",
+      "test_api.py",
+      "test_umbral_por_subgrupo_de_lengua_nativa",
+      "Aprobada"
+    ],
+    [
+      "API-015",
+      "test_api.py",
+      "test_predict_sin_persistencia",
+      "Aprobada"
+    ],
+    [
+      "API-016",
+      "test_api.py",
+      "test_evaluacion_persiste_resultado",
+      "Aprobada"
+    ],
+    [
+      "API-017",
+      "test_api.py",
+      "test_login_correcto_emite_token",
+      "Aprobada"
+    ],
+    [
+      "API-018",
+      "test_api.py",
+      "test_login_credenciales_incorrectas",
+      "Aprobada"
+    ],
+    [
+      "API-019",
+      "test_api.py",
+      "test_datos_de_menores_requieren_token_admin",
+      "Aprobada"
+    ],
+    [
+      "API-020",
+      "test_api.py",
+      "test_token_invalido_rechazado",
+      "Aprobada"
+    ],
+    [
+      "API-021",
+      "test_api.py",
+      "test_listados_accesibles_con_token",
+      "Aprobada"
+    ],
+    [
+      "API-022",
+      "test_api.py",
+      "test_paginacion_de_resultados",
+      "Aprobada"
+    ],
+    [
+      "API-023",
+      "test_api.py",
+      "test_crear_usuario_valida_payload",
+      "Aprobada"
+    ],
+    [
+      "API-024",
+      "test_apk_updates.py",
+      "test_only_admin_can_upload_and_publish",
+      "Aprobada"
+    ],
+    [
+      "API-025",
+      "test_apk_updates.py",
+      "test_renovar_revision_del_panel_invalida_sesiones_anteriores",
+      "Aprobada"
+    ],
+    [
+      "API-026",
+      "test_apk_updates.py",
+      "test_published_release_is_downloadable_and_requires_newer_version",
+      "Aprobada"
+    ],
+    [
+      "API-027",
+      "test_apk_updates.py",
+      "test_pausa_bloquea_escrituras_y_mantiene_lectura",
+      "Aprobada"
+    ],
+    [
+      "API-028",
+      "test_apk_updates.py",
+      "test_rejects_truncated_or_wrong_signature",
+      "Aprobada"
+    ],
+    [
+      "API-029",
+      "test_apk_updates.py",
+      "test_inspection_checks_identity_distribution_and_signature",
+      "Aprobada"
+    ],
+    [
+      "API-030",
+      "test_apk_updates.py",
+      "test_blob_links_are_scoped_to_one_private_object_and_https",
+      "Aprobada"
+    ],
+    [
+      "API-031",
+      "test_database_config.py",
+      "test_sqlite_without_remote_configuration",
+      "Aprobada"
+    ],
+    [
+      "API-032",
+      "test_database_config.py",
+      "test_remote_password_is_encoded_and_tls_is_verified",
+      "Aprobada"
+    ],
+    [
+      "API-033",
+      "test_database_config.py",
+      "test_invalid_remote_configuration_never_falls_back_silently[values0]",
+      "Aprobada"
+    ],
+    [
+      "API-034",
+      "test_database_config.py",
+      "test_invalid_remote_configuration_never_falls_back_silently[values1]",
+      "Aprobada"
+    ],
+    [
+      "API-035",
+      "test_database_config.py",
+      "test_invalid_remote_configuration_never_falls_back_silently[values2]",
+      "Aprobada"
+    ],
+    [
+      "API-036",
+      "test_database_config.py",
+      "test_invalid_remote_configuration_never_falls_back_silently[values3]",
+      "Aprobada"
+    ],
+    [
+      "API-037",
+      "test_database_config.py",
+      "test_invalid_remote_configuration_never_falls_back_silently[values4]",
+      "Aprobada"
+    ],
+    [
+      "API-038",
+      "test_database_config.py",
+      "test_invalid_remote_configuration_never_falls_back_silently[values5]",
+      "Aprobada"
+    ],
+    [
+      "API-039",
+      "test_database_config.py",
+      "test_invalid_remote_configuration_never_falls_back_silently[values6]",
+      "Aprobada"
+    ],
+    [
+      "API-040",
+      "test_database_config.py",
+      "test_invalid_remote_configuration_never_falls_back_silently[values7]",
+      "Aprobada"
+    ],
+    [
+      "API-041",
+      "test_database_config.py",
+      "test_unit_tests_do_not_inherit_tidb_credentials_or_connection_options",
+      "Aprobada"
+    ],
+    [
+      "API-042",
+      "test_database_config.py",
+      "test_health_reports_database_failure_without_exposing_details",
+      "Aprobada"
+    ],
+    [
+      "API-043",
+      "test_inference.py",
+      "test_failing_almost_everything_is_never_low[24]",
+      "Aprobada"
+    ],
+    [
+      "API-044",
+      "test_inference.py",
+      "test_failing_almost_everything_is_never_low[28]",
+      "Aprobada"
+    ],
+    [
+      "API-045",
+      "test_inference.py",
+      "test_failing_almost_everything_is_never_low[32]",
+      "Aprobada"
+    ],
+    [
+      "API-046",
+      "test_inference.py",
+      "test_risk_grows_with_failed_tasks",
+      "Aprobada"
+    ],
+    [
+      "API-047",
+      "test_inference.py",
+      "test_failing_almost_everything_is_inconclusive[24]",
+      "Aprobada"
+    ],
+    [
+      "API-048",
+      "test_inference.py",
+      "test_failing_almost_everything_is_inconclusive[28]",
+      "Aprobada"
+    ],
+    [
+      "API-049",
+      "test_inference.py",
+      "test_failing_almost_everything_is_inconclusive[32]",
+      "Aprobada"
+    ],
+    [
+      "API-050",
+      "test_inference.py",
+      "test_perfect_answers_keep_low_level",
+      "Aprobada"
+    ],
+    [
+      "API-051",
+      "test_inference.py",
+      "test_atypical_pattern_without_alert_is_inconclusive",
+      "Aprobada"
+    ],
+    [
+      "API-052",
+      "test_inference.py",
+      "test_strong_performance_is_not_inconclusive",
+      "Aprobada"
+    ],
+    [
+      "API-053",
+      "test_inference.py",
+      "test_typical_patterns_keep_their_level",
+      "Aprobada"
+    ],
+    [
+      "API-054",
+      "test_inference.py",
+      "test_alert_is_kept_below_training_range",
+      "Aprobada"
+    ],
+    [
+      "API-055",
+      "test_learning.py",
+      "test_classroom_and_assignment_permissions",
+      "Aprobada"
+    ],
+    [
+      "API-056",
+      "test_learning.py",
+      "test_code_is_single_use_and_transfer_revokes_previous_device",
+      "Aprobada"
+    ],
+    [
+      "API-057",
+      "test_learning.py",
+      "test_expired_code_and_attempt_limit",
+      "Aprobada"
+    ],
+    [
+      "API-058",
+      "test_learning.py",
+      "test_submission_persists_without_model_and_retries_once",
+      "Aprobada"
+    ],
+    [
+      "API-059",
+      "test_learning.py",
+      "test_random_order_reaches_model_in_bank_order",
+      "Aprobada"
+    ],
+    [
+      "API-060",
+      "test_learning.py",
+      "test_practice_does_not_invoke_prediction",
+      "Aprobada"
+    ],
+    [
+      "API-061",
+      "test_learning.py",
+      "test_creates_profile_in_owned_classroom_and_cancellation_revokes_session",
+      "Aprobada"
+    ],
+    [
+      "API-062",
+      "test_mobile_auth.py",
+      "test_register_hashes_password_and_tokens_without_leaking_them",
+      "Aprobada"
+    ],
+    [
+      "API-063",
+      "test_mobile_auth.py",
+      "test_mantenimiento_bloquea_apis_sin_afectar_salud",
+      "Aprobada"
+    ],
+    [
+      "API-064",
+      "test_mobile_auth.py",
+      "test_login_survives_a_new_client_and_normalizes_username",
+      "Aprobada"
+    ],
+    [
+      "API-065",
+      "test_mobile_auth.py",
+      "test_registration_never_claims_an_existing_legacy_profile_by_id_or_name",
+      "Aprobada"
+    ],
+    [
+      "API-066",
+      "test_mobile_auth.py",
+      "test_duplicate_user_and_email_do_not_overwrite_password",
+      "Aprobada"
+    ],
+    [
+      "API-067",
+      "test_mobile_auth.py",
+      "test_wrong_password_and_missing_account_have_the_same_response",
+      "Aprobada"
+    ],
+    [
+      "API-068",
+      "test_mobile_auth.py",
+      "test_refresh_rotates_both_tokens_and_revokes_old_values",
+      "Aprobada"
+    ],
+    [
+      "API-069",
+      "test_mobile_auth.py",
+      "test_expired_access_refresh_and_logout_are_enforced",
+      "Aprobada"
+    ],
+    [
+      "API-070",
+      "test_mobile_auth.py",
+      "test_children_and_results_are_isolated_between_tutors",
+      "Aprobada"
+    ],
+    [
+      "API-071",
+      "test_mobile_auth.py",
+      "test_mobile_session_cannot_use_admin_endpoints",
+      "Aprobada"
+    ],
+    [
+      "API-072",
+      "test_mobile_auth.py",
+      "test_evaluation_uses_authenticated_owner_and_rejects_another_child",
+      "Aprobada"
+    ],
+    [
+      "API-073",
+      "test_mobile_auth.py",
+      "test_neural_bundle_evaluates_mobile_screening[31-400]",
+      "Aprobada"
+    ],
+    [
+      "API-074",
+      "test_mobile_auth.py",
+      "test_neural_bundle_evaluates_mobile_screening[32-200]",
+      "Aprobada"
+    ],
+    [
+      "API-075",
+      "test_mobile_auth.py",
+      "test_neural_bundle_evaluates_mobile_screening[33-400]",
+      "Aprobada"
+    ],
+    [
+      "API-076",
+      "test_mobile_auth.py",
+      "test_delete_account_cascades_profiles_results_rounds_and_sessions",
+      "Aprobada"
+    ],
+    [
+      "API-077",
+      "test_mobile_auth.py",
+      "test_password_reset_requires_an_emailed_one_time_token_and_revokes_sessions",
+      "Aprobada"
+    ],
+    [
+      "API-078",
+      "test_mobile_auth.py",
+      "test_la_sesion_puede_renovarse_y_revocarse",
+      "Aprobada"
+    ],
+    [
+      "API-079",
+      "test_mobile_auth.py",
+      "test_reset_without_smtp_is_explicit_and_never_returns_a_token",
+      "Aprobada"
+    ],
+    [
+      "API-080",
+      "test_mobile_auth.py",
+      "test_recovery_email_has_text_html_and_inline_app_icon",
+      "Aprobada"
+    ],
+    [
+      "API-081",
+      "test_mobile_auth.py",
+      "test_auth_attempts_are_rate_limited",
+      "Aprobada"
+    ],
+    [
+      "API-082",
+      "test_mobile_auth.py",
+      "test_resolving_a_mobile_identity_uses_one_database_query",
+      "Aprobada"
+    ],
+    [
+      "API-083",
+      "test_mobile_auth.py",
+      "test_perfiles_solo_de_7_a_12_anos",
+      "Aprobada"
+    ],
+    [
+      "API-084",
+      "test_mobile_auth.py",
+      "test_edad_cumplida_en_el_limite",
+      "Aprobada"
+    ],
+    [
+      "API-085",
+      "test_mobile_auth.py",
+      "test_perfil_antiguo_fuera_de_rango_no_inicia_cribado",
+      "Aprobada"
+    ],
+    [
+      "API-086",
+      "test_mobile_auth.py",
+      "test_reenviar_la_misma_prueba_no_duplica_el_resultado",
+      "Aprobada"
+    ],
+    [
+      "API-087",
+      "test_modelo_escolar_tidb.py",
+      "test_todas_las_tablas_del_modelo_existen",
+      "Omitida"
+    ],
+    [
+      "API-088",
+      "test_modelo_escolar_tidb.py",
+      "test_asignacion_ronda_codigo_y_sesion_respetan_su_alumno",
+      "Omitida"
+    ],
+    [
+      "API-089",
+      "test_modelo_escolar_tidb.py",
+      "test_canal_apk_referencia_una_version_existente",
+      "Omitida"
+    ],
+    [
+      "API-090",
+      "test_modelo_escolar_tidb.py",
+      "test_app_en_esquema_de_27_tablas",
+      "Omitida"
+    ],
+    [
+      "API-091",
+      "test_panel_serving.py",
+      "test_panel_and_spa_fallback",
+      "Aprobada"
+    ],
+    [
+      "API-092",
+      "test_speech.py",
+      "test_speech_requires_api_key",
+      "Aprobada"
+    ],
+    [
+      "API-093",
+      "test_speech.py",
+      "test_invalid_speech_never_calls_provider[None]",
+      "Aprobada"
+    ],
+    [
+      "API-094",
+      "test_speech.py",
+      "test_invalid_speech_never_calls_provider[payload1]",
+      "Aprobada"
+    ],
+    [
+      "API-095",
+      "test_speech.py",
+      "test_invalid_speech_never_calls_provider[payload2]",
+      "Aprobada"
+    ],
+    [
+      "API-096",
+      "test_speech.py",
+      "test_invalid_speech_never_calls_provider[payload3]",
+      "Aprobada"
+    ],
+    [
+      "API-097",
+      "test_speech.py",
+      "test_invalid_speech_never_calls_provider[payload4]",
+      "Aprobada"
+    ],
+    [
+      "API-098",
+      "test_speech.py",
+      "test_invalid_speech_never_calls_provider[payload5]",
+      "Aprobada"
+    ],
+    [
+      "API-099",
+      "test_speech.py",
+      "test_invalid_speech_never_calls_provider[payload6]",
+      "Aprobada"
+    ],
+    [
+      "API-100",
+      "test_speech.py",
+      "test_invalid_speech_never_calls_provider[payload7]",
+      "Aprobada"
+    ],
+    [
+      "API-101",
+      "test_speech.py",
+      "test_invalid_speech_never_calls_provider[payload8]",
+      "Aprobada"
+    ],
+    [
+      "API-102",
+      "test_speech.py",
+      "test_invalid_speech_never_calls_provider[payload9]",
+      "Aprobada"
+    ],
+    [
+      "API-103",
+      "test_speech.py",
+      "test_invalid_speech_never_calls_provider[payload10]",
+      "Aprobada"
+    ],
+    [
+      "API-104",
+      "test_speech.py",
+      "test_invalid_speech_never_calls_provider[payload11]",
+      "Aprobada"
+    ],
+    [
+      "API-105",
+      "test_speech.py",
+      "test_lumi_returns_wav_and_reuses_identical_instructions",
+      "Aprobada"
+    ],
+    [
+      "API-106",
+      "test_speech.py",
+      "test_cache_distinguishes_speed",
+      "Aprobada"
+    ],
+    [
+      "API-107",
+      "test_speech.py",
+      "test_missing_key_does_not_call_provider",
+      "Aprobada"
+    ],
+    [
+      "API-108",
+      "test_speech.py",
+      "test_provider_failure_is_retryable_and_not_cached",
+      "Aprobada"
+    ],
+    [
+      "API-109",
+      "test_speech.py",
+      "test_empty_audio_is_not_success",
+      "Aprobada"
+    ],
+    [
+      "API-110",
+      "test_speech.py",
+      "test_plan_restriction_is_explicit_instead_of_a_connection_error",
+      "Aprobada"
+    ],
+    [
+      "API-111",
+      "test_speech.py",
+      "test_voice_status_does_not_generate_audio",
+      "Aprobada"
+    ],
+    [
+      "API-112",
+      "test_speech.py",
+      "test_wav_keeps_headroom_and_smooths_edges_without_amplifying",
+      "Aprobada"
+    ],
+    [
+      "API-113",
+      "test_speech.py",
+      "test_wav_rejects_incomplete_pcm[]",
+      "Aprobada"
+    ],
+    [
+      "API-114",
+      "test_speech.py",
+      "test_wav_rejects_incomplete_pcm[\\x01]",
+      "Aprobada"
+    ],
+    [
+      "API-115",
+      "test_speech.py",
+      "test_wav_rejects_incomplete_pcm[\\x01\\x00\\x01]",
+      "Aprobada"
+    ],
+    [
+      "API-116",
+      "test_speech.py",
+      "test_different_phrases_do_not_wait_for_a_global_generation_lock",
+      "Aprobada"
+    ],
+    [
+      "API-117",
+      "test_speech.py",
+      "test_persistent_cache_survives_a_new_service_without_provider_calls",
+      "Aprobada"
+    ],
+    [
+      "API-118",
+      "test_speech.py",
+      "test_unwritable_cache_does_not_disable_speech",
+      "Aprobada"
+    ],
+    [
+      "API-119",
+      "test_speech.py",
+      "test_letters_are_always_named_in_spanish[b-be]",
+      "Aprobada"
+    ],
+    [
+      "API-120",
+      "test_speech.py",
+      "test_letters_are_always_named_in_spanish[W-doble ve]",
+      "Aprobada"
+    ],
+    [
+      "API-121",
+      "test_speech.py",
+      "test_letters_are_always_named_in_spanish[\\xf1-e\\xf1e]",
+      "Aprobada"
+    ],
+    [
+      "API-122",
+      "test_speech.py",
+      "test_letters_are_always_named_in_spanish[y-i griega]",
+      "Aprobada"
+    ],
+    [
+      "API-123",
+      "test_speech.py",
+      "test_letters_are_always_named_in_spanish[ku-cu]",
+      "Aprobada"
+    ],
+    [
+      "API-124",
+      "test_speech.py",
+      "test_letters_are_always_named_in_spanish[ve-uve]",
+      "Aprobada"
+    ],
+    [
+      "API-125",
+      "test_speech.py",
+      "test_letters_are_always_named_in_spanish[Busca todas las letras b.-Busca todas las letras be.]",
+      "Aprobada"
+    ],
+    [
+      "API-126",
+      "test_speech.py",
+      "test_letters_are_always_named_in_spanish[\\xa1Casi! Era la letra q-\\xa1Casi! Era la letra cu]",
+      "Aprobada"
+    ],
+    [
+      "API-127",
+      "test_speech.py",
+      "test_letters_are_always_named_in_spanish[Toca SIN ERROR-Toca sin error]",
+      "Aprobada"
+    ],
+    [
+      "API-128",
+      "test_speech.py",
+      "test_letters_are_always_named_in_spanish[La letra intrusa y la palabra-La letra intrusa y la palabra]",
+      "Aprobada"
+    ],
+    [
+      "API-129",
+      "test_speech.py",
+      "test_letters_are_always_named_in_spanish[Observa las letras y los n\\xfameros-Observa las letras y los n\\xfameros]",
+      "Aprobada"
+    ],
+    [
+      "API-130",
+      "test_speech.py",
+      "test_letters_are_always_named_in_spanish[Es la letra y.-Es la letra i griega.]",
+      "Aprobada"
+    ],
+    [
+      "API-131",
+      "test_speech.py",
+      "test_letters_are_always_named_in_spanish[casa-casa]",
+      "Aprobada"
+    ],
+    [
+      "API-132",
+      "test_speech.py",
+      "test_every_letter_reaches_the_provider_as_a_spanish_name",
+      "Aprobada"
+    ],
+    [
+      "API-133",
+      "test_speech.py",
+      "test_stimuli_are_neutral_and_instructions_are_playful",
+      "Aprobada"
+    ],
+    [
+      "API-134",
+      "test_speech.py",
+      "test_recorded_phrases_do_not_need_the_provider",
+      "Aprobada"
+    ],
+    [
+      "API-135",
+      "test_speech.py",
+      "test_published_library_matches_the_configured_voice",
+      "Aprobada"
+    ],
+    [
+      "APP-001",
+      "apk_update_service_test.dart",
+      "solo ofrece una compilación mayor que la instalada",
+      "Aprobada"
+    ],
+    [
+      "APP-002",
+      "apk_update_service_test.dart",
+      "descarga el APK sin enviar cabeceras de la API a Azure y prepara el instalador",
+      "Aprobada"
+    ],
+    [
+      "APP-003",
+      "central_account_migration_test.dart",
+      "verifica la contraseña local antes de crear la cuenta central y conserva el perfil",
+      "Aprobada"
+    ],
+    [
+      "APP-004",
+      "apk_update_service_test.dart",
+      "muestra la actualización sin bloquear ni instalar por sí sola",
+      "Aprobada"
+    ],
+    [
+      "APP-005",
+      "apk_update_service_test.dart",
+      "avisa antes de instalar si falta habilitar apps desconocidas",
+      "Aprobada"
+    ],
+    [
+      "APP-006",
+      "central_account_migration_test.dart",
+      "una contraseña local incorrecta no autoriza registro ni traslado de datos",
+      "Aprobada"
+    ],
+    [
+      "APP-007",
+      "apk_update_service_test.dart",
+      "al iniciar la instalación cierra el panel y muestra solo Instalando…",
+      "Aprobada"
+    ],
+    [
+      "APP-008",
+      "apk_update_service_test.dart",
+      "descarta un archivo del tamaño correcto con contenido alterado",
+      "Aprobada"
+    ],
+    [
+      "APP-009",
+      "child_date_picker_test.dart",
+      "Selecciona nacimiento en horizontal Size(568.0, 320.0)",
+      "Aprobada"
+    ],
+    [
+      "APP-010",
+      "central_account_migration_test.dart",
+      "un fallo de red no convierte el login en validación local",
+      "Aprobada"
+    ],
+    [
+      "APP-011",
+      "child_date_picker_test.dart",
+      "Selecciona nacimiento en horizontal Size(1280.0, 800.0)",
+      "Aprobada"
+    ],
+    [
+      "APP-012",
+      "child_date_picker_test.dart",
+      "La edad sale de la fecha de nacimiento y se limita a 7–12",
+      "Aprobada"
+    ],
+    [
+      "APP-013",
+      "child_date_picker_test.dart",
+      "Edad obligatoria y selector de años cumplidos",
+      "Aprobada"
+    ],
+    [
+      "APP-014",
+      "child_experience_test.dart",
+      "Mosaico de letras del Dictado toda palabra se puede escribir con sus teclas",
+      "Aprobada"
+    ],
+    [
+      "APP-015",
+      "child_experience_test.dart",
+      "Mosaico de letras del Dictado no es el abecedario: letras de la palabra y sus parecidas",
+      "Aprobada"
+    ],
+    [
+      "APP-016",
+      "child_experience_test.dart",
+      "Mosaico de letras del Dictado las confusiones típicas están entre las opciones",
+      "Aprobada"
+    ],
+    [
+      "APP-017",
+      "child_experience_test.dart",
+      "Mosaico de letras del Dictado las teclas salen en distinto orden",
+      "Aprobada"
+    ],
+    [
+      "APP-018",
+      "child_experience_test.dart",
+      "Mosaico de letras del Dictado tocar una letra la entrega y no abre el teclado",
+      "Aprobada"
+    ],
+    [
+      "APP-019",
+      "child_experience_test.dart",
+      "Mosaico de letras del Dictado la casilla muestra la pista y luego lo escrito",
+      "Aprobada"
+    ],
+    [
+      "APP-020",
+      "child_experience_test.dart",
+      "Vocabulario los juegos cuentan rondas y el cribado tareas",
+      "Aprobada"
+    ],
+    [
+      "APP-021",
+      "child_experience_test.dart",
+      "Vocabulario el resultado usa la misma palabra que la actividad",
+      "Aprobada"
+    ],
+    [
+      "APP-022",
+      "central_account_migration_test.dart",
+      "una cuenta central válida no absorbe una cuenta local con contraseña distinta",
+      "Aprobada"
+    ],
+    [
+      "APP-023",
+      "dictation_evaluator_test.dart",
+      "Distancia de edición del dictado cuenta una operación por sustitución, omisión o letra de sobra",
+      "Aprobada"
+    ],
+    [
+      "APP-024",
+      "dictation_evaluator_test.dart",
+      "Distancia de edición del dictado una transposición de letras vecinas cuesta dos operaciones",
+      "Aprobada"
+    ],
+    [
+      "APP-025",
+      "dictation_evaluator_test.dart",
+      "Distancia de edición del dictado no depende del orden de los argumentos",
+      "Aprobada"
+    ],
+    [
+      "APP-026",
+      "dictation_evaluator_test.dart",
+      "Distancia de edición del dictado las confusiones b/v y c/s se cuentan como sustituciones",
+      "Aprobada"
+    ],
+    [
+      "APP-027",
+      "dictation_evaluator_test.dart",
+      "Puntuación de la ronda de dictado aciertos y fallos suman la longitud de la cadena más larga",
+      "Aprobada"
+    ],
+    [
+      "APP-028",
+      "dictation_evaluator_test.dart",
+      "Puntuación de la ronda de dictado la similitud es 1 solo cuando la palabra está bien escrita",
+      "Aprobada"
+    ],
+    [
+      "APP-029",
+      "dictation_evaluator_test.dart",
+      "Puntuación de la ronda de dictado las letras de sobra restan, no pasan como acierto completo",
+      "Aprobada"
+    ],
+    [
+      "APP-030",
+      "dictation_evaluator_test.dart",
+      "Puntuación de la ronda de dictado un error en una palabra larga supera el umbral; en una corta, no",
+      "Aprobada"
+    ],
+    [
+      "APP-031",
+      "eva_audio_test.dart",
+      "acepta audio WAV sin comprimir desde el backend",
+      "Aprobada"
+    ],
+    [
+      "APP-032",
+      "eva_audio_test.dart",
+      "solicita Eva al backend sin exponer una clave de ElevenLabs",
+      "Aprobada"
+    ],
+    [
+      "APP-033",
+      "eva_audio_test.dart",
+      "muestra el bloqueo del plan en vez de un error genérico de conexión",
+      "Aprobada"
+    ],
+    [
+      "APP-034",
+      "eva_audio_test.dart",
+      "rechaza JSON, audio vacío y respuestas de error",
+      "Aprobada"
+    ],
+    [
+      "APP-035",
+      "eva_audio_test.dart",
+      "speak espera a que termine Eva antes de continuar la actividad",
+      "Aprobada"
+    ],
+    [
+      "APP-036",
+      "eva_audio_test.dart",
+      "salir de la pantalla impide reproducir respuestas tardías",
+      "Aprobada"
+    ],
+    [
+      "APP-037",
+      "eva_audio_test.dart",
+      "repetir una instrucción reemplaza el audio pendiente",
+      "Aprobada"
+    ],
+    [
+      "APP-038",
+      "eva_audio_test.dart",
+      "dictado lento conserva la velocidad dentro del rango de Eva",
+      "Aprobada"
+    ],
+    [
+      "APP-039",
+      "games_layout_test.dart",
+      "Discriminación Visual cabe completa en celular pequeño (640×360)",
+      "Aprobada"
+    ],
+    [
+      "APP-040",
+      "games_layout_test.dart",
+      "Sonido-Letra cabe completo en celular pequeño (640×360)",
+      "Aprobada"
+    ],
+    [
+      "APP-041",
+      "games_layout_test.dart",
+      "Errores Ortográficos cabe completo en celular pequeño (640×360)",
+      "Aprobada"
+    ],
+    [
+      "APP-042",
+      "games_layout_test.dart",
+      "Memoria Secuencial cabe completa en celular pequeño (640×360)",
+      "Aprobada"
+    ],
+    [
+      "APP-043",
+      "game_instructions_dialog_test.dart",
+      "muestra y lee la explicación, pero espera a A jugar",
+      "Aprobada"
+    ],
+    [
+      "APP-044",
+      "games_layout_test.dart",
+      "Dictado Auditivo cabe completo en celular pequeño (640×360)",
+      "Aprobada"
+    ],
+    [
+      "APP-045",
+      "game_instructions_dialog_test.dart",
+      "permite volver al menú sin comenzar",
+      "Aprobada"
+    ],
+    [
+      "APP-046",
+      "game_instructions_dialog_test.dart",
+      "el panel se adapta a landscape compacto y texto ampliado",
+      "Aprobada"
+    ],
+    [
+      "APP-047",
+      "game_instructions_dialog_test.dart",
+      "el cribado usa el mismo icono neutro para cualquier respuesta",
+      "Aprobada"
+    ],
+    [
+      "APP-048",
+      "games_layout_test.dart",
+      "Discriminación Visual cabe completa en celular (891×411)",
+      "Aprobada"
+    ],
+    [
+      "APP-049",
+      "games_layout_test.dart",
+      "Sonido-Letra cabe completo en celular (891×411)",
+      "Aprobada"
+    ],
+    [
+      "APP-050",
+      "games_layout_test.dart",
+      "Errores Ortográficos cabe completo en celular (891×411)",
+      "Aprobada"
+    ],
+    [
+      "APP-051",
+      "games_layout_test.dart",
+      "Memoria Secuencial cabe completa en celular (891×411)",
+      "Aprobada"
+    ],
+    [
+      "APP-052",
+      "games_layout_test.dart",
+      "Dictado Auditivo cabe completo en celular (891×411)",
+      "Aprobada"
+    ],
+    [
+      "APP-053",
+      "games_layout_test.dart",
+      "Discriminación Visual cabe completa en tablet (1280×800)",
+      "Aprobada"
+    ],
+    [
+      "APP-054",
+      "games_layout_test.dart",
+      "Sonido-Letra cabe completo en tablet (1280×800)",
+      "Aprobada"
+    ],
+    [
+      "APP-055",
+      "games_layout_test.dart",
+      "Errores Ortográficos cabe completo en tablet (1280×800)",
+      "Aprobada"
+    ],
+    [
+      "APP-056",
+      "games_layout_test.dart",
+      "Memoria Secuencial cabe completa en tablet (1280×800)",
+      "Aprobada"
+    ],
+    [
+      "APP-057",
+      "games_layout_test.dart",
+      "Dictado Auditivo cabe completo en tablet (1280×800)",
+      "Aprobada"
+    ],
+    [
+      "APP-058",
+      "home_navigation_test.dart",
+      "Inicio docente muestra el menú flotante inferior completo",
+      "Aprobada"
+    ],
+    [
+      "APP-059",
+      "home_navigation_test.dart",
+      "familias no ven la opción Perfil docente en el menú",
+      "Aprobada"
+    ],
+    [
+      "APP-060",
+      "home_navigation_test.dart",
+      "Configuración se ve completa en Size(568.0, 320.0)",
+      "Aprobada"
+    ],
+    [
+      "APP-061",
+      "home_navigation_test.dart",
+      "Configuración se ve completa en Size(1280.0, 800.0)",
+      "Aprobada"
+    ],
+    [
+      "APP-062",
+      "home_navigation_test.dart",
+      "Perfil docente contiene Seguimiento de estudiantes",
+      "Aprobada"
+    ],
+    [
+      "APP-063",
+      "kids_ui_test.dart",
+      "Piezas visuales para niños la mascota se dibuja en todos sus ánimos y temas",
+      "Aprobada"
+    ],
+    [
+      "APP-064",
+      "kids_ui_test.dart",
+      "Piezas visuales para niños el globo de la mascota se ajusta a su texto",
+      "Aprobada"
+    ],
+    [
+      "APP-065",
+      "kids_ui_test.dart",
+      "Piezas visuales para niños fondo y confeti no interceptan los toques",
+      "Aprobada"
+    ],
+    [
+      "APP-066",
+      "kids_ui_test.dart",
+      "Piezas visuales para niños las estrellas premian sin castigar: terminar da al menos una",
+      "Aprobada"
+    ],
+    [
+      "APP-067",
+      "kids_ui_test.dart",
+      "Piezas visuales para niños las estrellas se leen como «2 de 3 estrellas»",
+      "Aprobada"
+    ],
+    [
+      "APP-068",
+      "kids_ui_test.dart",
+      "Piezas visuales para niños la mascota celebra los juegos pero no el cribado",
+      "Aprobada"
+    ],
+    [
+      "APP-069",
+      "kids_ui_test.dart",
+      "Respuesta al niño en los juegos acertar muestra una estrella, «¡Muy bien!» y su sonido",
+      "Aprobada"
+    ],
+    [
+      "APP-070",
+      "kids_ui_test.dart",
+      "Respuesta al niño en los juegos fallar anima con «¡Casi!» y un sonido suave",
+      "Aprobada"
+    ],
+    [
+      "APP-071",
+      "kids_ui_test.dart",
+      "Respuesta al niño en los juegos en el cribado no hay texto ni sonido de acierto o fallo",
+      "Aprobada"
+    ],
+    [
+      "APP-072",
+      "kids_ui_test.dart",
+      "Sonido al tocar una opción suena igual sea cual sea la respuesta",
+      "Aprobada"
+    ],
+    [
+      "APP-073",
+      "kids_ui_test.dart",
+      "Sonido al tocar lo que está desactivado no suena",
+      "Aprobada"
+    ],
+    [
+      "APP-074",
+      "kids_ui_test.dart",
+      "Sonido al tocar un fallo del audio no rompe el toque",
+      "Aprobada"
+    ],
+    [
+      "APP-075",
+      "kids_ui_test.dart",
+      "Volumen de los sonidos va de silencio a máximo en pasos de 10",
+      "Aprobada"
+    ],
+    [
+      "APP-076",
+      "kids_ui_test.dart",
+      "Volumen de los sonidos silenciar y volver recupera el volumen anterior",
+      "Aprobada"
+    ],
+    [
+      "APP-077",
+      "kids_ui_test.dart",
+      "Volumen de los sonidos el volumen elegido se conserva al volver a abrir la app",
+      "Aprobada"
+    ],
+    [
+      "APP-078",
+      "kids_ui_test.dart",
+      "Volumen de los sonidos en silencio no suena nada; al bajar, suena más bajo",
+      "Aprobada"
+    ],
+    [
+      "APP-079",
+      "kids_ui_test.dart",
+      "Volumen de los sonidos el selector de Configuración sube, baja y silencia",
+      "Aprobada"
+    ],
+    [
+      "APP-080",
+      "learning_dashboard_test.dart",
+      "retomar una actividad muestra el código completo en celular pequeño (640×360)",
+      "Aprobada"
+    ],
+    [
+      "APP-081",
+      "local_auth_persistence_test.dart",
+      "registro y contraseña sobreviven al cierre y a una nueva instancia",
+      "Aprobada"
+    ],
+    [
+      "APP-082",
+      "local_auth_persistence_test.dart",
+      "cuenta antigua migra sin perder perfiles y vuelve a entrar tras reabrir (texto plano)",
+      "Aprobada"
+    ],
+    [
+      "APP-083",
+      "learning_dashboard_test.dart",
+      "cada estado ofrece su acción y nada se desborda en celular pequeño (640×360)",
+      "Aprobada"
+    ],
+    [
+      "APP-084",
+      "learning_dashboard_test.dart",
+      "retomar una actividad muestra el código completo en celular (891×411)",
+      "Aprobada"
+    ],
+    [
+      "APP-085",
+      "lumi_voice_test.dart",
+      "toda la voz de Lumi está grabada, y con una sola voz",
+      "Aprobada"
+    ],
+    [
+      "APP-086",
+      "learning_dashboard_test.dart",
+      "cada estado ofrece su acción y nada se desborda en celular (891×411)",
+      "Aprobada"
+    ],
+    [
+      "APP-087",
+      "learning_dashboard_test.dart",
+      "retomar una actividad muestra el código completo en tablet (1280×800)",
+      "Aprobada"
+    ],
+    [
+      "APP-088",
+      "lumi_voice_test.dart",
+      "las frases suenan sin conexión y el dictado va al servidor",
+      "Aprobada"
+    ],
+    [
+      "APP-089",
+      "lumi_voice_test.dart",
+      "las frases caben en una sesión de estudiante",
+      "Aprobada"
+    ],
+    [
+      "APP-090",
+      "lumi_voice_test.dart",
+      "Lumi guía las siete fases sin dar pistas de la respuesta",
+      "Aprobada"
+    ],
+    [
+      "APP-091",
+      "local_auth_persistence_test.dart",
+      "cuenta antigua migra sin perder perfiles y vuelve a entrar tras reabrir (hash legado)",
+      "Aprobada"
+    ],
+    [
+      "APP-092",
+      "learning_dashboard_test.dart",
+      "cada estado ofrece su acción y nada se desborda en tablet (1280×800)",
+      "Aprobada"
+    ],
+    [
+      "APP-093",
+      "local_auth_persistence_test.dart",
+      "una contraseña incorrecta no cambia la credencial guardada",
+      "Aprobada"
+    ],
+    [
+      "APP-094",
+      "learning_dashboard_test.dart",
+      "asignar ofrece el cribado solo dentro de la edad prevista",
+      "Aprobada"
+    ],
+    [
+      "APP-095",
+      "local_auth_persistence_test.dart",
+      "recuperar contraseña conserva la cuenta tras otro reinicio",
+      "Aprobada"
+    ],
+    [
+      "APP-096",
+      "mobile_api_client_test.dart",
+      "un 401 tardío no provoca una segunda renovación ni cierra la sesión nueva",
+      "Aprobada"
+    ],
+    [
+      "APP-097",
+      "mobile_api_client_test.dart",
+      "una sesión vuelve a cargarse sin guardar la contraseña",
+      "Aprobada"
+    ],
+    [
+      "APP-098",
+      "mobile_api_client_test.dart",
+      "dos solicitudes simultáneas comparten una sola renovación",
+      "Aprobada"
+    ],
+    [
+      "APP-099",
+      "mobile_api_client_test.dart",
+      "una sesión revocada se elimina y solicita volver al login",
+      "Aprobada"
+    ],
+    [
+      "APP-100",
+      "mobile_api_client_test.dart",
+      "un fallo de red no destruye una sesión validada previamente",
+      "Aprobada"
+    ],
+    [
+      "APP-101",
+      "mobile_api_client_test.dart",
+      "el transporte conserva audio binario y no lo interpreta como JSON",
+      "Aprobada"
+    ],
+    [
+      "APP-102",
+      "mobile_api_client_test.dart",
+      "salir mientras se renueva no resucita la sesión",
+      "Aprobada"
+    ],
+    [
+      "APP-103",
+      "local_auth_persistence_test.dart",
+      "no atribuye a la contraseña una cuenta ausente ni un hash ilegible",
+      "Aprobada"
+    ],
+    [
+      "APP-104",
+      "local_auth_persistence_test.dart",
+      "no borra ni recrea una base existente que no puede abrirse",
+      "Aprobada"
+    ],
+    [
+      "APP-105",
+      "local_auth_persistence_test.dart",
+      "no fusiona cuentas antiguas que solo difieren en mayúsculas",
+      "Aprobada"
+    ],
+    [
+      "APP-106",
+      "password_hashing_test.dart",
+      "PBKDF2-HMAC-SHA256 (RFC 2898) vector oficial con 1 iteracion",
+      "Aprobada"
+    ],
+    [
+      "APP-107",
+      "password_hashing_test.dart",
+      "PBKDF2-HMAC-SHA256 (RFC 2898) vector oficial con 2 iteraciones",
+      "Aprobada"
+    ],
+    [
+      "APP-108",
+      "password_hashing_test.dart",
+      "PBKDF2-HMAC-SHA256 (RFC 2898) vector oficial con 4096 iteraciones",
+      "Aprobada"
+    ],
+    [
+      "APP-109",
+      "password_hashing_test.dart",
+      "Verificación de contraseñas acepta la contraseña correcta sin pedir re-hash",
+      "Aprobada"
+    ],
+    [
+      "APP-110",
+      "password_hashing_test.dart",
+      "Verificación de contraseñas rechaza una contraseña incorrecta",
+      "Aprobada"
+    ],
+    [
+      "APP-111",
+      "password_hashing_test.dart",
+      "Verificación de contraseñas texto plano heredado: acepta y marca para migración",
+      "Aprobada"
+    ],
+    [
+      "APP-112",
+      "password_hashing_test.dart",
+      "Verificación de contraseñas hash malformado: rechaza sin lanzar",
+      "Aprobada"
+    ],
+    [
+      "APP-113",
+      "password_hashing_test.dart",
+      "Verificación de contraseñas hashes históricos respetan sus iteraciones guardadas",
+      "Aprobada"
+    ],
+    [
+      "APP-114",
+      "password_hashing_test.dart",
+      "Verificación de contraseñas rechaza salt y hash ilegibles o incompletos sin excepciones",
+      "Aprobada"
+    ],
+    [
+      "APP-115",
+      "local_auth_persistence_test.dart",
+      "no cambia los espacios ni las mayúsculas de la contraseña",
+      "Aprobada"
+    ],
+    [
+      "APP-116",
+      "local_auth_persistence_test.dart",
+      "actualiza una base v1 a v7 sin perder la cuenta registrada",
+      "Aprobada"
+    ],
+    [
+      "APP-117",
+      "practice_resume_test.dart",
+      "Cerrar un intento no elimina un avance posterior del mismo juego",
+      "Aprobada"
+    ],
+    [
+      "APP-118",
+      "practice_resume_test.dart",
+      "Guarda al salir y continúa el dictado desde los juegos sin terminar",
+      "Aprobada"
+    ],
+    [
+      "APP-119",
+      "local_auth_persistence_test.dart",
+      "migrar la cuenta conserva niños, resultados y pendientes con el nuevo tutor",
+      "Aprobada"
+    ],
+    [
+      "APP-120",
+      "resume_flows_test.dart",
+      "Discriminación Visual se retoma donde quedó",
+      "Aprobada"
+    ],
+    [
+      "APP-121",
+      "resume_flows_test.dart",
+      "Sonido-Letra se retoma donde quedó",
+      "Aprobada"
+    ],
+    [
+      "APP-122",
+      "resume_flows_test.dart",
+      "Memoria Secuencial se retoma donde quedó",
+      "Aprobada"
+    ],
+    [
+      "APP-123",
+      "resume_flows_test.dart",
+      "Dictado Auditivo se retoma donde quedó",
+      "Aprobada"
+    ],
+    [
+      "APP-124",
+      "resume_flows_test.dart",
+      "Errores Ortográficos se retoma donde quedó",
+      "Aprobada"
+    ],
+    [
+      "APP-125",
+      "resume_flows_test.dart",
+      "El avance de un perfil no aparece en otro",
+      "Aprobada"
+    ],
+    [
+      "APP-126",
+      "resume_flows_test.dart",
+      "Discriminación Visual asignado se retoma con un código nuevo",
+      "Aprobada"
+    ],
+    [
+      "APP-127",
+      "resume_flows_test.dart",
+      "Sonido-Letra asignado se retoma con un código nuevo",
+      "Aprobada"
+    ],
+    [
+      "APP-128",
+      "resume_flows_test.dart",
+      "Memoria Secuencial asignado se retoma con un código nuevo",
+      "Aprobada"
+    ],
+    [
+      "APP-129",
+      "resume_flows_test.dart",
+      "Dictado Auditivo asignado se retoma con un código nuevo",
+      "Aprobada"
+    ],
+    [
+      "APP-130",
+      "resume_flows_test.dart",
+      "Errores Ortográficos asignado se retoma con un código nuevo",
+      "Aprobada"
+    ],
+    [
+      "APP-131",
+      "resume_flows_test.dart",
+      "La prueba de cribado asignada sigue en la tarea pendiente",
+      "Aprobada"
+    ],
+    [
+      "APP-132",
+      "local_auth_persistence_test.dart",
+      "la sincronización no cambia el id local ni duplica o empobrece el historial",
+      "Aprobada"
+    ],
+    [
+      "APP-133",
+      "screening_contract_test.dart",
+      "Contrato de fases del cribado el total es exactamente 32 (contrato del modelo ML)",
+      "Aprobada"
+    ],
+    [
+      "APP-134",
+      "screening_contract_test.dart",
+      "Contrato de fases del cribado las fases son contiguas, sin huecos ni solapamientos",
+      "Aprobada"
+    ],
+    [
+      "APP-135",
+      "screening_contract_test.dart",
+      "Contrato de fases del cribado las 7 fases del cribado están presentes",
+      "Aprobada"
+    ],
+    [
+      "APP-136",
+      "screening_contract_test.dart",
+      "Contrato de fases del cribado forTask resuelve la fase correcta para cada tarea",
+      "Aprobada"
+    ],
+    [
+      "APP-137",
+      "screening_contract_test.dart",
+      "Contrato de fases del cribado la fase de memoria tiene una longitud de secuencia por tarea",
+      "Aprobada"
+    ],
+    [
+      "APP-138",
+      "screening_contract_test.dart",
+      "Contrato de fases del cribado cada fase tiene exactamente los estímulos que ejecuta",
+      "Aprobada"
+    ],
+    [
+      "APP-139",
+      "screening_contract_test.dart",
+      "Métricas por ronda accuracy + missrate = 1 y se cumple el invariante de clicks",
+      "Aprobada"
+    ],
+    [
+      "APP-140",
+      "screening_contract_test.dart",
+      "Métricas por ronda una ronda sin respuestas no divide por cero",
+      "Aprobada"
+    ],
+    [
+      "APP-141",
+      "screening_contract_test.dart",
+      "Demografía del niño (features del modelo ML) gender, nativeLang, otherLang y consent sobreviven el viaje a SQLite",
+      "Aprobada"
+    ],
+    [
+      "APP-142",
+      "screening_contract_test.dart",
+      "Demografía del niño (features del modelo ML) filas antiguas sin columnas de idioma usan valores por defecto",
+      "Aprobada"
+    ],
+    [
+      "APP-143",
+      "screening_contract_test.dart",
+      "Reanudación del test interrumpido el progreso sobrevive la serialización completa",
+      "Aprobada"
+    ],
+    [
+      "APP-144",
+      "screening_contract_test.dart",
+      "Reanudación del test interrumpido caduca pasadas 24 horas, no antes",
+      "Aprobada"
+    ],
+    [
+      "APP-145",
+      "screening_contract_test.dart",
+      "Tipos de resultado (cribado vs práctica) kind sobrevive la serialización y distingue la práctica",
+      "Aprobada"
+    ],
+    [
+      "APP-146",
+      "screening_contract_test.dart",
+      "Tipos de resultado (cribado vs práctica) resultados antiguos sin kind se tratan como cribado",
+      "Aprobada"
+    ],
+    [
+      "APP-147",
+      "screening_flow_test.dart",
+      "Flujo completo del test de cribado una carga de audio fallida no registra una respuesta",
+      "Aprobada"
+    ],
+    [
+      "APP-148",
+      "screening_flow_test.dart",
+      "Flujo completo del test de cribado recorre las 32 tareas y produce el contrato del modelo",
+      "Aprobada"
+    ],
+    [
+      "APP-149",
+      "screening_flow_test.dart",
+      "Flujo completo del test de cribado un fallo con reintento acumula misses sin romper el invariante",
+      "Aprobada"
+    ],
+    [
+      "APP-150",
+      "screening_flow_test.dart",
+      "Flujo completo del test de cribado acertar al segundo intento termina la tarea",
+      "Aprobada"
+    ],
+    [
+      "APP-151",
+      "screening_flow_test.dart",
+      "Flujo completo del test de cribado la memoria también termina al acertar en el segundo intento",
+      "Aprobada"
+    ],
+    [
+      "APP-152",
+      "screening_flow_test.dart",
+      "Flujo completo del test de cribado tres fallos cierran la tarea sin acierto",
+      "Aprobada"
+    ],
+    [
+      "APP-153",
+      "screening_flow_test.dart",
+      "Flujo completo del test de cribado la respuesta correcta no ocupa siempre la primera opción",
+      "Aprobada"
+    ],
+    [
+      "APP-154",
+      "screening_flow_test.dart",
+      "Flujo completo del test de cribado la reanudación completa solo las tareas que faltan",
+      "Aprobada"
+    ],
+    [
+      "APP-155",
+      "screening_progress_service_test.dart",
+      "Conserva avances distintos y elimina solo los perfiles indicados",
+      "Aprobada"
+    ],
+    [
+      "APP-156",
+      "speech_concurrency_test.dart",
+      "precargar y repetir reutiliza una descarga, incluso si llega simultáneamente",
+      "Aprobada"
+    ],
+    [
+      "APP-157",
+      "speech_concurrency_test.dart",
+      "pulsar Escuchar varias veces no reinicia ni corta la frase activa",
+      "Aprobada"
+    ],
+    [
+      "APP-158",
+      "speech_concurrency_test.dart",
+      "cancelar libera la espera sin aguardar una descarga lenta",
+      "Aprobada"
+    ],
+    [
+      "APP-159",
+      "speech_concurrency_test.dart",
+      "cerrar un modal anterior no detiene la voz de la pantalla siguiente",
+      "Aprobada"
+    ],
+    [
+      "APP-160",
+      "speech_concurrency_test.dart",
+      "un WAV incompleto nunca se guarda en caché",
+      "Aprobada"
+    ],
+    [
+      "APP-161",
+      "speech_concurrency_test.dart",
+      "detener durante la preparación nunca deja arrancar la grabación cancelada",
+      "Aprobada"
+    ],
+    [
+      "APP-162",
+      "speech_concurrency_test.dart",
+      "un fallo del decodificador no bloquea la siguiente frase",
+      "Aprobada"
+    ],
+    [
+      "APP-163",
+      "speech_concurrency_test.dart",
+      "cerrar durante una carga libera esperas sin reproducciones tardías",
+      "Aprobada"
+    ],
+    [
+      "APP-164",
+      "widget_test.dart",
+      "Design system AppButton renderiza y responde al tap",
+      "Aprobada"
+    ],
+    [
+      "APP-165",
+      "widget_test.dart",
+      "Design system AppButton en loading no dispara onPressed",
+      "Aprobada"
+    ],
+    [
+      "APP-166",
+      "widget_test.dart",
+      "Design system EmptyState muestra título y acción",
+      "Aprobada"
+    ],
+    [
+      "APP-167",
+      "widget_test.dart",
+      "Design system Temas claro y oscuro exponen tokens semánticos",
+      "Aprobada"
+    ],
+    [
+      "APP-168",
+      "ui_theme_and_screens_test.dart",
+      "el tema se guarda y se recupera entre sesiones",
+      "Aprobada"
+    ],
+    [
+      "APP-169",
+      "screening_presentation_test.dart",
+      "acertar y fallar se ven exactamente igual",
+      "Aprobada"
+    ],
+    [
+      "APP-170",
+      "validation_fixes_test.dart",
+      "resumen de estadísticas una prueba no concluyente no se muestra como probabilidad",
+      "Aprobada"
+    ],
+    [
+      "APP-171",
+      "ui_theme_and_screens_test.dart",
+      "el botón cambia entre tema claro y oscuro con animación",
+      "Aprobada"
+    ],
+    [
+      "APP-172",
+      "validation_fixes_test.dart",
+      "resumen de estadísticas el promedio solo cuenta las pruebas concluyentes",
+      "Aprobada"
+    ],
+    [
+      "APP-173",
+      "validation_fixes_test.dart",
+      "pantalla de resultados el cribado no felicita: solo confirma que terminó",
+      "Aprobada"
+    ],
+    [
+      "APP-174",
+      "screening_presentation_test.dart",
+      "la tarjeta da una sola conclusión por nivel",
+      "Aprobada"
+    ],
+    [
+      "APP-175",
+      "validation_fixes_test.dart",
+      "pantalla de resultados el detalle de las 32 tareas empieza plegado",
+      "Aprobada"
+    ],
+    [
+      "APP-176",
+      "ui_theme_and_screens_test.dart",
+      "el login se ve completo en Size(568.0, 320.0) (Brightness.light)",
+      "Aprobada"
+    ],
+    [
+      "APP-177",
+      "ui_theme_and_screens_test.dart",
+      "el login se ve completo en Size(1280.0, 800.0) (Brightness.dark)",
+      "Aprobada"
+    ],
+    [
+      "APP-178",
+      "screening_presentation_test.dart",
+      "el informe PDF admite un resultado no concluyente",
+      "Aprobada"
+    ],
+    [
+      "APP-179",
+      "screening_presentation_test.dart",
+      "el informe PDF no usa caracteres que su fuente no dibuja",
+      "Aprobada"
+    ],
+    [
+      "APP-180",
+      "screening_presentation_test.dart",
+      "las rondas de práctica se mezclan y se conservan al reanudar",
+      "Aprobada"
+    ],
+    [
+      "APP-181",
+      "screening_layout_test.dart",
+      "las 32 tareas caben completas en celular pequeño (640×360)",
+      "Aprobada"
+    ],
+    [
+      "APP-182",
+      "ui_theme_and_screens_test.dart",
+      "el panel de código muestra los textos esperados",
+      "Aprobada"
+    ],
+    [
+      "APP-183",
+      "validation_fixes_test.dart",
+      "registro escribir en un campo no marca en rojo los demás",
+      "Aprobada"
+    ],
+    [
+      "APP-184",
+      "validation_fixes_test.dart",
+      "registro «siguiente» desde Contraseña va a Confirmar Contraseña",
+      "Aprobada"
+    ],
+    [
+      "APP-185",
+      "validation_fixes_test.dart",
+      "registro al abrir los términos no queda ningún campo activo",
+      "Aprobada"
+    ],
+    [
+      "APP-186",
+      "validation_fixes_test.dart",
+      "las tarjetas del menú tienen color e icono propios",
+      "Aprobada"
+    ],
+    [
+      "APP-187",
+      "validation_fixes_test.dart",
+      "el botón de la tarjeta nunca se sale de ella",
+      "Aprobada"
+    ],
+    [
+      "APP-188",
+      "validation_fixes_test.dart",
+      "pruebas y juegos sin terminar van en paneles distintos",
+      "Aprobada"
+    ],
+    [
+      "APP-189",
+      "validation_fixes_test.dart",
+      "las instrucciones describen lo que el niño realmente hace",
+      "Aprobada"
+    ],
+    [
+      "APP-190",
+      "validation_fixes_test.dart",
+      "El historial nombra la prueba, no su identificador interno",
+      "Aprobada"
+    ],
+    [
+      "APP-191",
+      "student_activity_repository_test.dart",
+      "el acceso por código muestra solo la actividad en horizontal",
+      "Aprobada"
+    ],
+    [
+      "APP-192",
+      "student_activity_repository_test.dart",
+      "canjea 0038, conserva el avance local y entrega con su propia sesión",
+      "Aprobada"
+    ],
+    [
+      "APP-193",
+      "ui_theme_and_screens_test.dart",
+      "las pestañas de estadísticas usan la barra infantil",
+      "Aprobada"
+    ],
+    [
+      "APP-194",
+      "screening_layout_test.dart",
+      "las 32 tareas caben completas en celular (891×411)",
+      "Aprobada"
+    ],
+    [
+      "APP-195",
+      "teacher_flow_test.dart",
+      "Ayuda y conexión desde el inicio en Size(568.0, 320.0)",
+      "Aprobada"
+    ],
+    [
+      "APP-196",
+      "teacher_flow_test.dart",
+      "Catálogo de juegos legible con texto ampliado en Size(568.0, 320.0)",
+      "Aprobada"
+    ],
+    [
+      "APP-197",
+      "teacher_flow_test.dart",
+      "Ayuda y conexión desde el inicio en Size(1280.0, 800.0)",
+      "Aprobada"
+    ],
+    [
+      "APP-198",
+      "teacher_flow_test.dart",
+      "Catálogo de juegos legible con texto ampliado en Size(1280.0, 800.0)",
+      "Aprobada"
+    ],
+    [
+      "APP-199",
+      "teacher_flow_test.dart",
+      "Los controles superiores caben con texto grande en poco ancho",
+      "Aprobada"
+    ],
+    [
+      "APP-200",
+      "screening_layout_test.dart",
+      "las 32 tareas caben completas en tablet (1280×800)",
+      "Aprobada"
+    ],
+    [
+      "APP-201",
+      "teacher_flow_test.dart",
+      "El registro muestra términos y requiere aceptación",
+      "Aprobada"
+    ],
+    [
+      "APP-202",
+      "teacher_flow_test.dart",
+      "Los apartados de términos se despliegan con texto ampliado",
+      "Aprobada"
+    ],
+    [
+      "APP-203",
+      "teacher_flow_test.dart",
+      "Los cinco juegos se abren en un celular horizontal",
+      "Aprobada"
+    ],
+    [
+      "WEB-001",
+      "Panel.test.js",
+      "resultados: paginación, búsqueda, detalle y estado vacío",
+      "Aprobada"
+    ],
+    [
+      "WEB-002",
+      "Panel.test.js",
+      "usuarios: tutores únicos, búsqueda e historial del niño",
+      "Aprobada"
+    ],
+    [
+      "WEB-003",
+      "Panel.test.js",
+      "resultados: combina filtros de alerta y riesgo, y ordena por probabilidad",
+      "Aprobada"
+    ],
+    [
+      "WEB-004",
+      "Panel.test.js",
+      "resultados: error visible y recuperación mediante reintento",
+      "Aprobada"
+    ],
+    [
+      "WEB-005",
+      "Panel.test.js",
+      "resumen: distingue el total global de los niveles en la consulta",
+      "Aprobada"
+    ],
+    [
+      "WEB-006",
+      "Panel.test.js",
+      "login: alterna contraseña y conserva el envío de credenciales",
+      "Aprobada"
+    ],
+    [
+      "WEB-007",
+      "Panel.test.js",
+      "login: valida campos vacíos antes de contactar al servidor",
+      "Aprobada"
+    ],
+    [
+      "WEB-008",
+      "Panel.test.js",
+      "login: bloquea envíos duplicados y comunica el estado de carga",
+      "Aprobada"
+    ],
+    [
+      "WEB-009",
+      "LearningDashboard.test.js",
+      "muestra el avance, filtra por estado y avisa antes de retomar una actividad en curso",
+      "Aprobada"
+    ],
+    [
+      "WEB-010",
+      "LearningDashboard.test.js",
+      "una actividad en pausa se retoma con un código sin pasos intermedios",
+      "Aprobada"
+    ],
+    [
+      "WEB-011",
+      "ApkUpdates.test.js",
+      "sube y verifica antes de pedir confirmación para publicar",
+      "Aprobada"
+    ],
+    [
+      "PI-01",
+      "medir_api.py",
+      "Consulta de salud sin credenciales · esperado: 200 · recibido: 200",
+      "Aprobada"
+    ],
+    [
+      "PI-02",
+      "medir_api.py",
+      "Predicción con las 32 tareas y datos válidos · esperado: 200 · recibido: 200",
+      "Aprobada"
+    ],
+    [
+      "PI-03",
+      "medir_api.py",
+      "Sin cabecera X-Api-Key · esperado: 401 · recibido: 401",
+      "Aprobada"
+    ],
+    [
+      "PI-04",
+      "medir_api.py",
+      "Clave de API correcta, sin sesión · esperado: 401 · recibido: 401",
+      "Aprobada"
+    ],
+    [
+      "PI-05",
+      "medir_api.py",
+      "Token de sesión alterado · esperado: 401 · recibido: 401",
+      "Aprobada"
+    ],
+    [
+      "PI-06",
+      "medir_api.py",
+      "Cuerpo que no es JSON · esperado: 400 · recibido: 400",
+      "Aprobada"
+    ],
+    [
+      "PI-07",
+      "medir_api.py",
+      "Falta el objeto 'user' · esperado: 400 · recibido: 400",
+      "Aprobada"
+    ],
+    [
+      "PI-08",
+      "medir_api.py",
+      "Edad de 6 años (bajo el rango) · esperado: 400 · recibido: 400",
+      "Aprobada"
+    ],
+    [
+      "PI-09",
+      "medir_api.py",
+      "Edad de 13 años (sobre el rango) · esperado: 400 · recibido: 400",
+      "Aprobada"
+    ],
+    [
+      "PI-10",
+      "medir_api.py",
+      "Edad enviada como texto · esperado: 400 · recibido: 400",
+      "Aprobada"
+    ],
+    [
+      "PI-11",
+      "medir_api.py",
+      "Género no admitido · esperado: 400 · recibido: 400",
+      "Aprobada"
+    ],
+    [
+      "PI-12",
+      "medir_api.py",
+      "Falta la lista 'activities' · esperado: 400 · recibido: 400",
+      "Aprobada"
+    ],
+    [
+      "PI-13",
+      "medir_api.py",
+      "Prueba incompleta: 31 tareas · esperado: 400 · recibido: 400",
+      "Aprobada"
+    ],
+    [
+      "PI-14",
+      "medir_api.py",
+      "Prueba con 33 tareas · esperado: 400 · recibido: 400",
+      "Aprobada"
+    ],
+    [
+      "PI-15",
+      "medir_api.py",
+      "Aciertos enviados como texto · esperado: 400 · recibido: 400",
+      "Aprobada"
+    ],
+    [
+      "PI-16",
+      "medir_api.py",
+      "Fallos negativos · esperado: 400 · recibido: 400",
+      "Aprobada"
+    ],
+    [
+      "PI-17",
+      "medir_api.py",
+      "Toques por encima de 10.000 · esperado: 400 · recibido: 400",
+      "Aprobada"
+    ],
+    [
+      "PI-18",
+      "medir_api.py",
+      "El mismo envío repetido 50 veces · esperado: 1 valor · recibido: 1 valor",
+      "Aprobada"
+    ],
+    [
+      "PI-19",
+      "medir_api.py",
+      "Modelo no cargado (fallo simulado) · esperado: 503 · recibido: 503",
+      "Aprobada"
+    ],
+    [
+      "PI-20",
+      "medir_api.py",
+      "Salud con el modelo no cargado (fallo simulado) · esperado: 503 · recibido: 503",
+      "Aprobada"
+    ],
+    [
+      "PI-21",
+      "medir_api.py",
+      "35 envíos seguidos desde la misma dirección (límite 30 por 60 s) · esperado: 30 × 200 y 5 × 429 · recibido: 30 × 200 y 5 × 429",
+      "Aprobada"
+    ]
+  ]
+}

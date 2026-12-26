@@ -1,0 +1,22 @@
+PASS src/components/Panel.test.js (6.258 s)
+  √ resultados: paginación, búsqueda, detalle y estado vacío (1203 ms)
+  √ usuarios: tutores únicos, búsqueda e historial del niño (326 ms)
+  √ resultados: combina filtros de alerta y riesgo, y ordena por probabilidad (713 ms)
+  √ resultados: error visible y recuperación mediante reintento (257 ms)
+  √ resumen: distingue el total global de los niveles en la consulta (90 ms)
+  √ login: alterna contraseña y conserva el envío de credenciales (183 ms)
+  √ login: valida campos vacíos antes de contactar al servidor (110 ms)
+  √ login: bloquea envíos duplicados y comunica el estado de carga (252 ms)
+
+PASS src/features/learning/LearningDashboard.test.js
+  √ muestra el avance, filtra por estado y avisa antes de retomar una actividad en curso (726 ms)
+  √ una actividad en pausa se retoma con un código sin pasos intermedios (249 ms)
+
+PASS src/features/updates/ApkUpdates.test.js
+  √ sube y verifica antes de pedir confirmación para publicar (515 ms)
+
+Test Suites: 3 passed, 3 total
+Tests:       11 passed, 11 total
+Snapshots:   0 total
+Time:        11.394 s, estimated 48 s
+Ran all test suites.

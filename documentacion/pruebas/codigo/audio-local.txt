@@ -1,0 +1,5 @@
+﻿VOZ: descarga inicial=21ms, repetición local=0ms, bytes=121005
+VOZ: reproducción completa 1 en 10638ms
+VOZ: reproducción completa 2 en 10171ms
+VOZ: cancelación confirmada en 15ms
+00:24 +1: All tests passed!

@@ -8,7 +8,8 @@ enumera todo el contenido.
 ## Documentos
 
 Cada documento está en `documentos/`, en una carpeta con su mismo nombre, en
-DOCX y en PDF. El manual de usuario tiene su propia carpeta, `manual de usuario/`.
+DOCX y en PDF. El manual de usuario y el informe de ejecución se conservan en
+`manual de usuario/` y `pruebas/`, respectivamente.
 
 | Código | Documento | Contenido |
 | --- | --- | --- |
@@ -22,6 +23,7 @@ DOCX y en PDF. El manual de usuario tiene su propia carpeta, `manual de usuario/
 | IMP-01 | [07 Implementación](<documentos/07 Implementación/07 Implementación.pdf>) | Tecnologías, aplicación, servicio, modelo, dictado y voz |
 | INT-01 | [08 Integración](<documentos/08 Integración/08 Integración.pdf>) | Interfaces, rutas, respuestas y fallos |
 | PRU-01 | [09 Plan y resultados de pruebas](<documentos/09 Plan y resultados de pruebas/09 Plan y resultados de pruebas.pdf>) | Estrategia, suites, casos y resultados |
+| PRU-02 | [Informe de ejecución de pruebas](<pruebas/Informe de ejecución de pruebas.pdf>) · [Word](<pruebas/Informe de ejecución de pruebas.docx>) | [Evidencias](pruebas/): 411 casos, capturas de Jest, código, Android y panel |
 | DEP-01 | [10 Despliegue y operación](<documentos/10 Despliegue y operación/10 Despliegue y operación.pdf>) | Entorno, canalización, configuración y operación |
 | MTD-01 | [11 Memoria técnica](<documentos/11 Memoria técnica/11 Memoria técnica.pdf>) | Resumen del producto por fases del ciclo de vida |
 | MAN-01 | [Manual de usuario](<manual de usuario/Manual de usuario.pdf>) | Uso de la aplicación y del panel web, con capturas |

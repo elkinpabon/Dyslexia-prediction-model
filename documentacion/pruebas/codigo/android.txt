@@ -1,0 +1,4 @@
+﻿Falta configurar ElevenLabs en el servidor.
+  Test failed. See exception logs above.
+AUTENTICACIÓN: registro, restauración segura, aislamiento y logout correctos.
+01:53 +1 -1: Some tests failed.
