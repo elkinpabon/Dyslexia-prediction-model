@@ -76,3 +76,6 @@ superpowers/
 .ruff_cache/
 .cache/
 *.tmp
+
+# Versiones del trabajo de integración curricular: solo locales
+/documentacion/mic/
