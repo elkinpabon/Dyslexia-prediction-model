@@ -1,6 +1,7 @@
 # La voz de Lumi
 
-Flutter solicita el audio al backend y espera el final de la reproducción.
+Flutter reproduce sus frases grabadas, pide el dictado al backend y espera el
+final de cada audio.
 Se leen instrucciones, ayudas, dictados y secuencias; no se usa el micrófono.
 
 ## Configuración después de clonar
@@ -19,8 +20,8 @@ juegos están también por escrito.
 
 | Variable | Valor predeterminado |
 |---|---|
-| `ELEVENLABS_VOICE_ID` | `2aDqA8lxxUgkAZpuP7vg` |
-| `ELEVENLABS_VOICE_NAME` | `Daniela` |
+| `ELEVENLABS_VOICE_ID` | `JYyJjNPfmNJdaby8LdZs` |
+| `ELEVENLABS_VOICE_NAME` | `Marlene` |
 | `ELEVENLABS_MODEL_ID` | `eleven_v4` |
 
 ## Siempre en español
@@ -31,24 +32,30 @@ y la petición fija `language_code='es'`. Las instrucciones llevan un tono alegr
 las letras y palabras de dictado, uno claro y neutro. `eleven_v4` no admite
 velocidad: por debajo de 0.8 se pide una lectura lenta.
 
-## Frases grabadas
+## Audios grabados
 
-`app/voice_library` guarda en MP3 las letras, las palabras y todo lo que Lumi dice
-en el cribado. Se sirven sin llamar al proveedor (`X-Speech-Cache: library`). Si
-`ELEVENLABS_VOICE_ID` no coincide con la voz de `index.json`, no se usan, para no
-mezclar dos voces.
+- **Frases**: todo lo que Lumi dice en el cribado y en los juegos va dentro de la
+  app, en `dyslexia_app/assets/voice`. Suena al instante y sin conexión.
+- **Dictado**: las letras y las palabras están en `app/voice_library`. El servidor
+  las entrega sin llamar al proveedor (`X-Speech-Cache: library`). Si
+  `ELEVENLABS_VOICE_ID` no coincide con la voz de `index.json`, no las usa, para
+  no mezclar dos voces.
 
 Para cambiar de voz o de textos, desde `v2.0`:
 
-1. Ajusta la voz en `web/backend/app/config.py`.
+1. Ajusta la voz en `web/backend/app/config.py` y su estilo en
+   `app/services/speech_text.py`.
 2. En `dyslexia_app`, con `LUMI_PHRASES_OUT` apuntando a un archivo, ejecuta
-   `flutter test test/lumi_voice_test.dart`: escribe la lista de frases.
-3. `python web/backend/scripts/generar_voces.py frases.json`. Transcribe cada
-   audio y repite los que no se entienden; lista los que conviene escuchar. Las
-   letras se graban dentro de una frase y se recortan: sueltas, el modelo podía
-   leer «ge» como una risa.
+   `flutter test test/lumi_voice_test.dart`: escribe la lista de textos.
+3. `python web/backend/scripts/generar_voces.py frases.json muestra.wav`, donde
+   `muestra.wav` es la muestra aprobada de la voz, solo su parte animada. Repite cada toma que no se
+   entiende o cuyo tono se aleja de la muestra, y lista las que conviene
+   escuchar. Las letras se graban dentro de una frase y se recortan: sueltas, el
+   modelo podía leer «ge» como una risa.
+4. Publica el servidor y un APK nuevo: las frases viajan en la app.
 
-La prueba `lumi_voice_test.dart` falla si queda alguna frase sin grabar.
+La prueba `lumi_voice_test.dart` falla si queda algún texto sin grabar o si la
+app y el servidor tienen voces distintas.
 
 ## Reproducción y cortes
 

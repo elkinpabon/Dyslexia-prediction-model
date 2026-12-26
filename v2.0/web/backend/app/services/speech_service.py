@@ -16,7 +16,7 @@ from threading import BoundedSemaphore, Lock
 from elevenlabs import ElevenLabs, VoiceSettings
 from elevenlabs.core.api_error import ApiError
 from app.services.speech_audio import prepare_wav
-from app.services.speech_text import performance, spoken_text
+from app.services.speech_text import SIMILARITY, performance, spoken_text
 
 logger = logging.getLogger(__name__)
 
@@ -131,7 +131,7 @@ class SpeechService:
             raise SpeechProviderError('Falta configurar ElevenLabs en el servidor.', 'VOICE_NOT_CONFIGURED', 503)
 
         key = hashlib.sha256(
-            f'{self.voice_id}|{self.model_id}|wav24-lumi-es-v4|{speed:.2f}|{text}'.encode('utf-8')
+            f'{self.voice_id}|{self.model_id}|wav24-lumi-es-v5|{speed:.2f}|{text}'.encode('utf-8')
         ).hexdigest()
         with self._lock:
             if key in self._cache:
@@ -179,7 +179,7 @@ class SpeechService:
         directed, stability = performance(text, speed)
         # Eleven v4 no admite velocidad ni estilo: se indican en el texto.
         return directed, {'language_code': 'es', 'voice_settings': VoiceSettings(
-            stability=stability, similarity_boost=0.75)}
+            stability=stability, similarity_boost=SIMILARITY)}
 
     def _generate(self, text, speed):
         with self._lock:

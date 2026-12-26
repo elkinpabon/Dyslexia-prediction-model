@@ -11,6 +11,7 @@ import '../../results/screens/round_results_screen.dart';
 import '../shared/activity_shell.dart';
 import '../shared/feedback_hold.dart';
 import '../shared/game_instructions_dialog.dart';
+import '../shared/game_script.dart';
 import '../shared/activity_progress_scope.dart';
 import '../shared/round_order.dart';
 import 'logic/dictation_evaluator.dart';
@@ -112,10 +113,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
       title: 'Dictado Auditivo',
       icon: Icons.keyboard_rounded,
       accent: _accent,
-      instructions:
-          'Escucha la palabra y toca las letras para escribirla. '
-          'Puedes borrar o escucharla de nuevo. Al terminar, toca Enviar. '
-          'Jugarás 10 rondas.',
+      instructions: GameScript.dictationInstructions,
     );
     if (!mounted) return;
     if (!start) {
@@ -160,8 +158,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     Future.delayed(_roundIntroDelay, () async {
       if (!mounted || round != _currentRound || _hasSubmitted) return;
       await AudioService().speak(
-        'Ronda $_currentRound de ${DictationEvaluator.totalRounds}. '
-        'Escucha la palabra y escríbela',
+        GameScript.dictationRound,
         rate: 0.45,
         pitch: 1.1,
       );
@@ -223,9 +220,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
     final isSuccess = accuracy >= DictationEvaluator.successThreshold;
 
     final spokenFeedback = AudioService().speak(
-      isSuccess
-          ? '¡Muy bien! Ronda $_currentRound completada.'
-          : '¡Casi! Mira cómo se escribe.',
+      isSuccess ? GameScript.wellDone : GameScript.almostSpelling,
       rate: 0.5,
       pitch: isSuccess ? 1.3 : 0.9,
     );
@@ -289,12 +284,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
       totalDuration: Duration(seconds: _totalSeconds),
     );
 
-    await AudioService().speak(
-      '¡Actividad completada! Precisión: '
-      '${(result.averageAccuracy * 100).toStringAsFixed(1)} por ciento',
-      rate: 0.45,
-      pitch: 1.1,
-    );
+    await AudioService().speak(GameScript.finished, rate: 0.45, pitch: 1.1);
 
     if (mounted) {
       final assigned = ActivityProgressScope.of(context);

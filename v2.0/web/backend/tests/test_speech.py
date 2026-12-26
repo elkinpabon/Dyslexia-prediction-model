@@ -84,7 +84,7 @@ def test_lumi_returns_wav_and_reuses_identical_instructions(setup):
     assert args['language_code'] == 'es'
     assert args['model_id'] == 'eleven_v4'
     assert args['output_format'] == 'pcm_24000'
-    assert args['voice_settings'].stability == 0.45
+    assert args['voice_settings'].stability == 0.3
     assert args['voice_settings'].speed is None
     assert args['request_options']['max_retries'] == 0
 
@@ -212,6 +212,8 @@ def test_unwritable_cache_does_not_disable_speech(monkeypatch, tmp_path):
     ('¡Casi! Era la letra q', '¡Casi! Era la letra cu'),
     ('Toca SIN ERROR', 'Toca sin error'),
     ('La letra intrusa y la palabra', 'La letra intrusa y la palabra'),
+    ('Observa las letras y los números', 'Observa las letras y los números'),
+    ('Es la letra y.', 'Es la letra i griega.'),
     ('casa', 'casa'),
 ])
 def test_letters_are_always_named_in_spanish(text, spoken):
@@ -228,9 +230,9 @@ def test_every_letter_reaches_the_provider_as_a_spanish_name(setup):
         assert sent['text'].lower().endswith(f'] {name}.')
 
 
-def test_stimuli_are_neutral_and_instructions_are_cheerful():
-    assert 'cheerful' in performance('Escucha con atención.')[0]
-    assert 'cheerful' not in performance('casa')[0]
+def test_stimuli_are_neutral_and_instructions_are_playful():
+    assert 'playful' in performance('Escucha con atención.')[0]
+    assert 'playful' not in performance('casa')[0]
     assert 'slow' in performance('casa', 0.7)[0]
 
 

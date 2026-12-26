@@ -13,7 +13,9 @@ LETTER_NAMES = {
 }
 _NAMES = {**{name: name for name in LETTER_NAMES.values()}, 'ku': 'cu', 've': 'uve', 'ye': 'i griega'}
 
-NARRATION_STYLE = '[warm, cheerful, friendly animated character, clear diction] '
+# Receta aprobada: muestra «25 Marlene - muy animada».
+SIMILARITY = 0.7
+NARRATION_STYLE = '[excited, playful, enthusiastic cartoon hostess] '
 STIMULUS_STYLE = '[clear, warm] '
 SLOW_STIMULUS_STYLE = '[clear, warm, slow] '
 
@@ -26,8 +28,9 @@ def spoken_text(text):
         return LETTER_NAMES[lowered]
     if lowered in _NAMES:
         return _NAMES[lowered]
-    # «la letra b», «las letras q».
-    text = re.sub(r'\b(letras?) ([a-zñ])(?!\w)',
+    # «la letra b», «las letras q»; pero no «las letras y los números»: a, e, o,
+    # u e y solo son letras si ahí termina la frase.
+    text = re.sub(r'\b(letras?) ([b-df-hj-np-tv-xzñ](?!\w)|[aeiouy](?=\s*(?:[.,;:!?]|$)))',
                   lambda match: f'{match[1]} {LETTER_NAMES[match[2].lower()]}',
                   text, flags=re.IGNORECASE)
     # El modelo grita las palabras escritas en mayúsculas.
@@ -44,5 +47,5 @@ def performance(text, speed=0.9):
     spoken = spoken_text(text)
     if is_stimulus(spoken):
         style = SLOW_STIMULUS_STYLE if speed < 0.8 else STIMULUS_STYLE
-        return f'{style}{spoken[0].upper()}{spoken[1:]}.', 0.6
-    return NARRATION_STYLE + spoken, 0.45
+        return f'{style}{spoken[0].upper()}{spoken[1:]}.', 0.5
+    return NARRATION_STYLE + spoken, 0.3

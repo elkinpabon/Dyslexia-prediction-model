@@ -12,6 +12,7 @@ import '../shared/activity_shell.dart';
 import '../shared/activity_progress_scope.dart';
 import '../shared/round_order.dart';
 import '../shared/game_instructions_dialog.dart';
+import '../shared/game_script.dart';
 import 'logic/sequence_rounds_logic.dart';
 import 'widgets/listen_panel.dart';
 import 'widgets/selection_result_banner.dart';
@@ -92,9 +93,7 @@ class _SequenceRoundsActivityScreenState
       title: 'Sonido-Letra',
       icon: Icons.hearing_rounded,
       accent: _accent,
-      instructions:
-          'Escucha el sonido y toca la letra que le corresponde entre las opciones. '
-          'Puedes volver a escuchar el sonido cuando lo necesites. Jugarás 10 rondas.',
+      instructions: GameScript.soundInstructions,
       audio: _audio,
     );
     if (!mounted) return;
@@ -137,9 +136,7 @@ class _SequenceRoundsActivityScreenState
     final round = _currentRound;
     Future.delayed(_roundInstructionDelay, () async {
       if (mounted && round == _currentRound && _selectedLetter == null) {
-        await _audio.speak(
-          'Ronda $_currentRound de $_totalRounds. Escucha el sonido, y selecciona la letra correcta.',
-        );
+        await _audio.speak(GameScript.soundRound);
 
         if (mounted && round == _currentRound && _selectedLetter == null) {
           _playPhonemeSound(config.audio);
@@ -190,13 +187,13 @@ class _SequenceRoundsActivityScreenState
 
     if (isCorrect) {
       await _audio.speak(
-        '¡Correcto! Es la letra $_targetLetter',
+        GameScript.soundRight(_targetLetter),
         rate: 0.5,
         pitch: 1.2,
       );
     } else {
       await _audio.speak(
-        '¡Casi! Era la letra $_targetLetter',
+        GameScript.soundWrong(_targetLetter),
         rate: 0.5,
         pitch: 0.8,
       );
@@ -228,11 +225,7 @@ class _SequenceRoundsActivityScreenState
       totalDuration: Duration(seconds: _totalSeconds),
     );
 
-    await _audio.speak(
-      '¡Actividad completada! Precisión promedio: ${(result.averageAccuracy * 100).toStringAsFixed(1)} por ciento',
-      rate: 0.45,
-      pitch: 1.1,
-    );
+    await _audio.speak(GameScript.finished, rate: 0.45, pitch: 1.1);
 
     if (mounted) {
       final assigned = ActivityProgressScope.of(context);

@@ -13,6 +13,7 @@ import '../shared/feedback_hold.dart';
 import '../shared/activity_progress_scope.dart';
 import '../shared/round_order.dart';
 import '../shared/game_instructions_dialog.dart';
+import '../shared/game_script.dart';
 import 'logic/speed_rounds_logic.dart';
 import 'widgets/round_result_card.dart';
 import 'widgets/sentence_board.dart';
@@ -88,9 +89,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
       title: 'Errores Ortográficos',
       icon: Icons.spellcheck_rounded,
       accent: _accent,
-      instructions:
-          'Lee cada frase y toca las palabras que creas que están mal escritas. '
-          'Cuando termines de elegir, envía tu respuesta. Jugarás 10 rondas.',
+      instructions: GameScript.spellingInstructions,
       audio: _audio,
     );
     if (!mounted) return;
@@ -127,9 +126,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
 
     Future.delayed(_roundInstructionDelay, () {
       if (mounted) {
-        _audio.speak(
-          'Ronda $_currentRound de $_totalRounds. Lee con cuidado la frase, y toca todas las palabras que estén mal escritas.',
-        );
+        _audio.speak(GameScript.spellingRound);
       }
     });
   }
@@ -175,9 +172,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
 
     await holdFeedback(
       _audio.speak(
-        evaluation.isSuccess
-            ? '¡Excelente! Ronda $_currentRound completada.'
-            : '¡Casi! Vamos con la siguiente.',
+        evaluation.isSuccess ? GameScript.excellent : GameScript.almost,
         rate: 0.5,
         pitch: evaluation.isSuccess ? 1.3 : 0.9,
       ),
@@ -233,11 +228,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
       totalDuration: Duration(seconds: _totalSeconds),
     );
 
-    await _audio.speak(
-      '¡Actividad completada! Precisión: ${(result.averageAccuracy * 100).toStringAsFixed(1)} por ciento',
-      rate: 0.45,
-      pitch: 1.1,
-    );
+    await _audio.speak(GameScript.finished, rate: 0.45, pitch: 1.1);
 
     if (mounted) {
       final assigned = ActivityProgressScope.of(context);

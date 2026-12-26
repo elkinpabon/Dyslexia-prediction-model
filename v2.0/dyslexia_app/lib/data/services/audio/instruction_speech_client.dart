@@ -7,8 +7,10 @@ import '../../../core/constants/app_constants.dart';
 import '../api_exception.dart';
 import '../auth/mobile_api_client.dart';
 import '../auth/student_session_client.dart';
+import 'bundled_voice.dart';
 
-/// Solicita audio al backend: ninguna credencial de ElevenLabs llega a Flutter.
+/// Entrega la frase grabada en la app o, si es de dictado, la pide al backend.
+/// Ninguna credencial de ElevenLabs llega a Flutter.
 class InstructionSpeechClient {
   InstructionSpeechClient({
     http.Client? client,
@@ -27,6 +29,10 @@ class InstructionSpeechClient {
     text = text.trim();
     if (text.isEmpty || !speed.isFinite) {
       throw const ApiException('La instrucción de voz no es válida.');
+    }
+    if (_client == null && _authenticatedClient == null) {
+      final recorded = await BundledVoice.instance.find(text);
+      if (recorded != null) return recorded;
     }
     speed = double.parse(speed.toStringAsFixed(2));
     final student = StudentSessionClient.shared;

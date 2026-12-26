@@ -1,7 +1,6 @@
-"""Frases fijas de Lumi ya grabadas y revisadas.
+"""Dictado de Lumi ya grabado y revisado.
 
-Las letras, las palabras de dictado y las instrucciones suenan igual para todos
-los niños, sin espera y sin gastar créditos. Se crean con
+Las letras y las palabras suenan igual para todos los niños, sin espera y sin gastar créditos. Se crean con
 ``scripts/generar_voces.py``.
 """
 

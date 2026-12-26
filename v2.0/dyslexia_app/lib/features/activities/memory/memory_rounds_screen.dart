@@ -11,6 +11,7 @@ import '../../results/screens/round_results_screen.dart';
 import '../shared/activity_shell.dart';
 import '../shared/feedback_hold.dart';
 import '../shared/game_instructions_dialog.dart';
+import '../shared/game_script.dart';
 import '../shared/activity_progress_scope.dart';
 import 'logic/memory_round_generator.dart';
 import 'widgets/memory_element_grid.dart';
@@ -95,9 +96,7 @@ class _MemoryRoundsActivityScreenState
       title: 'Memoria Secuencial',
       icon: Icons.memory_rounded,
       accent: _accent,
-      instructions:
-          'Observa las letras y los números que aparecen, y recuerda su orden. '
-          'Cuando desaparezcan, toca los mismos elementos en el mismo orden. Jugarás 10 rondas.',
+      instructions: GameScript.memoryInstructions,
     );
     if (!mounted) return;
     if (!start) {
@@ -132,10 +131,7 @@ class _MemoryRoundsActivityScreenState
     final round = _currentRound;
     Future.delayed(_roundStartDelay, () async {
       if (!mounted) return;
-      await AudioService().speak(
-        'Ronda $_currentRound de ${MemoryRoundGenerator.totalRounds}. '
-        'Debes memorizar ${_targetSequence.length} elementos. ¡Atención!',
-      );
+      await AudioService().speak(GameScript.memoryRound);
       if (mounted && round == _currentRound) _showSequence();
     });
   }
@@ -157,7 +153,7 @@ class _MemoryRoundsActivityScreenState
 
     setState(() => _phase = _MemoryPhase.input);
 
-    AudioService().speak('Ahora repite la secuencia', rate: 0.5, pitch: 1.1);
+    AudioService().speak(GameScript.memoryTurn, rate: 0.5, pitch: 1.1);
   }
 
   void _onElementTap(String element) {
@@ -199,9 +195,7 @@ class _MemoryRoundsActivityScreenState
     final isSuccess = accuracy >= MemoryRoundGenerator.successThreshold;
 
     final spokenFeedback = AudioService().speak(
-      isSuccess
-          ? '¡Excelente memoria! Ronda $_currentRound completada.'
-          : '¡Casi! Vamos con la siguiente.',
+      isSuccess ? GameScript.greatMemory : GameScript.almost,
       rate: 0.5,
       pitch: isSuccess ? 1.3 : 0.9,
     );
@@ -241,12 +235,7 @@ class _MemoryRoundsActivityScreenState
       totalDuration: Duration(seconds: _totalSeconds),
     );
 
-    await AudioService().speak(
-      '¡Actividad completada! Memoria: '
-      '${(result.averageAccuracy * 100).toStringAsFixed(1)} por ciento',
-      rate: 0.45,
-      pitch: 1.1,
-    );
+    await AudioService().speak(GameScript.finished, rate: 0.45, pitch: 1.1);
 
     if (mounted) {
       final assigned = ActivityProgressScope.of(context);

@@ -1,3 +1,4 @@
+import 'package:dyslexia_app/data/services/audio/audio_service.dart';
 import 'package:dyslexia_app/data/services/db/practice_progress_service.dart';
 import 'package:dyslexia_app/features/games/screens/games_menu_screen.dart';
 import 'package:dyslexia_app/features/games/widgets/recent_activities.dart';
@@ -5,7 +6,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// El entorno de pruebas no tiene reproductor de audio.
+class _SilentAudio implements AudioService {
+  @override
+  Future<void> prepare(String text, {double? rate}) async {}
+  @override
+  Future<bool> speak(
+    String text, {
+    double? rate,
+    double? pitch,
+    Object? owner,
+  }) async => true;
+  @override
+  Future<void> stopSpeaking({Object? owner}) async {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  setUp(() => AudioService.debugOverride = _SilentAudio());
+  tearDown(() => AudioService.debugOverride = null);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(

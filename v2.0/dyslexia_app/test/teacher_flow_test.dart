@@ -1,5 +1,6 @@
 import 'package:dyslexia_app/core/theme/app_theme.dart';
 import 'package:dyslexia_app/data/services/api_service.dart';
+import 'package:dyslexia_app/data/services/audio/audio_service.dart';
 import 'package:dyslexia_app/features/auth/screens/register_screen.dart';
 import 'package:dyslexia_app/features/auth/screens/terms_screen.dart';
 import 'package:dyslexia_app/features/games/screens/games_menu_screen.dart';
@@ -18,7 +19,27 @@ class _AvailableApi implements ApiService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// El entorno de pruebas no tiene reproductor de audio.
+class _SilentAudio implements AudioService {
+  @override
+  Future<void> prepare(String text, {double? rate}) async {}
+  @override
+  Future<bool> speak(
+    String text, {
+    double? rate,
+    double? pitch,
+    Object? owner,
+  }) async => true;
+  @override
+  Future<void> stopSpeaking({Object? owner}) async {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  setUp(() => AudioService.debugOverride = _SilentAudio());
+  tearDown(() => AudioService.debugOverride = null);
+
   for (final size in [const Size(568, 320), const Size(1280, 800)]) {
     testWidgets('Ayuda y conexión desde el inicio en $size', (tester) async {
       await tester.binding.setSurfaceSize(size);

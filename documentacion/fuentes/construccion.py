@@ -7,7 +7,7 @@ from especificacion import FASES_CRIBADO, HU, JUEGOS, NIVELES, RF, RNF
 from rutas import (ARQUITECTURA, CASOS_DE_USO, DICCIONARIO, NOMBRE_DOCUMENTO, TRAZABILIDAD, diagrama, documento)
 
 VERSIONES = [
-    ('Aplicación móvil', '1.3.16 (compilación 20)', '`v2.0/dyslexia_app/pubspec.yaml`'),
+    ('Aplicación móvil', '1.3.17 (compilación 21)', '`v2.0/dyslexia_app/pubspec.yaml`'),
     ('Modelo de cribado', '5.3.0', '`v2.0/web/backend/ml_artifacts/v5.3.0/model_card.json`'),
     ('Esquema de la base central', '27 tablas', '`v2.0/web/backend/migraciones/esquema_escolar.sql`'),
     ('Esquema de la base local', '7', '`lib/data/services/db/database_service.dart`'),
@@ -36,7 +36,7 @@ PRUEBAS_MODELO = [
 PRUEBAS_APP = [
     ('`screening_contract_test.dart`', 'Contrato de 32 tareas y 7 fases, métricas, datos del perfil y vencimiento de 24 horas.'),
     ('`screening_flow_test.dart`', 'Flujo completo de la prueba: intentos, opciones aleatorias y reanudación.'),
-    ('`lumi_voice_test.dart`', 'Lumi guía las siete fases sin dar pistas y todas sus frases están grabadas.'),
+    ('`lumi_voice_test.dart`', 'Lumi guía las siete fases sin dar pistas; todo está grabado con una sola voz y las frases suenan sin conexión.'),
     ('`screening_presentation_test.dart`', 'Acierto y fallo se ven igual; una conclusión por nivel; informe no concluyente.'),
     ('`screening_layout_test.dart`', 'Las 32 tareas caben completas en la pantalla.'),
     ('`screening_progress_service_test.dart`', 'Guardado y lectura del avance de la prueba.'),
@@ -220,9 +220,10 @@ def implementacion():
         ('sol', 'solol', 'Dos letras de sobra', '2', '0,60', 'No acertada'),
     ], anchos=(2.6, 2.6, 4.6, 1.8, 1.8, 2.6), alin='lllccc', titulo='Ejemplos de evaluación del dictado')
     d.ficha([
-        ('Proveedor', 'ElevenLabs, modelo `eleven_v4`, voz «Daniela», idioma fijado en español.'),
+        ('Proveedor', 'ElevenLabs, modelo `eleven_v4`, voz «Marlene», idioma fijado en español.'),
         ('Petición', 'Texto de 1 a 2.000 caracteres (400 en una sesión de estudiante) y velocidad de 0,7 a 1,2.'),
-        ('Frases fijas', 'Las letras, las palabras y las guías de Lumi están grabadas en MP3 y se sirven sin llamar al proveedor.'),
+        ('Frases fijas', 'Lo que dice Lumi en la prueba y en los juegos va grabado en MP3 dentro de la aplicación y suena sin conexión.'),
+        ('Dictado', 'Las letras y las palabras están grabadas en el servicio, que las entrega sin llamar al proveedor.'),
         ('Letras', 'Una letra suelta se envía por su nombre en español: «b» se lee «be».'),
         ('Audio generado', 'WAV mono de 16 bits a 24.000 Hz, con ganancia de 0,88 y fundido en los bordes.'),
         ('Caché', '128 audios en memoria y 256 en disco, con vigencia de 7 días; la clave es el SHA-256 de voz, modelo, velocidad y texto.'),
@@ -313,7 +314,7 @@ def pruebas():
     ], anchos=(3.8, 4.6, 7.6), titulo='Niveles de prueba')
     d.h1('2. Entorno')
     d.tabla(['Elemento', 'Detalle'], [
-        ('Aplicación', 'Versión 1.3.16 con Flutter 3.35.5.'),
+        ('Aplicación', 'Versión 1.3.17 con Flutter 3.35.5.'),
         ('Servicio', 'Python 3.10 con la configuración de pruebas y base de datos en memoria.'),
         ('Modelo', 'Versión 5.3.0.'),
         ('Extremo a extremo', 'Emulador de Android 15 (API 35) en resolución de tableta y de teléfono, con perfiles ficticios.'),
@@ -322,8 +323,8 @@ def pruebas():
     d.h1('3. Resultados')
     d.tabla(['Suite', 'Comando', 'Casos', 'Aprobados', 'Resultado'], [
         ('Modelo', '`python -m pytest ml/tests`', '39', '39', 'Aprobada'),
-        ('Servicio', '`python -m pytest web/backend/tests`', '133', '129', 'Aprobada; 4 casos se ejecutan solo contra TiDB'),
-        ('Aplicación', '`flutter test`', '200', '200', 'Aprobada'),
+        ('Servicio', '`python -m pytest web/backend/tests`', '135', '131', 'Aprobada; 4 casos se ejecutan solo contra TiDB'),
+        ('Aplicación', '`flutter test`', '201', '201', 'Aprobada'),
         ('Análisis estático', '`flutter analyze`', '—', '—', 'Sin observaciones'),
         ('Extremo a extremo', 'Recorridos en el emulador', '12', '12', 'Aprobada'),
         ('Contrato del servicio', '`ml/tesis/medir_api.py`', '21', '21', 'Aprobada'),
@@ -333,7 +334,7 @@ def pruebas():
             titulo='Pruebas del servicio (`v2.0/web/backend/tests`)')
     d.p('Una función con varios juegos de datos cuenta como varios casos; por eso las 89 funciones de la tabla, más '
         'las 8 de `test_apk_updates.py` y `test_panel_serving.py`, que prueban las herramientas internas del equipo, '
-        'suman los 133 casos de la suite.')
+        'suman los 135 casos de la suite.')
     d.tabla(['Archivo', 'Funciones', 'Qué cubre'], PRUEBAS_MODELO, anchos=(6.4, 2.2, 7.4), alin='lcl', tam=8.5,
             titulo='Pruebas del modelo (`v2.0/ml/tests`)')
     d.tabla(['Archivo', 'Qué cubre'], PRUEBAS_APP, anchos=(6.6, 9.4), tam=8.5,
@@ -402,7 +403,7 @@ def despliegue():
         ('Azure Container Registry', 'Guarda las imágenes.', 'Una etiqueta por cada confirmación desplegada.'),
         ('TiDB Cloud', 'Base de datos central.', 'Protocolo de MySQL, puerto 4000, TLS con certificado verificado.'),
         ('Servicio de correo', 'Envía el código de recuperación.', 'SMTP con STARTTLS.'),
-        ('ElevenLabs', 'Genera la voz.', 'Modelo `eleven_v4`, voz «Daniela».'),
+        ('ElevenLabs', 'Genera la voz.', 'Modelo `eleven_v4`, voz «Marlene».'),
         ('GitHub Actions', 'Prueba, construye y despliega.', 'Tres flujos en `.github/workflows`: uno de despliegue y dos de pruebas.'),
         ('Dominio propio', 'Da nombre público al servicio.', '`api.dyslexiapp.online`, con HTTPS y certificado administrado por Azure; '
                                                              'el DNS está en Spaceship.'),
@@ -447,7 +448,7 @@ def despliegue():
     ], titulo='Comprobación de salud', anchos=(4.0, 12.0))
     d.h1('5. Compilación de la aplicación')
     d.tabla(['Paso', 'Acción'], [
-        ('1', 'Fijar la versión en `pubspec.yaml`: `1.3.16+20`.'),
+        ('1', 'Fijar la versión en `pubspec.yaml`: `1.3.17+21`.'),
         ('2', 'Ejecutar `flutter analyze` y `flutter test`.'),
         ('3', 'Compilar con `flutter build apk --release --dart-define=API_URL=https://api.dyslexiapp.online/api --dart-define=API_KEY=<clave>`.'),
         ('4', 'Firmar con el almacén de claves local, que no está en el repositorio.'),
@@ -484,7 +485,7 @@ def memoria():
         ('Quién lo usa', 'El adulto responsable, el docente y el estudiante.'),
         ('Qué entrega', 'Un nivel de riesgo (Bajo, Medio, Alto o No concluyente) con una recomendación y un informe en PDF.'),
         ('Qué no es', 'No es un diagnóstico: orienta sobre la conveniencia de consultar a un especialista.'),
-        ('Versión descrita', 'Aplicación 1.3.16 (compilación 20) y servicio con el modelo 5.3.0.'),
+        ('Versión descrita', 'Aplicación 1.3.17 (compilación 21) y servicio con el modelo 5.3.0.'),
     ], titulo='Ficha del producto', anchos=(3.6, 12.4))
     d.h1('2. Ciclo de vida y entregables')
     d.p('El software se construyó con Scrum, en iteraciones cortas con un incremento funcional en cada una. Los '

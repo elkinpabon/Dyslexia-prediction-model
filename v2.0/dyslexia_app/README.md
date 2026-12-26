@@ -32,8 +32,8 @@ prueba terminó.
 - Cuentas, perfiles y consentimiento almacenados en el dispositivo.
 - Cribado guiado por Lumi: explica cada una de las siete paradas, dice qué hacer
   en cada tarea y se la puede tocar para que lo repita.
-- Voz de Lumi siempre en español, desde el backend. Las frases del cribado están
-  grabadas y revisadas; las demás se generan con ElevenLabs. Consulta [la guía de voz](../web/backend/SPEECH.md).
+- Voz de Lumi siempre en español. Sus frases van grabadas en la app
+  (`assets/voice`) y suenan sin conexión; el dictado llega del backend. Consulta [la guía de voz](../web/backend/SPEECH.md).
 - Feedback neutro en el cribado: misma animación al acertar y al fallar.
 - La app no solicita micrófono ni graba al niño.
 

@@ -11,6 +11,7 @@ import '../../results/screens/round_results_screen.dart';
 import '../shared/activity_shell.dart';
 import '../shared/activity_progress_scope.dart';
 import '../shared/game_instructions_dialog.dart';
+import '../shared/game_script.dart';
 import 'logic/visual_discrimination_logic.dart';
 import 'widgets/letter_grid.dart';
 import 'widgets/target_letter_panel.dart';
@@ -91,9 +92,7 @@ class _VisualDiscriminationActivityScreenState
       title: 'Discriminación Visual',
       icon: Icons.visibility_rounded,
       accent: _accent,
-      instructions:
-          'Busca y toca todas las letras iguales a la letra que aparece como modelo. '
-          'Mira con atención: algunas letras se parecen mucho. Jugarás 10 rondas.',
+      instructions: GameScript.visualInstructions,
       audio: _audio,
     );
     if (!mounted) return;
@@ -134,10 +133,7 @@ class _VisualDiscriminationActivityScreenState
     final round = _currentRound;
     Future.delayed(_roundInstructionDelay, () {
       if (mounted && round == _currentRound && !_roundCompleted) {
-        _audio.speak(
-          'Ronda $_currentRound de $_totalRounds. Busca todas las letras ${_spec!.targetLetter}. '
-          'Toca cada una que encuentres.',
-        );
+        _audio.speak(GameScript.visualRound(_spec!.targetLetter));
       }
     });
   }
@@ -207,9 +203,7 @@ class _VisualDiscriminationActivityScreenState
     await Future<void>.delayed(_roundFeedbackDelay);
     if (!mounted) return;
     await _audio.speak(
-      accuracy >= 80
-          ? '¡Muy bien! Ronda completada.'
-          : '¡Buen intento! Ronda completada.',
+      accuracy >= 80 ? GameScript.wellDone : GameScript.goodTry,
       rate: 0.45,
       pitch: 1.1,
     );
@@ -243,11 +237,7 @@ class _VisualDiscriminationActivityScreenState
       totalDuration: duration,
     );
 
-    await _audio.speak(
-      '¡Actividad completada! Has completado las $_totalRounds rondas.',
-      rate: 0.45,
-      pitch: 1.2,
-    );
+    await _audio.speak(GameScript.finished, rate: 0.45, pitch: 1.2);
 
     if (!mounted) return;
     final assigned = ActivityProgressScope.of(context);

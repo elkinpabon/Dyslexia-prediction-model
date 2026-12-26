@@ -30,7 +30,7 @@ una población propia.
 | Elemento | Versión actual |
 |---|---|
 | Repositorio | `v2.0` |
-| Aplicación Flutter | `1.3.16+20` |
+| Aplicación Flutter | `1.3.17+21` |
 | Bundle de ML | `5.3.0` (redes neuronales y árboles monótonos) |
 | Base SQLite local de Flutter | esquema `v6` |
 

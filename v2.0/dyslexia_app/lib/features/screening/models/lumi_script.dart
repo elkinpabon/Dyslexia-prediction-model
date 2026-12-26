@@ -25,7 +25,7 @@ abstract final class LumiScript {
       'Escucha con atención esta letra.',
     ],
     ScreeningPhase.memory: [
-      '¡Ahí viene el tren! Mira sus letras.',
+      'Mira bien el tren y recuerda sus letras.',
       '¡Atención! Recuerda estas letras.',
       'Mira bien y guarda el orden en tu memoria.',
     ],
@@ -39,7 +39,7 @@ abstract final class LumiScript {
       'Detective, lee con calma. ¿Hay algún error?',
     ],
     ScreeningPhase.wrongLetter: [
-      'Una letra se coló. ¿Cuál es?',
+      'Una letra se coló en la palabra. ¿Cuál es?',
       '¿Qué letra no debería estar aquí?',
     ],
     ScreeningPhase.completeWord: [
@@ -57,7 +57,7 @@ abstract final class LumiScript {
 
   static List<String> prompts(ScreeningPhase phase) => _prompts[phase]!;
 
-  /// Frases fijas del cribado: el servidor las tiene grabadas y revisadas.
+  /// Frases del cribado, grabadas dentro de la app.
   static Set<String> get allPhrases => {
     greeting,
     memoryTurn,
@@ -66,6 +66,10 @@ abstract final class LumiScript {
       phase.helpText,
       ...prompts(phase.phase),
     ],
+  };
+
+  /// Letras y palabras de dictado, grabadas en el servidor.
+  static Set<String> get allStimuli => {
     ...ScreeningTaskBank.spanishAlphabet,
     for (final task in ScreeningTaskBank.auditoryTasks) task['sound'] as String,
     for (final task in ScreeningTaskBank.dictationWords)
