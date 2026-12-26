@@ -648,7 +648,7 @@ HU = [
 # ---------------------------------------------------------------------------- casos de uso
 CASOS_USO = [
     {
-        'id': 'CU-01', 'nombre': 'Registrar y administrar la cuenta', 'archivo': 'registrar_cuenta',
+        'id': 'CU-01', 'nombre': 'Registrar y administrar la cuenta',
         'actores': ['Adulto responsable'], 'apoyo': [],
         'incluye': ['Validar los datos', 'Aceptar los términos', 'Abrir la sesión'],
         'extiende': [('Activar el modo docente', 'marca «Soy profesor/a»'), ('Eliminar la cuenta', 'lo pide en «Mi perfil»')],
@@ -670,7 +670,7 @@ CASOS_USO = [
         'postcondiciones': ['Existe la cuenta, con su espacio personal y una sesión abierta.'],
     },
     {
-        'id': 'CU-02', 'nombre': 'Iniciar y cerrar sesión', 'archivo': 'iniciar_cerrar_sesion',
+        'id': 'CU-02', 'nombre': 'Iniciar y cerrar sesión',
         'actores': ['Adulto responsable'], 'apoyo': [],
         'incluye': ['Verificar las credenciales', 'Guardar la sesión cifrada'],
         'extiende': [('Renovar la sesión', 'el testigo de acceso está por vencer'), ('Cerrar la sesión', 'lo pide el adulto')],
@@ -689,7 +689,7 @@ CASOS_USO = [
         'postcondiciones': ['Hay una sesión abierta, o la sesión quedó revocada si el adulto la cerró.'],
     },
     {
-        'id': 'CU-03', 'nombre': 'Recuperar la contraseña', 'archivo': 'recuperar_contrasena',
+        'id': 'CU-03', 'nombre': 'Recuperar la contraseña',
         'actores': ['Adulto responsable'], 'apoyo': [('Servicio de correo', 'Enviar el código al correo')],
         'incluye': ['Enviar el código al correo', 'Confirmar el código y la contraseña nueva', 'Revocar las sesiones abiertas'],
         'extiende': [],
@@ -709,7 +709,7 @@ CASOS_USO = [
         'postcondiciones': ['La cuenta tiene la contraseña nueva y ninguna sesión abierta.'],
     },
     {
-        'id': 'CU-04', 'nombre': 'Gestionar perfiles de niños', 'archivo': 'gestionar_perfiles',
+        'id': 'CU-04', 'nombre': 'Gestionar perfiles de niños',
         'actores': ['Adulto responsable'], 'apoyo': [],
         'incluye': ['Registrar el consentimiento', 'Validar la edad de 7 a 12 años'],
         'extiende': [('Editar un perfil', 'elige «Editar perfil»'), ('Eliminar un perfil y sus resultados', 'elige «Eliminar perfil»'),
@@ -730,7 +730,7 @@ CASOS_USO = [
         'postcondiciones': ['El perfil existe en el servicio y en el dispositivo, o fue eliminado de ambos.'],
     },
     {
-        'id': 'CU-05', 'nombre': 'Realizar el cribado', 'archivo': 'realizar_cribado',
+        'id': 'CU-05', 'nombre': 'Realizar el cribado',
         'actores': ['Adulto responsable', 'Estudiante'], 'apoyo': [('Servicio de voz', 'Resolver las 32 tareas')],
         'incluye': ['Comprobar edad, consentimiento y conexión', 'Resolver las 32 tareas', 'Calcular el resultado con el modelo',
                     'Mostrar nivel, recomendación y aviso'],
@@ -755,7 +755,7 @@ CASOS_USO = [
         'postcondiciones': ['El resultado está guardado en el servicio y en el dispositivo, o la prueba queda en espera.'],
     },
     {
-        'id': 'CU-06', 'nombre': 'Practicar con juegos', 'archivo': 'practicar_juegos',
+        'id': 'CU-06', 'nombre': 'Practicar con juegos',
         'actores': ['Adulto responsable', 'Estudiante'], 'apoyo': [('Servicio de voz', 'Jugar las 10 rondas')],
         'incluye': ['Elegir un juego', 'Jugar las 10 rondas', 'Guardar el resultado en el dispositivo'],
         'extiende': [('Evaluar el dictado con la distancia de edición', 'el juego es Dictado Auditivo')],
@@ -773,7 +773,7 @@ CASOS_USO = [
         'postcondiciones': ['La sesión de práctica queda en el dispositivo. No se solicitó ninguna predicción.'],
     },
     {
-        'id': 'CU-07', 'nombre': 'Reanudar una actividad', 'archivo': 'reanudar_actividad',
+        'id': 'CU-07', 'nombre': 'Reanudar una actividad',
         'actores': ['Adulto responsable'], 'apoyo': [],
         'incluye': ['Consultar las actividades recientes', 'Recuperar el avance guardado'],
         'extiende': [('Empezar de nuevo', 'lo elige el adulto'), ('Descartar el avance vencido', 'pasaron más de 24 horas')],
@@ -790,7 +790,7 @@ CASOS_USO = [
         'postcondiciones': ['La actividad continúa desde el avance guardado.'],
     },
     {
-        'id': 'CU-08', 'nombre': 'Administrar aulas', 'archivo': 'administrar_aulas',
+        'id': 'CU-08', 'nombre': 'Administrar aulas',
         'actores': ['Docente'], 'apoyo': [],
         'incluye': ['Comprobar el modo docente'],
         'extiende': [('Crear un aula', 'pulsa «Nueva aula»'), ('Ubicar a un alumno en un aula', 'elige «Cambiar aula»'),
@@ -810,7 +810,7 @@ CASOS_USO = [
         'postcondiciones': ['El aula existe y cada alumno tiene, como máximo, una matrícula activa.'],
     },
     {
-        'id': 'CU-09', 'nombre': 'Asignar una actividad', 'archivo': 'asignar_actividad',
+        'id': 'CU-09', 'nombre': 'Asignar una actividad',
         'actores': ['Docente'], 'apoyo': [],
         'incluye': ['Elegir el alumno y la actividad', 'Generar el código de 4 dígitos'],
         'extiende': [('Cancelar la asignación', 'aún no se entregó'), ('Entregar este dispositivo al estudiante', 'pulsa «Usar este dispositivo»')],
@@ -830,7 +830,7 @@ CASOS_USO = [
         'postcondiciones': ['Existe una asignación sin entregar y un código vigente para abrirla.'],
     },
     {
-        'id': 'CU-10', 'nombre': 'Acceder con un código', 'archivo': 'acceder_con_codigo',
+        'id': 'CU-10', 'nombre': 'Acceder con un código',
         'actores': ['Estudiante'], 'apoyo': [],
         'incluye': ['Validar el código', 'Abrir la sesión de estudiante'],
         'extiende': [('Limitar los intentos fallidos', 'más de 6 en 10 minutos')],
@@ -847,7 +847,7 @@ CASOS_USO = [
         'postcondiciones': ['Hay una sesión de estudiante limitada a esa asignación; el código quedó cerrado.'],
     },
     {
-        'id': 'CU-11', 'nombre': 'Sincronizar el avance de la actividad', 'archivo': 'sincronizar_avance',
+        'id': 'CU-11', 'nombre': 'Sincronizar el avance de la actividad',
         'actores': ['Estudiante'], 'apoyo': [('Docente', 'Mostrar el avance al adulto')],
         'incluye': ['Comenzar la actividad', 'Guardar cada ronda en el servicio', 'Mostrar el avance al adulto'],
         'extiende': [('Continuar con un código nuevo', 'salió de la actividad')],
@@ -867,7 +867,7 @@ CASOS_USO = [
         'postcondiciones': ['Las rondas completadas están guardadas en el servicio y no pueden cambiar.'],
     },
     {
-        'id': 'CU-12', 'nombre': 'Entregar la actividad asignada', 'archivo': 'entregar_actividad',
+        'id': 'CU-12', 'nombre': 'Entregar la actividad asignada',
         'actores': ['Estudiante'], 'apoyo': [('Docente', 'Solicitar de nuevo la evaluación')],
         'incluye': ['Guardar la sesión y las rondas'],
         'extiende': [('Calcular el resultado del cribado', 'la actividad es el cribado'),
@@ -889,7 +889,7 @@ CASOS_USO = [
         'postcondiciones': ['La actividad está entregada y no puede cancelarse; el cribado tiene resultado o queda pendiente de él.'],
     },
     {
-        'id': 'CU-13', 'nombre': 'Consultar resultados e historial', 'archivo': 'consultar_resultados',
+        'id': 'CU-13', 'nombre': 'Consultar resultados e historial',
         'actores': ['Adulto responsable'], 'apoyo': [],
         'incluye': ['Obtener los resultados de la cuenta'],
         'extiende': [('Ver el resumen y la evolución', 'pestaña «Resumen»'), ('Ver el historial de pruebas', 'pestaña «Historial»'),

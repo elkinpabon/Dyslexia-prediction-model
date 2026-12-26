@@ -1,0 +1,67 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 15px
+    primaryColor: "#F3F3F3"
+    primaryTextColor: "#000000"
+    primaryBorderColor: "#4B4B4B"
+    lineColor: "#4B4B4B"
+    secondaryColor: "#E5E5E5"
+    tertiaryColor: "#F7F7F7"
+  flowchart:
+    wrappingWidth: 300
+  er:
+    htmlLabels: false
+    useMaxWidth: false
+    entityPadding: 6
+    diagramPadding: 9
+    nodeSpacing: 30
+    rankSpacing: 45
+---
+erDiagram
+  direction TB
+  alumnos {
+    varchar id_espacio PK, FK
+    varchar id_alumno PK
+    varchar id_titular_app FK
+    varchar id_dispositivo
+    varchar nombre_uso
+    date fecha_nacimiento
+    tinyint edad_declarada
+    date edad_declarada_el
+    varchar genero_informado
+    boolean espanol_lengua_materna
+    boolean habla_otro_idioma
+    boolean consentimiento_historico
+    text notas
+    varchar estado
+    datetime creado_en
+    datetime actualizado_en
+  }
+  aulas {
+    varchar id_espacio PK, FK
+    varchar id_aula PK
+    varchar nombre
+    varchar periodo_escolar
+    datetime creada_en
+    datetime archivada_en
+  }
+  matriculas_aula {
+    varchar id_espacio PK, FK
+    varchar id_aula PK, FK
+    varchar id_alumno PK, FK
+    datetime iniciada_en PK
+    datetime finalizada_en
+  }
+  espacios["espacios<br/>(parte 1)"]
+  cuentas["cuentas<br/>(parte 1)"]
+  espacios ||--o{ alumnos : "contiene"
+  cuentas |o..o{ alumnos : "es titular de"
+  espacios ||--o{ aulas : "contiene"
+  aulas ||--o{ matriculas_aula : "recibe"
+  alumnos ||--o{ matriculas_aula : "tiene"
+  style espacios fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4
+  style cuentas fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4

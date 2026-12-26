@@ -1,0 +1,77 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 15px
+    primaryColor: "#F3F3F3"
+    primaryTextColor: "#000000"
+    primaryBorderColor: "#4B4B4B"
+    lineColor: "#4B4B4B"
+    secondaryColor: "#E5E5E5"
+    tertiaryColor: "#F7F7F7"
+  flowchart:
+    wrappingWidth: 300
+  er:
+    htmlLabels: false
+    useMaxWidth: false
+    entityPadding: 6
+    diagramPadding: 9
+    nodeSpacing: 30
+    rankSpacing: 45
+---
+erDiagram
+  direction LR
+  cuentas {
+    varchar id_cuenta PK
+    varchar nombre_visible
+    tinyint edad_declarada
+    varchar genero
+    boolean espanol_materno
+    boolean otro_idioma
+    varchar usuario
+    varchar usuario_normalizado
+    varchar correo
+    varchar correo_normalizado
+    varchar resumen_contrasena
+    datetime correo_verificado_en
+    varchar estado
+    datetime creado_en
+    datetime actualizado_en
+  }
+  sesiones_acceso {
+    varchar id_sesion_acceso PK
+    varchar id_cuenta FK
+    char huella_acceso
+    char huella_renovacion
+    datetime acceso_vence_en
+    datetime renovacion_vence_en
+    datetime revocada_en
+    datetime creada_en
+  }
+  recuperaciones_contrasena {
+    varchar id_recuperacion PK
+    varchar id_cuenta FK
+    char huella_codigo
+    datetime vence_en
+    datetime usada_en
+  }
+  espacios {
+    varchar id_espacio PK
+    varchar tipo
+    varchar nombre
+    varchar estado
+    datetime creado_en
+  }
+  membresias_espacio {
+    varchar id_espacio PK, FK
+    varchar id_cuenta PK, FK
+    varchar rol
+    datetime iniciada_en
+    datetime desactivada_en
+  }
+  cuentas ||..o{ sesiones_acceso : "abre"
+  cuentas ||..o{ recuperaciones_contrasena : "solicita"
+  cuentas ||--o{ membresias_espacio : "se vincula con"
+  espacios ||--o{ membresias_espacio : "agrupa"

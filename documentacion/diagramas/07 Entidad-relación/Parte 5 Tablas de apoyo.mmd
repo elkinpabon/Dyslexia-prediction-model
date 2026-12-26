@@ -1,0 +1,109 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 15px
+    primaryColor: "#F3F3F3"
+    primaryTextColor: "#000000"
+    primaryBorderColor: "#4B4B4B"
+    lineColor: "#4B4B4B"
+    secondaryColor: "#E5E5E5"
+    tertiaryColor: "#F7F7F7"
+  flowchart:
+    wrappingWidth: 300
+  er:
+    htmlLabels: false
+    useMaxWidth: false
+    entityPadding: 6
+    diagramPadding: 9
+    nodeSpacing: 30
+    rankSpacing: 45
+---
+erDiagram
+  direction LR
+  permisos_alumno {
+    varchar id_espacio PK, FK
+    varchar id_alumno PK, FK
+    varchar id_cuenta PK, FK
+    varchar permiso PK
+    varchar asignado_por_cuenta FK
+    datetime otorgado_en
+    datetime vence_en
+    datetime revocado_en
+  }
+  versiones_documento_legal {
+    varchar id_version_documento PK
+    varchar tipo_documento
+    varchar version
+    varchar titulo
+    text texto_publicado
+    datetime publicado_en
+  }
+  aceptaciones_terminos {
+    varchar id_cuenta PK, FK
+    varchar id_version_documento PK, FK
+    datetime aceptado_en
+  }
+  autorizaciones_alumno {
+    varchar id_espacio PK, FK
+    varchar id_alumno PK, FK
+    varchar id_autorizacion PK
+    varchar id_version_aviso FK
+    varchar registrado_por_cuenta FK
+    varchar finalidad
+    varchar tipo_representante
+    varchar referencia_evidencia
+    datetime concedida_en
+    datetime registrada_en
+    datetime vence_en
+    datetime revocada_en
+    varchar revocada_por_cuenta FK
+  }
+  eventos_auditoria {
+    bigint id_evento PK
+    varchar id_espacio FK
+    varchar id_cuenta_actor FK
+    varchar accion
+    varchar tipo_objeto
+    varchar id_objeto
+    varchar resultado_accion
+    datetime ocurrido_en
+  }
+  publicaciones_apk {
+    varchar id_publicacion PK
+    int codigo_version
+    varchar nombre_version
+    bigint tamano_bytes
+    char sha256
+    text notas
+    varchar estado
+    datetime creada_en
+    datetime carga_vence_en
+    datetime publicada_en
+  }
+  canales_apk {
+    varchar nombre PK
+    int codigo_version FK
+  }
+  alumnos["alumnos<br/>(parte 2)"]
+  membresias_espacio["membresias_espacio<br/>(parte 1)"]
+  cuentas["cuentas<br/>(parte 1)"]
+  espacios["espacios<br/>(parte 1)"]
+  alumnos ||--o{ permisos_alumno : "tiene"
+  membresias_espacio ||--o{ permisos_alumno : "recibe"
+  membresias_espacio ||..o{ permisos_alumno : "otorga"
+  cuentas ||--o{ aceptaciones_terminos : "firma"
+  versiones_documento_legal ||--o{ aceptaciones_terminos : "se acepta en"
+  alumnos ||--o{ autorizaciones_alumno : "tiene"
+  membresias_espacio ||..o{ autorizaciones_alumno : "registra"
+  membresias_espacio |o..o{ autorizaciones_alumno : "revoca"
+  versiones_documento_legal ||..o{ autorizaciones_alumno : "respalda"
+  espacios ||..o{ eventos_auditoria : "registra"
+  cuentas |o..o{ eventos_auditoria : "origina"
+  publicaciones_apk ||..o{ canales_apk : "se publica en"
+  style alumnos fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4
+  style membresias_espacio fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4
+  style cuentas fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4
+  style espacios fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4

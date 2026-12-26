@@ -8,23 +8,140 @@ EN_USO = 'En uso'
 SOPORTE = 'Definida; sin uso en esta versión'
 INTERNA = 'Herramienta interna del equipo'
 
-GRUPOS = [
-    ('Identidades y acceso', ['cuentas', 'sesiones_acceso', 'recuperaciones_contrasena'],
-     'Cuentas de los adultos, sus sesiones y los códigos de recuperación.'),
-    ('Espacios, aulas y alumnos', ['espacios', 'membresias_espacio', 'alumnos', 'aulas', 'matriculas_aula', 'permisos_alumno'],
-     'Espacio de cada cuenta, su rol, los perfiles de los niños y su ubicación en aulas.'),
-    ('Términos y autorizaciones', ['versiones_documento_legal', 'aceptaciones_terminos', 'autorizaciones_alumno'],
-     'Textos legales versionados y autorizaciones por alumno.'),
-    ('Actividades, rondas y resultados',
-     ['versiones_actividad', 'tareas_version_actividad', 'sesiones_actividad', 'rondas_sesion', 'trabajos_cribado',
-      'versiones_modelo', 'resultados_cribado'],
-     'Catálogo de actividades, cada aplicación de una actividad con sus rondas y el resultado del cribado.'),
-    ('Asignaciones',
-     ['asignaciones_actividad', 'rondas_asignacion', 'codigos_acceso_alumno', 'sesiones_acceso_alumno', 'limites_codigo_alumno'],
-     'Actividades asignadas, su avance, los códigos de 4 dígitos y las sesiones de estudiante.'),
-    ('Auditoría', ['eventos_auditoria'], 'Registro de acciones por espacio.'),
-    ('Distribución interna', ['publicaciones_apk', 'canales_apk'], 'Compilaciones de la aplicación que el equipo distribuyó durante el desarrollo.'),
+# El esquema se explica en cinco partes. Cada tabla pertenece a una sola; el diagrama de una parte muestra
+# además, sin sus campos, las tablas de otras partes a las que apunta.
+PARTES = [
+    {'numero': 1, 'titulo': 'Cuentas y acceso',
+     'tablas': ['cuentas', 'sesiones_acceso', 'recuperaciones_contrasena', 'espacios', 'membresias_espacio'],
+     'resumen': 'Cuentas de los adultos, sus sesiones, la recuperación de la contraseña y el espacio de cada cuenta.',
+     'texto': [
+         'Cada adulto que se registra tiene una fila en `cuentas`, con su usuario, su correo y el resumen de su '
+         'contraseña. El servicio le crea un espacio personal en `espacios` y lo vincula con `membresias_espacio`, que '
+         'guarda su rol: responsable o docente. Activar el modo docente cambia ese rol; no crea otra cuenta.',
+         'El espacio es la frontera de los datos. Los perfiles de los niños, las aulas, las sesiones y los resultados '
+         'llevan el `id_espacio` de su cuenta, y por eso una cuenta no alcanza lo que pertenece a otra.',
+         '`sesiones_acceso` guarda una fila por sesión abierta, con la huella SHA-256 de sus dos testigos y la fecha '
+         'en que vence cada uno. `recuperaciones_contrasena` guarda el código de recuperación, también como huella, '
+         'con su vencimiento y el momento en que se usó.',
+     ]},
+    {'numero': 2, 'titulo': 'Niños y aulas',
+     'tablas': ['alumnos', 'aulas', 'matriculas_aula'],
+     'resumen': 'Perfiles de los niños y su ubicación en las aulas de un docente.',
+     'texto': [
+         '`alumnos` guarda el perfil de cada niño: el nombre con que se le muestra, su edad de 7 a 12 años, su género, '
+         'sus idiomas y el consentimiento del representante. Cada perfil pertenece a un espacio y tiene una cuenta '
+         'titular en `id_titular_app`, la única que puede leerlo.',
+         'Un docente agrupa a sus alumnos en `aulas`. `matriculas_aula` registra en qué aula está cada alumno y '
+         'desde cuándo: al cambiarlo de aula se cierra su matrícula con la fecha de salida y se abre otra, de modo '
+         'que el historial se conserva.',
+     ]},
+    {'numero': 3, 'titulo': 'Cribado y modelo',
+     'tablas': ['versiones_actividad', 'tareas_version_actividad', 'sesiones_actividad', 'rondas_sesion', 'trabajos_cribado',
+                'versiones_modelo', 'resultados_cribado'],
+     'resumen': 'Núcleo del sistema: cada aplicación de una actividad, sus rondas y el resultado que calcula el modelo.',
+     'texto': [
+         'Esta parte es el núcleo del sistema, porque guarda lo que entra al modelo y lo que sale de él. '
+         '`versiones_actividad` es el catálogo: el cribado y los cinco juegos, con las rondas que se esperan de cada '
+         'uno, 32 y 10.',
+         'Cada cribado que aplica un adulto y cada actividad asignada que entrega un estudiante crean una fila en '
+         '`sesiones_actividad`. La sesión copia la edad, el género y los idiomas del niño en ese momento: el modelo los '
+         'recibe junto con las rondas, y el perfil puede cambiar después. `rondas_sesion` guarda una fila por ronda, '
+         'con los toques, los aciertos, los fallos y los tiempos.',
+         '`resultados_cribado` guarda la salida del modelo para una sesión: la probabilidad de riesgo, el umbral que '
+         'se aplicó, el nivel y la recomendación. Una sesión tiene como máximo un resultado, y cada resultado apunta '
+         'a la fila de `versiones_modelo` que identifica al modelo que lo calculó. `trabajos_cribado` lleva el estado '
+         'de la evaluación de un cribado asignado, que queda pendiente si el modelo no está disponible al entregar.',
+         '`tareas_version_actividad` está definida para describir cada tarea de una actividad y no tiene uso en '
+         'esta versión.',
+     ]},
+    {'numero': 4, 'titulo': 'Actividades asignadas',
+     'tablas': ['asignaciones_actividad', 'rondas_asignacion', 'codigos_acceso_alumno', 'sesiones_acceso_alumno',
+                'limites_codigo_alumno'],
+     'resumen': 'Flujo del aula: la actividad que asigna un docente, el código del estudiante, su avance y la entrega.',
+     'texto': [
+         'Esta parte cubre el flujo del aula. `asignaciones_actividad` es la actividad que un docente asigna a un '
+         'alumno, con su avance: las rondas completadas, el tiempo acumulado y las fechas de inicio, de entrega y de '
+         'finalización.',
+         'El estudiante entra con un código de 4 dígitos. `codigos_acceso_alumno` lo guarda como resumen HMAC-SHA256 y '
+         'vence a los 10 minutos. Al canjearlo se abre la sesión de `sesiones_acceso_alumno`, que dura 2 horas; cada '
+         'asignación tiene una sola. `limites_codigo_alumno` cuenta los intentos de canje en ventanas de 10 minutos y '
+         'no se relaciona con ninguna otra tabla.',
+         '`rondas_asignacion` conserva las rondas que el estudiante sincroniza mientras resuelve la actividad. Al '
+         'entregar, el servicio crea la sesión y sus rondas en las tablas de la parte 3, y la asignación queda '
+         'enlazada con esa sesión y, si es un cribado, con su resultado.',
+     ]},
+    {'numero': 5, 'titulo': 'Tablas de apoyo',
+     'tablas': ['permisos_alumno', 'versiones_documento_legal', 'aceptaciones_terminos', 'autorizaciones_alumno',
+                'eventos_auditoria', 'publicaciones_apk', 'canales_apk'],
+     'resumen': 'Tablas que no intervienen en el flujo de esta versión: permisos, textos legales, auditoría y distribución interna.',
+     'texto': [
+         'Esta parte reúne las tablas que no intervienen en el flujo de esta versión. Cinco están definidas y sin '
+         'uso: `permisos_alumno`, para dar a otra cuenta acceso a un alumno; `versiones_documento_legal` y '
+         '`aceptaciones_terminos`, para los textos legales y su aceptación; `autorizaciones_alumno`, para la '
+         'autorización del representante por finalidad, y `eventos_auditoria`, para el registro de acciones.',
+         '`publicaciones_apk` y `canales_apk` sirvieron al equipo para distribuir compilaciones de la aplicación '
+         'durante el desarrollo. No forman parte del producto.',
+     ]},
 ]
+
+# Verbo con que se lee cada relación, de la tabla referida a la que la refiere: «cuentas abre sesiones_acceso».
+VERBOS = {
+    ('sesiones_acceso', 'id_cuenta'): 'abre',
+    ('recuperaciones_contrasena', 'id_cuenta'): 'solicita',
+    ('membresias_espacio', 'id_cuenta'): 'se vincula con',
+    ('membresias_espacio', 'id_espacio'): 'agrupa',
+    ('alumnos', 'id_espacio'): 'contiene',
+    ('alumnos', 'id_titular_app'): 'es titular de',
+    ('aulas', 'id_espacio'): 'contiene',
+    ('matriculas_aula', 'id_aula'): 'recibe',
+    ('matriculas_aula', 'id_alumno'): 'tiene',
+    ('permisos_alumno', 'id_alumno'): 'tiene',
+    ('permisos_alumno', 'id_cuenta'): 'recibe',
+    ('permisos_alumno', 'asignado_por_cuenta'): 'otorga',
+    ('aceptaciones_terminos', 'id_cuenta'): 'firma',
+    ('aceptaciones_terminos', 'id_version_documento'): 'se acepta en',
+    ('autorizaciones_alumno', 'id_alumno'): 'tiene',
+    ('autorizaciones_alumno', 'registrado_por_cuenta'): 'registra',
+    ('autorizaciones_alumno', 'revocada_por_cuenta'): 'revoca',
+    ('autorizaciones_alumno', 'id_version_aviso'): 'respalda',
+    ('tareas_version_actividad', 'id_version_actividad'): 'se compone de',
+    ('sesiones_actividad', 'id_alumno'): 'realiza',
+    ('sesiones_actividad', 'supervisada_por_cuenta'): 'supervisa',
+    ('sesiones_actividad', 'id_autorizacion'): 'ampara',
+    ('sesiones_actividad', 'id_version_actividad'): 'se aplica en',
+    ('rondas_sesion', 'id_sesion_actividad'): 'se compone de',
+    ('rondas_sesion', 'numero_tarea'): 'se responde en',
+    ('trabajos_cribado', 'id_sesion_actividad'): 'se evalúa con',
+    ('resultados_cribado', 'id_sesion_actividad'): 'produce',
+    ('resultados_cribado', 'id_version_modelo'): 'calcula',
+    ('eventos_auditoria', 'id_espacio'): 'registra',
+    ('eventos_auditoria', 'id_cuenta_actor'): 'origina',
+    ('asignaciones_actividad', 'id_alumno'): 'recibe',
+    ('asignaciones_actividad', 'id_cuenta_responsable'): 'asigna',
+    ('asignaciones_actividad', 'id_version_actividad'): 'se asigna en',
+    ('asignaciones_actividad', 'id_resultado_api'): 'responde a',
+    ('asignaciones_actividad', 'id_espacio,id_sesion_actividad,id_alumno,id_version_actividad'): 'es la entrega de',
+    ('rondas_asignacion', 'id_asignacion'): 'acumula',
+    ('codigos_acceso_alumno', 'id_asignacion'): 'se abre con',
+    ('sesiones_acceso_alumno', 'id_asignacion'): 'se resuelve en',
+    ('canales_apk', 'codigo_version'): 'se publica en',
+}
+
+
+def nombre_parte(parte):
+    """Nombre del archivo del diagrama de una parte."""
+    return f"Parte {parte['numero']} {parte['titulo']}"
+
+
+def parte_de(tabla):
+    """Parte del esquema a la que pertenece una tabla."""
+    return next(p for p in PARTES if tabla in p['tablas'])
+
+
+def verbo(tabla, foranea):
+    """Verbo de una clave foránea; se busca por todos sus campos o por el que la distingue."""
+    claves = [','.join(foranea['campos']), *reversed(foranea['campos'])]
+    return next(VERBOS[tabla, clave] for clave in claves if (tabla, clave) in VERBOS)
 
 TABLAS = {
     'cuentas': ('Cuenta de un adulto: identidad, usuario, correo y resumen de la contraseña.', EN_USO),

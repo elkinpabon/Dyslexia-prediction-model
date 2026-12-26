@@ -1,0 +1,84 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 15px
+    primaryColor: "#F3F3F3"
+    primaryTextColor: "#000000"
+    primaryBorderColor: "#4B4B4B"
+    lineColor: "#4B4B4B"
+    secondaryColor: "#E5E5E5"
+    tertiaryColor: "#F7F7F7"
+  flowchart:
+    wrappingWidth: 300
+  er:
+    htmlLabels: false
+    useMaxWidth: false
+    entityPadding: 6
+    diagramPadding: 9
+    nodeSpacing: 30
+    rankSpacing: 45
+---
+erDiagram
+  direction LR
+  asignaciones_actividad {
+    varchar id_asignacion PK
+    varchar id_espacio FK
+    varchar id_alumno FK
+    varchar id_cuenta_responsable FK
+    varchar id_version_actividad FK
+    varchar id_solicitud_cliente
+    smallint rondas_esperadas
+    smallint rondas_completadas
+    int segundos_transcurridos
+    json contexto_demografico
+    datetime creada_en
+    datetime iniciada_en
+    datetime actualizada_en
+    datetime entregada_en
+    datetime completada_en
+    varchar id_sesion_actividad FK
+    int id_resultado_api FK
+  }
+  rondas_asignacion {
+    varchar id_asignacion PK, FK
+    smallint numero_ronda PK
+    json metricas
+  }
+  codigos_acceso_alumno {
+    char huella_codigo PK
+    varchar id_asignacion FK
+    datetime vence_en
+    datetime cerrado_en
+  }
+  sesiones_acceso_alumno {
+    varchar id_asignacion PK, FK
+    char huella_sesion
+    datetime vence_en
+    smallint solicitudes_voz
+  }
+  limites_codigo_alumno {
+    varchar ambito PK
+    bigint ventana PK
+    int intentos
+  }
+  alumnos["alumnos<br/>(parte 2)"]
+  membresias_espacio["membresias_espacio<br/>(parte 1)"]
+  versiones_actividad["versiones_actividad<br/>(parte 3)"]
+  resultados_cribado["resultados_cribado<br/>(parte 3)"]
+  sesiones_actividad["sesiones_actividad<br/>(parte 3)"]
+  alumnos ||..o{ asignaciones_actividad : "recibe"
+  membresias_espacio ||..o{ asignaciones_actividad : "asigna"
+  versiones_actividad ||..o{ asignaciones_actividad : "se asigna en"
+  resultados_cribado |o..o{ asignaciones_actividad : "responde a"
+  sesiones_actividad |o..o{ asignaciones_actividad : "es la entrega de"
+  asignaciones_actividad ||--o{ rondas_asignacion : "acumula"
+  asignaciones_actividad ||..o{ codigos_acceso_alumno : "se abre con"
+  asignaciones_actividad ||--o| sesiones_acceso_alumno : "se resuelve en"
+  style alumnos fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4
+  style membresias_espacio fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4
+  style versiones_actividad fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4
+  style resultados_cribado fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4
+  style sesiones_actividad fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4

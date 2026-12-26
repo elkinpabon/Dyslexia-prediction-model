@@ -4,11 +4,11 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from datos import GRUPOS, leer_esquema
-from documentos_construccion import CASOS_PRUEBA, E2E
-from docx_base import AUTORES, FECHA, LINEA_BASE, PROYECTO, TUTOR, VERSION
+from construccion import CASOS_PRUEBA, E2E
+from datos import PARTES, leer_esquema
+from formato import AUTORES, FECHA, LINEA_BASE, PROYECTO, TUTOR, VERSION
 from especificacion import CASOS_USO, HU, RF, RNF, RNF_POR_RF
-from rutas import MATRICES
+from rutas import CASOS_DE_USO, DICCIONARIO, MATRICES, TRAZABILIDAD, nombre_caso_de_uso
 
 GRIS = PatternFill('solid', fgColor='D9D9D9')
 GRIS_CLARO = PatternFill('solid', fgColor='F2F2F2')
@@ -132,7 +132,7 @@ def trazabilidad():
            'Postcondiciones', 'Requisito', 'Historia', 'Diagrama'],
           [(c['id'], c['nombre'], ', '.join(c['actores'] + [a for a, _ in c['apoyo']]), c['proposito'], c['precondiciones'],
             [f'{i}. {p}' for i, p in enumerate(c['flujo'], 1)], [f'{k}. {t}' for k, t in sorted(c['alternos'])],
-            c['postcondiciones'], c['rf'], c['hu'], f"diagramas/03_casos_uso/{c['id']}_{c['archivo']}.pdf") for c in CASOS_USO],
+            c['postcondiciones'], c['rf'], c['hu'], f'diagramas/{CASOS_DE_USO}/{nombre_caso_de_uso(c)}.pdf') for c in CASOS_USO],
           (9, 26, 24, 40, 40, 80, 70, 44, 11, 10, 46))
     _hoja(libro, 'Casos de prueba', ['ID', 'Requisito', 'Caso', 'Resultado esperado', 'Prueba', 'Estado'],
           [(*c, 'Aprobado') for c in CASOS_PRUEBA], (9, 11, 52, 56, 52, 12))
@@ -147,7 +147,7 @@ def trazabilidad():
         ('Casos de prueba', f'Los {len(CASOS_PRUEBA)} casos de prueba por requisito.'),
         ('Recorridos', f'Los {len(E2E)} recorridos de extremo a extremo.'),
     ])
-    destino = MATRICES / 'trazabilidad_requisitos' / 'trazabilidad_requisitos.xlsx'
+    destino = MATRICES / TRAZABILIDAD
     destino.parent.mkdir(parents=True, exist_ok=True)
     libro.active = 0
     libro.save(destino)
@@ -156,14 +156,14 @@ def trazabilidad():
 def diccionario():
     tablas = leer_esquema()
     por_nombre = {t['nombre']: t for t in tablas}
-    grupo_de = {nombre: grupo for grupo, nombres, _ in GRUPOS for nombre in nombres}
-    orden = [por_nombre[n] for _, nombres, _ in GRUPOS for n in nombres]
+    parte_de = {nombre: f"{p['numero']}. {p['titulo']}" for p in PARTES for nombre in p['tablas']}
+    orden = [por_nombre[n] for p in PARTES for n in p['tablas']]
     foraneas = {(t['nombre'], campo): f for t in tablas for f in t['foraneas'] for campo in f['campos']}
     libro = Workbook()
     portada, inicio = _portada(libro, 'DIC-01', 'Diccionario de datos',
                                'Describe cada tabla, cada campo y cada relación del esquema de la base de datos central.')
-    _hoja(libro, 'Tablas', ['Grupo', 'Tabla', 'Propósito', 'Campos', 'Clave primaria', 'Claves foráneas', 'Uso'],
-          [(grupo_de[t['nombre']], t['nombre'], t['proposito'], len(t['campos']), ', '.join(t['primaria']),
+    _hoja(libro, 'Tablas', ['Parte', 'Tabla', 'Propósito', 'Campos', 'Clave primaria', 'Claves foráneas', 'Uso'],
+          [(parte_de[t['nombre']], t['nombre'], t['proposito'], len(t['campos']), ', '.join(t['primaria']),
             len(t['foraneas']), t['uso']) for t in orden],
           (30, 30, 70, 10, 36, 12, 52))
     filas = []
@@ -178,11 +178,11 @@ def diccionario():
           [(t['nombre'], ', '.join(f['campos']), f['tabla'], ', '.join(f['destino']), f['al_borrar'])
            for t in orden for f in t['foraneas']], (30, 44, 30, 44, 30))
     _cerrar_portada(portada, inicio, [
-        ('Tablas', f'Las {len(tablas)} tablas del esquema, por grupo, con su propósito y su uso.'),
+        ('Tablas', f'Las {len(tablas)} tablas del esquema, por parte, con su propósito y su uso.'),
         ('Campos', f'Los {len(filas)} campos, con su descripción, su tipo y su definición.'),
         ('Relaciones', f"Las {sum(len(t['foraneas']) for t in tablas)} claves foráneas y su regla de borrado."),
     ])
-    destino = MATRICES / 'diccionario_datos' / 'diccionario_datos.xlsx'
+    destino = MATRICES / DICCIONARIO
     destino.parent.mkdir(parents=True, exist_ok=True)
     libro.active = 0
     libro.save(destino)

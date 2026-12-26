@@ -1,0 +1,132 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 15px
+    primaryColor: "#F3F3F3"
+    primaryTextColor: "#000000"
+    primaryBorderColor: "#4B4B4B"
+    lineColor: "#4B4B4B"
+    secondaryColor: "#E5E5E5"
+    tertiaryColor: "#F7F7F7"
+  flowchart:
+    wrappingWidth: 300
+  er:
+    htmlLabels: false
+    useMaxWidth: false
+    entityPadding: 6
+    diagramPadding: 9
+    nodeSpacing: 30
+    rankSpacing: 45
+---
+erDiagram
+  direction TB
+  versiones_actividad {
+    varchar id_version_actividad PK
+    varchar codigo_actividad
+    varchar version
+    varchar tipo_actividad
+    varchar nombre
+    smallint rondas_esperadas
+    datetime publicado_en
+  }
+  tareas_version_actividad {
+    varchar id_version_actividad PK, FK
+    smallint numero_tarea PK
+    varchar codigo_tarea
+    varchar tipo_tarea
+    json configuracion
+  }
+  sesiones_actividad {
+    varchar id_espacio PK, FK
+    varchar id_sesion_actividad PK
+    varchar id_alumno FK
+    varchar id_version_actividad FK
+    varchar supervisada_por_cuenta FK
+    varchar id_autorizacion FK
+    varchar id_intento_dispositivo
+    varchar origen
+    tinyint edad_durante_actividad
+    varchar genero_durante_actividad
+    boolean espanol_materno_durante_actividad
+    boolean otro_idioma_durante_actividad
+    datetime iniciada_en
+    datetime finalizada_en
+    datetime recibida_en
+    int duracion_ms
+  }
+  rondas_sesion {
+    int id_ronda_api
+    varchar id_espacio PK, FK
+    varchar id_sesion_actividad PK, FK
+    smallint numero_ronda PK
+    varchar id_version_actividad FK
+    smallint numero_tarea FK
+    int toques
+    int aciertos
+    int errores
+    double puntuacion
+    smallint numero_intentos
+    int duracion_ms
+    double duracion_segundos
+    int reaccion_media_ms
+    datetime registrada_en
+  }
+  trabajos_cribado {
+    varchar id_espacio PK, FK
+    varchar id_sesion_actividad PK, FK
+    varchar estado
+    int intentos_tecnicos
+    datetime proximo_intento_en
+    datetime reserva_vence_en
+    varchar codigo_ultimo_error
+    datetime creado_en
+    datetime actualizado_en
+  }
+  versiones_modelo {
+    varchar id_version_modelo PK
+    varchar codigo_modelo
+    varchar version
+    varchar referencia_artefacto
+    datetime publicado_en
+  }
+  resultados_cribado {
+    int id_resultado_api
+    varchar id_espacio PK, FK
+    varchar id_sesion_actividad PK, FK
+    varchar id_version_modelo FK
+    decimal puntuacion_riesgo
+    decimal umbral_aplicado
+    boolean alerta_orientativa
+    varchar nivel_riesgo
+    text recomendacion_emitida
+    varchar version_recomendacion
+    datetime evaluado_en
+    varchar id_actividad
+    varchar nombre_actividad
+    double confianza
+    int duracion_segundos
+    int total_toques
+    int total_aciertos
+    int total_errores
+    json detalles
+    datetime creado_en
+  }
+  alumnos["alumnos<br/>(parte 2)"]
+  membresias_espacio["membresias_espacio<br/>(parte 1)"]
+  autorizaciones_alumno["autorizaciones_alumno<br/>(parte 5)"]
+  versiones_actividad ||--o{ tareas_version_actividad : "se compone de"
+  alumnos |o..o{ sesiones_actividad : "realiza"
+  membresias_espacio ||..o{ sesiones_actividad : "supervisa"
+  autorizaciones_alumno |o..o{ sesiones_actividad : "ampara"
+  versiones_actividad ||..o{ sesiones_actividad : "se aplica en"
+  sesiones_actividad ||..o{ rondas_sesion : "se compone de"
+  tareas_version_actividad |o..o{ rondas_sesion : "se responde en"
+  sesiones_actividad ||--o| trabajos_cribado : "se evalúa con"
+  sesiones_actividad ||--o| resultados_cribado : "produce"
+  versiones_modelo ||..o{ resultados_cribado : "calcula"
+  style alumnos fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4
+  style membresias_espacio fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4
+  style autorizaciones_alumno fill:#FFFFFF,stroke:#8A8A8A,stroke-dasharray:6 4
