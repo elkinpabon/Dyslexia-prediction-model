@@ -460,7 +460,7 @@ RNF = [
         'descripcion': 'El código y el esquema de datos deben poder modificarse sin romper lo que ya funciona.',
         'criterios': ['La aplicación se organiza por funcionalidades (*feature-first*) y el servicio, por capas: rutas, servicios y núcleo del modelo.',
                       'El esquema de 27 tablas tiene su fuente SQL y su diagrama editable, y el servicio comprueba al arrancar que las 27 existen.',
-                      'Cada cambio en la rama principal ejecuta el análisis estático y todas las pruebas antes de desplegar.',
+                      'Cada cambio en la rama principal ejecuta el análisis estático y las pruebas de la parte que cambia; el servicio solo se despliega si las suyas aprueban.',
                       'El modelo se carga de un paquete versionado y puede sustituirse sin publicar la aplicación.'],
         'pruebas': ['`test_modelo_escolar_tidb.py`', '`test_train_mobile_mlp.py`', 'Flujo de GitHub Actions'],
     },

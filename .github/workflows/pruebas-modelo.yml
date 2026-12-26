@@ -1,0 +1,26 @@
+name: Pruebas del modelo
+# Prueba el código del modelo cuando cambia. No publica nada.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'v2.0/ml/**'
+      - '.github/workflows/pruebas-modelo.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v2.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Model tests
+        run: |
+          pip install -r web/backend/requirements.txt pytest matplotlib
+          python -m pytest ml/tests -q

@@ -290,7 +290,7 @@ def integracion():
         ('Consistencia con el modelo', '220 registros evaluados por el servicio y por el modelo fuera del servicio.',
          '220 de 220 coinciden, con tolerancia de 0,00005.'),
         ('Contrato desde la aplicación', '`screening_contract_test.dart` recorre las 32 tareas y construye el cuerpo.', 'Aprobado.'),
-        ('Integración continua', 'Cada cambio en la rama principal ejecuta todas las pruebas antes de desplegar.', 'Activa en GitHub Actions.'),
+        ('Integración continua', 'Cada cambio en la rama principal ejecuta las pruebas de la parte que cambia; el servicio solo se despliega si las suyas aprueban.', 'Activa en GitHub Actions.'),
     ], anchos=(4.2, 7.4, 4.4), titulo='Verificación de la integración')
     d.guardar(documento('INT-01'))
 
@@ -313,7 +313,7 @@ def pruebas():
         ('Servicio', 'Python 3.10 con la configuración de pruebas y base de datos en memoria.'),
         ('Modelo', 'Versión 5.0.0.'),
         ('Extremo a extremo', 'Emulador de Android 15 (API 35) en resolución de tableta y de teléfono, con perfiles ficticios.'),
-        ('Integración continua', 'GitHub Actions ejecuta las tres suites en cada cambio de la rama principal.'),
+        ('Integración continua', 'GitHub Actions ejecuta cada suite cuando cambia su código en la rama principal.'),
     ], anchos=(4.0, 12.0), titulo='Entorno de pruebas')
     d.h1('3. Resultados')
     d.tabla(['Suite', 'Comando', 'Casos', 'Aprobados', 'Resultado'], [
@@ -393,23 +393,30 @@ def despliegue():
     d.figura(diagrama(ARQUITECTURA, 'Diagrama de despliegue'), 'Despliegue del sistema', ancho=16.0)
     d.tabla(['Recurso', 'Función', 'Configuración'], [
         ('Azure Container Apps', 'Ejecuta el servicio web con el modelo.', 'Imagen de `v2.0/Dockerfile.azure`; Gunicorn con un proceso de cuatro hilos y espera de 120 s; puerto 8080.'),
-        ('Azure Container Registry', 'Guarda las imágenes.', 'Una etiqueta por cada confirmación de la rama principal.'),
+        ('Azure Container Registry', 'Guarda las imágenes.', 'Una etiqueta por cada confirmación desplegada.'),
         ('TiDB Cloud', 'Base de datos central.', 'Protocolo de MySQL, puerto 4000, TLS con certificado verificado.'),
         ('Servicio de correo', 'Envía el código de recuperación.', 'SMTP con STARTTLS.'),
         ('ElevenLabs', 'Genera la voz.', 'Modelo `eleven_multilingual_v2`, voz «Eva».'),
-        ('GitHub Actions', 'Prueba, construye y despliega.', 'Flujo `.github/workflows/deploy-azure.yml`.'),
+        ('GitHub Actions', 'Prueba, construye y despliega.', 'Tres flujos en `.github/workflows`: uno de despliegue y dos de pruebas.'),
     ], anchos=(3.8, 4.4, 7.8), titulo='Recursos del despliegue')
     d.h1('2. Canalización de despliegue')
-    d.p('El flujo se ejecuta en cada cambio de la rama `main` y puede lanzarse a mano. Si una etapa falla, las '
-        'siguientes no se ejecutan y la versión desplegada no cambia.')
+    d.p('Cada parte del sistema tiene su flujo, que se ejecuta solo cuando un cambio de la rama `main` toca su código. '
+        'El servicio se publica únicamente si cambia lo que entra en su imagen; un cambio de la aplicación, del modelo '
+        'o de la documentación no despliega nada. Los tres flujos pueden lanzarse a mano.')
+    d.tabla(['Flujo', 'Se ejecuta cuando cambia', 'Qué hace'], [
+        ('`deploy-azure.yml`', '`v2.0/web/backend`, `v2.0/web/frontend` o `v2.0/Dockerfile.azure`',
+         'Prueba el servicio y el modelo, construye la imagen, la despliega y la verifica.'),
+        ('`pruebas-app.yml`', '`v2.0/dyslexia_app`', '`flutter analyze` y `flutter test` con Flutter 3.35.5.'),
+        ('`pruebas-modelo.yml`', '`v2.0/ml`', '`python -m pytest ml/tests` con Python 3.10.'),
+    ], anchos=(3.6, 5.6, 6.8), titulo='Flujos de GitHub Actions')
+    d.p('En el flujo de despliegue, si una etapa falla, las siguientes no se ejecutan y la versión desplegada no cambia.')
     d.tabla(['Etapa', 'Qué hace'], [
-        ('1. Pruebas de la aplicación', '`flutter analyze` y `flutter test` con Flutter 3.35.5.'),
-        ('2. Pruebas del servicio y del modelo', '`python -m pytest ml/tests web/backend/tests` con Python 3.10.'),
-        ('3. Construcción', 'Construye la imagen con `Dockerfile.azure` y la etiqueta con la confirmación.'),
-        ('4. Publicación', 'Sube la imagen a Azure Container Registry, con identidad federada de GitHub.'),
-        ('5. Despliegue', 'Actualiza la aplicación de contenedor con la imagen nueva.'),
-        ('6. Verificación', 'Consulta el servicio desplegado, con reintentos, hasta que responde.'),
-    ], anchos=(5.2, 10.8), titulo='Etapas de la canalización')
+        ('1. Pruebas del servicio y del modelo', '`python -m pytest ml/tests web/backend/tests` con Python 3.10.'),
+        ('2. Construcción', 'Construye la imagen con `Dockerfile.azure` y la etiqueta con la confirmación.'),
+        ('3. Publicación', 'Sube la imagen a Azure Container Registry, con identidad federada de GitHub.'),
+        ('4. Despliegue', 'Actualiza la aplicación de contenedor con la imagen nueva.'),
+        ('5. Verificación', 'Consulta el servicio desplegado, con reintentos, hasta que responde.'),
+    ], anchos=(5.2, 10.8), titulo='Etapas del flujo de despliegue')
     d.h1('3. Configuración')
     d.p('La configuración llega al contenedor como variables de entorno. Los valores no están en el repositorio.')
     d.tabla(['Grupo', 'Variables', 'Uso'], [

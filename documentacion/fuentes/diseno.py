@@ -92,7 +92,7 @@ def arquitectura():
     d.tabla(['Nodo', 'Qué ejecuta', 'Detalle'], [
         ('Dispositivo Android', 'Aplicación 1.3.14', 'Base SQLite, preferencias y almacenamiento cifrado.'),
         ('Azure Container Apps', 'Servicio web y modelo 5.0.0', 'Contenedor con Gunicorn, un proceso de cuatro hilos, puerto 8080; se detiene sin tráfico.'),
-        ('Azure Container Registry', 'Imágenes del servicio', 'Una imagen por cada cambio de la rama principal.'),
+        ('Azure Container Registry', 'Imágenes del servicio', 'Una imagen por cada cambio desplegado del servicio.'),
         ('TiDB Cloud', 'Base de datos central', 'Conexión con TLS y certificado verificado.'),
         ('GitHub Actions', 'Integración y despliegue continuos', 'Pruebas, construcción de la imagen, despliegue y verificación.'),
         ('Servicio de correo', 'SMTP con STARTTLS', 'Código de recuperación de la contraseña.'),

@@ -174,7 +174,7 @@ def historias():
     ], anchos=(4.0, 12.0), titulo='Contenido de cada historia')
     d.h2('1.1 Definición de terminado')
     d.lista(['El comportamiento está implementado en la aplicación y en el servicio.',
-             'Sus pruebas automatizadas se ejecutan y aprueban en cada cambio de la rama principal.',
+             'Sus pruebas automatizadas se ejecutan y aprueban cuando cambia su código en la rama principal.',
              'El análisis estático de la aplicación no reporta observaciones.',
              'Los textos que ve el usuario están en español y coinciden con los criterios de aceptación.'])
     d.h1('2. Mapa de historias')

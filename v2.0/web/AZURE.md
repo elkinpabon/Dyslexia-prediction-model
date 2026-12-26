@@ -7,8 +7,11 @@ La conexión a TiDB requiere las variables `DB_HOST`, `DB_PORT`, `DB_USER`,
 Una base SQLite o las credenciales administrativas de desarrollo impiden el
 arranque en producción.
 
-La acción `.github/workflows/deploy-azure.yml` se ejecuta en cada push a `main`
-y también permite ejecución manual. Usa
+La acción `.github/workflows/deploy-azure.yml` se ejecuta cuando un push a `main`
+cambia `v2.0/web/backend`, `v2.0/web/frontend`, `v2.0/Dockerfile.azure` o
+`v2.0/.dockerignore`, y también permite ejecución manual. Los cambios de la app
+y del modelo solo ejecutan sus pruebas (`pruebas-app.yml` y
+`pruebas-modelo.yml`) y no publican nada. Usa
 OIDC de GitHub para Azure, ejecuta pruebas, construye y publica en ACR,
 actualiza Container Apps y verifica `/api/health` y el panel.
 

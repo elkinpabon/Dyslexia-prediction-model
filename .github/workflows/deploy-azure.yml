@@ -1,7 +1,15 @@
 name: Deploy DyslexiApp
+# Solo se publica cuando cambia lo que entra en la imagen: el servicio, el panel o su construcción.
+# La app y el modelo tienen sus propias pruebas en pruebas-app.yml y pruebas-modelo.yml.
 on:
   push:
     branches: [main]
+    paths:
+      - 'v2.0/web/backend/**'
+      - 'v2.0/web/frontend/**'
+      - 'v2.0/Dockerfile.azure'
+      - 'v2.0/.dockerignore'
+      - '.github/workflows/deploy-azure.yml'
   workflow_dispatch:
 concurrency:
   group: deploy-dyslexiapp
@@ -10,27 +18,7 @@ permissions:
   contents: read
   id-token: write
 jobs:
-  mobile-tests:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: v2.0/dyslexia_app
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.35.5'
-          channel: stable
-          cache: true
-      - name: Flutter analysis and tests
-        run: |
-          flutter pub get
-          flutter analyze --no-pub
-          flutter test --no-pub
   test-and-deploy:
-    needs: mobile-tests
     runs-on: ubuntu-latest
     defaults:
       run:
