@@ -15,10 +15,10 @@ TITULO_PROYECTO = ('Sistema de detección temprana de dislexia en escritura infa
                    'procesamiento de lenguaje natural y redes neuronales')
 AUTORES = ('Elkin Andrés Pabón González', 'Isaac Alejandro Escobar Rivadeneira')
 TUTOR = 'Ángel Geovanny Cudco Pomaguallo'
-VERSION = '2.5'
+VERSION = '2.6'
 FECHA = '25/12/2026'
 FECHA_LARGA = 'Diciembre de 2026'
-LINEA_BASE = 'Aplicación 1.3.15 (compilación 19) · servicio web con el modelo 5.3.0'
+LINEA_BASE = 'Aplicación 1.3.16 (compilación 20) · servicio web con el modelo 5.3.0'
 HISTORIAL = [
     ('1.0', '22/12/2026', 'Primera emisión de los entregables.'),
     ('1.1', '22/12/2026', 'Reorganización en una carpeta por documento y por diagrama.'),
@@ -29,6 +29,7 @@ HISTORIAL = [
     ('2.3', '25/12/2026', 'Dominio propio del servicio.'),
     ('2.4', '25/12/2026', 'Aplicación 1.3.15, que usa el dominio propio del servicio.'),
     ('2.5', '25/12/2026', 'Modelo de cribado 5.3.0.'),
+    ('2.6', '26/12/2026', 'Aplicación 1.3.16: cribado guiado por Lumi y voz siempre en español.'),
 ]
 GRIS, GRIS_CLARO, NEGRO = 'D9D9D9', 'F2F2F2', RGBColor(0, 0, 0)
 ANCHO_VERTICAL, ANCHO_HORIZONTAL = 16.0, 24.7

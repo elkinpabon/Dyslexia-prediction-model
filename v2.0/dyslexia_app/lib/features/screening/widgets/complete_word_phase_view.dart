@@ -1,80 +1,102 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/widgets.dart';
 import '../controllers/screening_test_controller.dart';
-import '../models/screening_phase.dart';
 import 'instruction_panel.dart';
+import 'letter_cell.dart';
 import 'phase_layout.dart';
 
-/// Fase de completar palabra (tareas 42-47): elegir la letra que falta
-/// para completar la palabra mostrada.
+/// Fase de completar palabra (tareas 29-32): elegir la letra que falta en el
+/// hueco de la palabra.
 class CompleteWordPhaseView extends StatelessWidget {
   final ScreeningTestController controller;
 
   const CompleteWordPhaseView({super.key, required this.controller});
 
-  static const double _optionSize = 84;
-
   @override
   Widget build(BuildContext context) {
     final task = controller.taskState;
-    final phase = ScreeningPhases.of(ScreeningPhase.completeWord);
-    final instruction = task['instruction'] as String;
-    final incomplete = task['incomplete'] as String;
-    final options = task['options'] as List;
-
+    final accent = controller.phase.accent;
     final compact = PhaseLayout.isCompact(context);
-
+    final word = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final letter in (task['incomplete'] as String).split(''))
+          _WordPiece(letter: letter, accent: accent, size: compact ? 48 : 96),
+      ],
+    );
     return PhaseLayout(
-      prompt: Column(
+      prompt: InstructionPanel(controller: controller),
+      answers: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          InstructionPanel(
-            icon: Icons.edit_rounded,
-            accent: phase.accent,
-            text: instruction,
-          ),
-          SizedBox(height: compact ? AppSpacing.md : AppSpacing.xxl),
-          // Palabra incompleta, protagonista y con letter-spacing generoso.
-          AppCard(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppSpacing.xxxl,
-              vertical: compact ? AppSpacing.md : AppSpacing.xl,
-            ),
-            child: Text(
-              incomplete,
-              style: TextStyle(
-                fontSize: 44,
-                fontWeight: FontWeight.w800,
-                color: phase.accent,
-                letterSpacing: 3,
-              ),
-              textAlign: TextAlign.center,
-            ),
+          word,
+          SizedBox(height: compact ? AppSpacing.xl : AppSpacing.huge),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final letter in task['options'] as List<String>)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: LetterCell(
+                    text: letter,
+                    accent: accent,
+                    width: compact ? 68 : 116,
+                    height: compact ? 72 : 120,
+                    fontSize: compact ? 36 : 60,
+                    onTap: () => controller.handleCompleteWordTap(letter),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
-      answers: Wrap(
-        spacing: AppSpacing.md,
-        runSpacing: AppSpacing.md,
-        alignment: WrapAlignment.center,
-        children: [
-          for (final letter in options)
-            OptionTile(
-              text: letter as String,
-              accent: phase.accent,
-              fontSize: 36,
-              width: _optionSize,
-              height: _optionSize,
-              onTap: () => controller.handleCompleteWordTap(letter),
-            ),
-        ],
-      ),
-      help: PhaseHelpButton(
-        helpText: phase.helpText,
-        accent: phase.accent,
-        onSpeak: controller.speakHelp,
+      help: PhaseHelpButton(controller: controller),
+    );
+  }
+}
+
+/// Letra de la palabra, o el hueco de la que falta.
+class _WordPiece extends StatelessWidget {
+  final String letter;
+  final Color accent;
+  final double size;
+
+  const _WordPiece({
+    required this.letter,
+    required this.accent,
+    required this.size,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final missing = letter == '_';
+    return Semantics(
+      label: missing ? 'espacio vacío' : letter,
+      excludeSemantics: true,
+      child: Container(
+        width: size,
+        height: size * 1.1,
+        margin: const EdgeInsets.symmetric(horizontal: 3),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: missing ? accent.withValues(alpha: 0.18) : colors.surface,
+          borderRadius: AppRadius.mdAll,
+          border: Border.all(
+            color: missing ? accent : colors.border,
+            width: missing ? 4 : 1.6,
+          ),
+        ),
+        child: Text(
+          missing ? '' : letter,
+          style: TextStyle(
+            fontSize: size * 0.56,
+            height: 1.1,
+            fontWeight: FontWeight.w800,
+            color: colors.textPrimary,
+          ),
+        ),
       ),
     );
   }

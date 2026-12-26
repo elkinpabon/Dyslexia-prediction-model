@@ -30,7 +30,7 @@ una población propia.
 | Elemento | Versión actual |
 |---|---|
 | Repositorio | `v2.0` |
-| Aplicación Flutter | `1.3.15+19` |
+| Aplicación Flutter | `1.3.16+20` |
 | Bundle de ML | `5.3.0` (redes neuronales y árboles monótonos) |
 | Base SQLite local de Flutter | esquema `v6` |
 
@@ -129,8 +129,8 @@ La API queda en `http://localhost:8080`.
 
 El arranque local usa Waitress para entregar el audio completo a Android.
 Para la voz de instrucciones, copia `.env.example` a `.env.local` y configura
-tu propia `ELEVENLABS_API_KEY`. Se usa Katherine en español latinoamericano,
-con un modelo de lectura estable y salida WAV sin compresión. La voz requiere
+tu propia `ELEVENLABS_API_KEY`. Las frases fijas de Lumi ya están
+grabadas en el repositorio y no la necesitan; el resto de la voz requiere
 internet, saldo y un plan compatible de ElevenLabs; el panel y la inferencia ML
 no necesitan esa credencial. Ver [configuración de voz](web/backend/SPEECH.md).
 

@@ -16,6 +16,7 @@ from threading import BoundedSemaphore, Lock
 from elevenlabs import ElevenLabs, VoiceSettings
 from elevenlabs.core.api_error import ApiError
 from app.services.speech_audio import prepare_wav
+from app.services.speech_text import performance, spoken_text
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,7 @@ class SpeechAudioResult:
     audio: bytes
     cache_status: str
     elapsed_ms: float
+    mimetype: str = 'audio/wav'
 
 
 class SpeechProviderError(Exception):
@@ -56,7 +58,7 @@ def provider_error(error):
 class SpeechService:
     """Caché acotada de WAV por voz, modelo, velocidad y texto, por proceso."""
 
-    def __init__(self, voice_id, model_id, client_factory=ElevenLabs, cache_dir=None):
+    def __init__(self, voice_id, model_id, client_factory=ElevenLabs, cache_dir=None, library=None):
         self.voice_id = voice_id
         self.model_id = model_id
         self._client_factory = client_factory
@@ -67,12 +69,16 @@ class SpeechService:
         self._pending = {}
         self._slots = BoundedSemaphore(2)
         self._cache_dir = Path(cache_dir) if cache_dir else None
+        self._library = library
 
     def synthesize(self, text, speed):
         return self.render(text, speed).audio
 
     def render(self, text, speed):
         started = time.perf_counter()
+        recorded = self._library.find(text) if self._library else None
+        if recorded is not None:
+            return SpeechAudioResult(recorded, 'library', (time.perf_counter() - started) * 1000, 'audio/mpeg')
         audio, status = self._obtain(text, speed)
         return SpeechAudioResult(audio, status, (time.perf_counter() - started) * 1000)
 
@@ -125,7 +131,7 @@ class SpeechService:
             raise SpeechProviderError('Falta configurar ElevenLabs en el servidor.', 'VOICE_NOT_CONFIGURED', 503)
 
         key = hashlib.sha256(
-            f'{self.voice_id}|{self.model_id}|wav24-profile-0.6-0.8-0.0-v3|{speed:.2f}|{text}'.encode('utf-8')
+            f'{self.voice_id}|{self.model_id}|wav24-lumi-es-v4|{speed:.2f}|{text}'.encode('utf-8')
         ).hexdigest()
         with self._lock:
             if key in self._cache:
@@ -165,25 +171,28 @@ class SpeechService:
             with self._lock:
                 self._pending.pop(key, None)
 
+    def _request(self, text, speed):
+        """Ajustes por modelo. El español se fuerza siempre que el modelo lo admite."""
+        if self.model_id == 'eleven_multilingual_v2':
+            return spoken_text(text), {'voice_settings': VoiceSettings(
+                stability=0.6, similarity_boost=0.8, use_speaker_boost=False, style=0.0, speed=speed)}
+        directed, stability = performance(text, speed)
+        # Eleven v4 no admite velocidad ni estilo: se indican en el texto.
+        return directed, {'language_code': 'es', 'voice_settings': VoiceSettings(
+            stability=stability, similarity_boost=0.75)}
+
     def _generate(self, text, speed):
         with self._lock:
             if self._client is None:
                 self._client = self._client_factory(timeout=25.0)
         try:
-            options = {} if self.model_id == 'eleven_multilingual_v2' else {'language_code': 'es'}
+            text, options = self._request(text, speed)
             pcm = b''.join(self._client.text_to_speech.convert(
                     text=text,
                     voice_id=self.voice_id,
                     model_id=self.model_id,
                     output_format='pcm_24000',
                     request_options={'max_retries': 0},
-                    voice_settings=VoiceSettings(
-                        stability=0.6,
-                        similarity_boost=0.8,
-                        use_speaker_boost=False,
-                        style=0.0,
-                        speed=speed,
-                    ),
                     **options,
             ))
         except ApiError as error:

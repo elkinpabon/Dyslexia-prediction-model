@@ -286,7 +286,7 @@ void main() {
     expect(intro(ScreeningPhase.visual), contains('letras'));
     expect(intro(ScreeningPhase.memory), contains('letras'));
     expect(intro(ScreeningPhase.dictation), contains('Toca la que está bien'));
-    expect(intro(ScreeningPhase.speed), contains('SIN ERROR'));
+    expect(intro(ScreeningPhase.speed), contains('tiene un error'));
     expect(intro(ScreeningPhase.completeWord), contains('Toca la letra'));
   });
 

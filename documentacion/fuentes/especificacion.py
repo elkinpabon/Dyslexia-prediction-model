@@ -1,6 +1,6 @@
 """Especificación del sistema: actores, requisitos, historias de usuario y casos de uso.
 
-Cada dato describe el comportamiento del sistema construido (aplicación 1.3.15 y
+Cada dato describe el comportamiento del sistema construido (aplicación 1.3.16 y
 servicio con el modelo 5.3.0). Los documentos, la matriz de trazabilidad y los
 diagramas de casos de uso se generan a partir de este archivo.
 """
@@ -69,7 +69,7 @@ FASES_CRIBADO = [
     ('Sonidos y letras', 5, 'Escuchar el nombre de una letra y tocar la que suena así, entre cuatro opciones.'),
     ('Memoria secuencial', 5, 'Tocar las letras en el orden en que aparecieron; secuencias de 2 a 5 letras.'),
     ('Dictado', 5, 'Escuchar una palabra y tocar la opción bien escrita (sol, mar, casa, mesa, libro).'),
-    ('Velocidad y gramática', 4, 'Leer una oración y marcar «SIN ERROR» o «CON ERROR».'),
+    ('Velocidad y gramática', 4, 'Leer una oración y tocar «Está bien» o «Tiene un error».'),
     ('Letra intrusa', 4, 'Tocar la letra que sobra en una palabra (por ejemplo, «gbato»).'),
     ('Completar palabra', 4, 'Tocar la letra que falta en una palabra (por ejemplo, «g_to»).'),
 ]
@@ -193,7 +193,7 @@ RF = [
                    'envían en el orden del banco de tareas.',
                    'No hay límite de tiempo por tarea. Cada tarea admite hasta 3 intentos y todos cuentan.',
                    'Acertar y fallar se muestran igual: una pausa de 500 ms sin color ni sonido.',
-                   'Las instrucciones y los estímulos sonoros se leen con voz sintetizada y pueden repetirse.',
+                   'Lumi, la mascota, guía las siete fases con voz sintetizada en español; al tocarla repite la indicación.',
                    'De cada tarea se registran los toques, los aciertos, los fallos y el tiempo medio de reacción.',
                    'El avance se guarda tras cada tarea. Al terminar, la prueba se guarda en el dispositivo antes de enviarla.',
                    'El servicio exige exactamente 32 rondas con valores de 0 a 10.000 y toma la edad, el género y los '

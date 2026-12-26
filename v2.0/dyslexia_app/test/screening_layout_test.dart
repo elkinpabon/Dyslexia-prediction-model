@@ -9,7 +9,6 @@ import 'package:dyslexia_app/features/screening/models/screening_phase.dart';
 import 'package:dyslexia_app/features/screening/widgets/instruction_panel.dart';
 import 'package:dyslexia_app/features/screening/widgets/letter_cell.dart';
 import 'package:dyslexia_app/features/screening/widgets/screening_stage.dart';
-import 'package:dyslexia_app/shared/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -120,15 +119,7 @@ void main() {
         }
 
         final label = 'tarea ${taskId + 1} (${controller.phase.label})';
-        final answers = <Finder>[
-          find.byType(LetterCell),
-          find.byType(OptionTile),
-          for (final answer in ['SIN ERROR', 'CON ERROR'])
-            find.ancestor(
-              of: find.text(answer),
-              matching: find.byType(TapScale),
-            ),
-        ];
+        final answers = <Finder>[find.byType(LetterCell)];
         final rects = [
           for (final finder in answers)
             for (final element in finder.evaluate())

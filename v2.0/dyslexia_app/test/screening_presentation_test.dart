@@ -9,6 +9,7 @@ import 'package:dyslexia_app/features/activities/shared/activity_progress_scope.
 import 'package:dyslexia_app/features/activities/shared/round_order.dart';
 import 'package:dyslexia_app/features/results/widgets/prediction_card.dart';
 import 'package:dyslexia_app/features/screening/screens/screening_test_screen.dart';
+import 'package:dyslexia_app/features/screening/widgets/letter_cell.dart';
 import 'package:dyslexia_app/features/screening/widgets/visual_phase_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,7 +67,12 @@ void main() {
           .controller
           .taskState;
       await tester.tap(
-        find.text(task[correct ? 'target' : 'distractor'] as String).first,
+        find
+            .widgetWithText(
+              LetterCell,
+              task[correct ? 'target' : 'distractor'] as String,
+            )
+            .first,
       );
       final frames = <String>[];
       for (var i = 0; i < 24; i++) {

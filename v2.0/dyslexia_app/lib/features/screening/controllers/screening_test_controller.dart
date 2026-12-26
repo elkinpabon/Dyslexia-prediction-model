@@ -6,8 +6,12 @@ import 'package:flutter/foundation.dart';
 import '../../../data/models/round_data.dart';
 import '../../../data/models/screening_progress.dart';
 import '../../../data/services/audio/audio_service.dart';
+import '../models/lumi_script.dart';
 import '../models/screening_phase.dart';
 import '../models/screening_task_bank.dart';
+
+/// Una parada del recorrido: su fase y cuántas de sus tareas están hechas.
+typedef JourneyStop = ({ScreeningPhaseConfig phase, int done});
 
 /// Estado y lógica completa del test de cribado (32 mini-tareas, 7 fases).
 ///
@@ -50,8 +54,11 @@ class ScreeningTestController extends ChangeNotifier {
   /// Pausa tras cada respuesta, igual si se acierta o se falla.
   static const Duration answerPause = Duration(milliseconds: 500);
 
-  /// La UI muestra la secuencia de modales de inicio de fase (transición en
-  /// blanco → instrucciones → cuenta regresiva) y retorna cuando terminan.
+  /// Sin conexión no se deja al niño esperando a la voz.
+  static const Duration _voiceLimit = Duration(seconds: 12);
+  final Object _voiceOwner = Object();
+
+  /// La UI muestra a Lumi explicando la fase y retorna cuando el niño empieza.
   Future<void> Function(
     int activityNumber,
     ScreeningPhaseConfig phase,
@@ -99,8 +106,11 @@ class ScreeningTestController extends ChangeNotifier {
 
   bool _showFeedback = false;
 
-  /// Cronómetro de sesión: solo reconstruye el chip del HUD que lo escucha
-  /// (ValueListenableBuilder), nunca el árbol completo.
+  /// Lo que dice Lumi en su globo.
+  String _lumiText = '';
+
+  /// Cronómetro de sesión. No se muestra al niño: ver correr el tiempo
+  /// presiona; solo se guarda con el resultado.
   final ValueNotifier<int> elapsedSeconds = ValueNotifier<int>(0);
   Timer? _clock;
 
@@ -113,6 +123,24 @@ class ScreeningTestController extends ChangeNotifier {
   bool get taskInitialized => _taskInitialized;
   bool get showFeedback => _showFeedback;
   int get presentation => _presentation;
+  String get lumiText => _lumiText;
+
+  /// Las siete paradas en el orden en que se recorren.
+  List<JourneyStop> get journey {
+    final done = <ScreeningPhaseConfig, int>{};
+    for (final (index, task) in _order.indexed) {
+      done.update(
+        ScreeningPhases.forTask(task),
+        (count) => count + (index < _completedRounds.length ? 1 : 0),
+        ifAbsent: () => index < _completedRounds.length ? 1 : 0,
+      );
+    }
+    return [
+      for (final MapEntry(:key, :value) in done.entries)
+        (phase: key, done: value),
+    ];
+  }
+
   Map<String, dynamic> get taskState => _taskState;
   ScreeningPhaseConfig get phase => ScreeningPhases.forTask(currentTaskId);
 
@@ -160,7 +188,7 @@ class ScreeningTestController extends ChangeNotifier {
     _disposed = true;
     _clock?.cancel();
     elapsedSeconds.dispose();
-    _audio.stopSpeaking();
+    _audio.stopSpeaking(owner: _voiceOwner);
     super.dispose();
   }
 
@@ -216,6 +244,7 @@ class ScreeningTestController extends ChangeNotifier {
     _presentation++;
     _reactionTimes.clear();
     _isProcessing = false;
+    _lumiText = LumiScript.prompt(phase.phase, _presentation);
 
     // Capturar _taskStartTime de forma precisa después de que la UI esté
     // lista (sincronizado con el ciclo de rendering, como el original).
@@ -240,6 +269,42 @@ class ScreeningTestController extends ChangeNotifier {
         _initCompleteWordTask();
     }
     notifyListeners();
+    if (phase.phase != ScreeningPhase.memory) _guide();
+  }
+
+  // ========== LUMI ==========
+
+  Future<bool> _say(String text) => _audio
+      .speak(text, owner: _voiceOwner)
+      .timeout(_voiceLimit, onTimeout: () => false);
+
+  /// Lumi dice qué hay que hacer y, si la tarea se escucha, pronuncia
+  /// después el estímulo. El niño puede responder o repetir sin esperarla.
+  Future<void> _guide() async {
+    final task = _taskState;
+    final stimulus = switch (phase.phase) {
+      ScreeningPhase.auditory => 'sound',
+      ScreeningPhase.dictation => 'audio',
+      _ => null,
+    };
+    if (stimulus != null) {
+      unawaited(_audio.prepare(task[stimulus] as String));
+    }
+    await _say(_lumiText);
+    if (_disposed || stimulus == null || !identical(task, _taskState)) return;
+    if (task['played'] == true || task['playing'] == true) return;
+    await _playStimulus(stimulus);
+  }
+
+  /// Lumi explica la tarea con más detalle, sin interrumpir un estímulo.
+  Future<void> speakHelp() async {
+    final memoryBusy =
+        phase.phase == ScreeningPhase.memory &&
+        _taskState['phase'] != 'reproducing';
+    if (_isProcessing || memoryBusy || _taskState['playing'] == true) return;
+    _lumiText = phase.helpText;
+    notifyListeners();
+    await _say(_lumiText);
   }
 
   /// Copia del estímulo con sus opciones mezcladas, sin tocar el banco.
@@ -317,7 +382,7 @@ class ScreeningTestController extends ChangeNotifier {
       'length': length,
       'phase': 'showing', // 'showing', 'hidden', 'reproducing'
       'userInput': <String>[],
-      'showingIndex': 0,
+      'showingIndex': -1,
       'instruction': '',
       'difficulty': taskIndex + 1,
     };
@@ -327,10 +392,17 @@ class ScreeningTestController extends ChangeNotifier {
 
   Future<void> _startSequenceDisplay() async {
     _taskState['phase'] = 'showing';
-    _taskState['showingIndex'] = 0;
+    // -1: el tren aún no enseña ninguna letra.
+    _taskState['showingIndex'] = -1;
     notifyListeners();
 
     final sequence = _taskState['sequence'] as List<String>;
+    // Con las letras ya descargadas, el ritmo es igual para todas.
+    for (final letter in sequence) {
+      unawaited(_audio.prepare(letter));
+    }
+    await _say(_lumiText);
+    if (_disposed) return;
 
     // Mismos tiempos que el original (600/900/400/600 ms).
     for (int i = 0; i < sequence.length; i++) {
@@ -338,7 +410,8 @@ class ScreeningTestController extends ChangeNotifier {
       if (_disposed) return;
       _taskState['showingIndex'] = i;
       notifyListeners();
-      await _audio.speak(sequence[i]);
+      await _say(sequence[i]);
+      if (_disposed) return;
       await Future.delayed(const Duration(milliseconds: 900));
       if (_disposed) return;
     }
@@ -351,7 +424,9 @@ class ScreeningTestController extends ChangeNotifier {
     await Future.delayed(const Duration(milliseconds: 600));
     if (_disposed) return;
     _taskState['phase'] = 'reproducing';
+    _lumiText = LumiScript.memoryTurn;
     notifyListeners();
+    await _say(_lumiText);
   }
 
   Future<void> handleMemoryInput(String letter) async {
@@ -404,7 +479,7 @@ class ScreeningTestController extends ChangeNotifier {
     if (text is! String) return;
     task['playing'] = true;
     notifyListeners();
-    final played = await _audio.speak(text);
+    final played = await _say(text);
     if (_disposed || !identical(task, _taskState)) return;
     task['playing'] = false;
     task['played'] = task['played'] == true || played;
@@ -456,10 +531,6 @@ class ScreeningTestController extends ChangeNotifier {
     await _answer(letter == _taskState['missingLetter']);
   }
 
-  // ========== AYUDA CONTEXTUAL ==========
-
-  Future<void> speakHelp(String helpText) => _audio.speak(helpText);
-
   // ========== MÉTRICAS Y AVANCE ==========
 
   void _recordReactionTime() {
@@ -505,6 +576,7 @@ class ScreeningTestController extends ChangeNotifier {
     // misma pausa y misma transición de entrada.
     _isProcessing = true;
     _showFeedback = true;
+    unawaited(_audio.stopSpeaking(owner: _voiceOwner));
     notifyListeners();
     await Future.delayed(answerPause);
     if (_disposed) return;

@@ -1,16 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/round_data.dart';
+import '../../../data/services/audio/audio_service.dart';
 import '../../../data/services/db/screening_progress_service.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../results/screens/round_results_screen.dart';
 import '../../activities/shared/activity_progress_scope.dart';
 import '../../../data/models/screening_progress.dart';
-import '../controllers/screening_flow_controller.dart';
 import '../controllers/screening_test_controller.dart';
+import '../models/lumi_script.dart';
 import '../models/screening_phase.dart';
+import '../widgets/lumi_page.dart';
 import '../widgets/screening_modals.dart';
 import '../widgets/screening_stage.dart';
 
@@ -142,12 +146,55 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
     ScreeningPhaseConfig phase,
     bool isFirstOfType,
   ) async {
-    if (!mounted) return;
-    await ScreeningFlowController(context).runPhaseIntro(
-      activityNumber: activityNumber,
-      phase: phase,
-      showInstructions: isFirstOfType,
+    final controller = _controller;
+    if (!mounted || controller == null) return;
+    // Mientras Lumi explica, se descargan sus frases de esta parada.
+    for (final phrase in LumiScript.prompts(phase.phase)) {
+      unawaited(AudioService().prepare(phrase));
+    }
+    final journey = controller.journey;
+    final stop = journey.indexWhere((stop) => stop.phase == phase) + 1;
+    final start = await Navigator.of(context).push<bool>(
+      PageRouteBuilder(
+        transitionDuration: AppMotion.slow,
+        transitionsBuilder: (_, animation, __, child) =>
+            FadeTransition(opacity: animation, child: child),
+        pageBuilder: (page, _, __) => PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _leaveFrom(page);
+          },
+          child: LumiPage(
+            accent: phase.accent,
+            top: ScreeningTopBar(
+              onBack: () => _leaveFrom(page),
+              journey: journey,
+              current: phase,
+            ),
+            overline:
+                'Parada $stop de ${journey.length}  ·  '
+                'Tarea ${activityNumber + 1} de ${ScreeningPhases.totalTasks}',
+            icon: phase.icon,
+            title: phase.introTitle,
+            speech: phase.introVoice,
+            actionLabel: isFirstOfType ? '¡A jugar!' : 'Continuar',
+            onAction: () => Navigator.of(page).pop(true),
+          ),
+        ),
+      ),
     );
+    if (start == true) return;
+    // Salió de la prueba: la tarea no debe llegar a empezar.
+    if (mounted) Navigator.of(context).pop();
+    await Completer<void>().future;
+  }
+
+  Future<void> _leaveFrom(BuildContext page) async {
+    if (_showingExitDialog) return;
+    _showingExitDialog = true;
+    final leave = await ScreeningModals.confirmExit(page);
+    _showingExitDialog = false;
+    if (leave && page.mounted) Navigator.of(page).pop(false);
   }
 
   void _goToResults(ActivityRoundResult result) {
@@ -187,7 +234,6 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
     if (controller == null) {
       // Comprobando si hay un test reanudable (diálogo incluido).
       return const AppScaffold(
-        accent: AppColors.screening,
         body: Center(child: CircularProgressIndicator()),
       );
     }
@@ -196,8 +242,7 @@ class _ScreeningTestScreenState extends State<ScreeningTestScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _confirmExit();
       },
-      child: AppScaffold(
-        accent: AppColors.screening,
+      child: Scaffold(
         body: ScreeningStage(controller: controller, onBack: _confirmExit),
       ),
     );

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../data/services/audio/audio_service.dart';
 
 /// Estado de ánimo de [KidsMascot].
 enum MascotMood {
@@ -59,11 +60,118 @@ class KidsMascot extends StatelessWidget {
   }
 }
 
+/// Lumi cuando es ella quien habla: mueve la boca y saluda con la mano solo
+/// mientras suena la voz de la app; en silencio se queda quieta.
+class TalkingLumi extends StatefulWidget {
+  final double size;
+  final MascotMood mood;
+  final Color color;
+
+  /// Al tocarla repite lo que dijo.
+  final VoidCallback? onTap;
+
+  const TalkingLumi({
+    super.key,
+    this.size = 96,
+    this.mood = MascotMood.happy,
+    this.color = AppColors.primary,
+    this.onTap,
+  });
+
+  @override
+  State<TalkingLumi> createState() => _TalkingLumiState();
+}
+
+class _TalkingLumiState extends State<TalkingLumi>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _voice = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    AudioService.state.addListener(_sync);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  void _sync() {
+    if (!mounted) return;
+    final talking =
+        AudioService.state.value == SpeechState.playing &&
+        !MediaQuery.disableAnimationsOf(context);
+    if (talking && !_voice.isAnimating) {
+      _voice.repeat();
+    } else if (!talking && _voice.value != 0) {
+      _voice.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    AudioService.state.removeListener(_sync);
+    _voice.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      image: true,
+      button: widget.onTap != null,
+      label: widget.onTap == null
+          ? 'Lumi, la mascota'
+          : 'Lumi. Tócala para escucharla otra vez',
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedBuilder(
+          animation: _voice,
+          builder: (context, _) {
+            final t = _voice.value * 2 * math.pi;
+            // Dos ritmos sumados: la boca no se abre siempre igual.
+            final mouth =
+                (math.sin(t * 4).abs() * 0.65 + math.sin(t * 3).abs() * 0.35);
+            return Transform.translate(
+              offset: Offset(0, -math.sin(t).abs() * widget.size * 0.03),
+              child: CustomPaint(
+                size: Size.square(widget.size),
+                painter: _MascotPainter(
+                  mood: widget.mood,
+                  color: widget.color,
+                  talk: _voice.isAnimating ? mouth : null,
+                  wave: math.sin(t * 2),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 class _MascotPainter extends CustomPainter {
   final MascotMood mood;
   final Color color;
 
-  const _MascotPainter({required this.mood, required this.color});
+  /// Apertura de la boca al hablar (0–1); null si está callada.
+  final double? talk;
+
+  /// Vaivén de la mano al hablar (-1–1).
+  final double wave;
+
+  const _MascotPainter({
+    required this.mood,
+    required this.color,
+    this.talk,
+    this.wave = 0,
+  });
 
   static const Color _ink = Color(0xFF1E2340);
   static const Color _cheek = Color(0xFFFF8FA3);
@@ -139,11 +247,12 @@ class _MascotPainter extends CustomPainter {
       canvas.restore();
     }
 
-    final (leftArm, rightArm) = switch (mood) {
+    final (leftArm, restingArm) = switch (mood) {
       MascotMood.happy => (0.55, -0.55),
       MascotMood.cheer => (2.45, -2.45),
       MascotMood.think => (0.55, -2.75),
     };
+    final rightArm = talk == null ? restingArm : -2.3 + wave * 0.2;
     arm(at(0.20, 0.52), leftArm);
     arm(at(0.80, 0.52), rightArm);
 
@@ -191,6 +300,22 @@ class _MascotPainter extends CustomPainter {
     canvas.drawCircle(at(0.73, 0.63), 0.045 * s, cheek);
 
     // Boca.
+    if (talk case final open?) {
+      final mouth = Rect.fromCenter(
+        center: at(0.5, 0.67),
+        width: (0.19 - 0.04 * open) * s,
+        height: (0.035 + 0.115 * open) * s,
+      );
+      canvas.drawOval(mouth, Paint()..color = _ink);
+      canvas.save();
+      canvas.clipPath(Path()..addOval(mouth));
+      canvas.drawOval(
+        mouth.translate(0, mouth.height * 0.6),
+        Paint()..color = _tongue,
+      );
+      canvas.restore();
+      return;
+    }
     switch (mood) {
       case MascotMood.happy:
         canvas.drawArc(
@@ -244,7 +369,10 @@ class _MascotPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MascotPainter old) =>
-      old.mood != mood || old.color != color;
+      old.mood != mood ||
+      old.color != color ||
+      old.talk != talk ||
+      old.wave != wave;
 }
 
 /// Globo de diálogo para lo que dice la mascota.

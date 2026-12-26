@@ -1,4 +1,4 @@
-# Lectura de instrucciones con Katherine
+# La voz de Lumi
 
 Flutter solicita el audio al backend y espera el final de la reproducción.
 Se leen instrucciones, ayudas, dictados y secuencias; no se usa el micrófono.
@@ -14,21 +14,45 @@ Se leen instrucciones, ayudas, dictados y secuencias; no se usa el micrófono.
 La clave no forma parte del APK ni del panel; el SDK Python la lee del entorno.
 El backend carga `.env.local` por una ruta relativa al proyecto, no al usuario.
 Ese archivo está excluido de Git. Sin credencial de voz, el panel y el modelo
-ML funcionan, y las instrucciones de los juegos siguen disponibles por escrito.
+ML funcionan, las frases grabadas siguen sonando y las instrucciones de los
+juegos están también por escrito.
 
 | Variable | Valor predeterminado |
 |---|---|
-| `ELEVENLABS_VOICE_ID` | `tSnfesUMPgbLTdwP0t2V` |
-| `ELEVENLABS_VOICE_NAME` | `Katherine` |
-| `ELEVENLABS_MODEL_ID` | `eleven_multilingual_v2` |
+| `ELEVENLABS_VOICE_ID` | `2aDqA8lxxUgkAZpuP7vg` |
+| `ELEVENLABS_VOICE_NAME` | `Daniela` |
+| `ELEVENLABS_MODEL_ID` | `eleven_v4` |
 
-Katherine es una voz femenina de español latinoamericano. El modelo Multilingual
-v2 prioriza una lectura estable; la velocidad normal es 0.9 y la expresividad
-es moderada. Los dictados admiten una velocidad menor.
+## Siempre en español
+
+Una letra suelta no indica ningún idioma y el proveedor la leía en inglés. Por
+eso `app/services/speech_text.py` envía su nombre («b» → «be», «w» → «doble ve»)
+y la petición fija `language_code='es'`. Las instrucciones llevan un tono alegre;
+las letras y palabras de dictado, uno claro y neutro. `eleven_v4` no admite
+velocidad: por debajo de 0.8 se pide una lectura lenta.
+
+## Frases grabadas
+
+`app/voice_library` guarda en MP3 las letras, las palabras y todo lo que Lumi dice
+en el cribado. Se sirven sin llamar al proveedor (`X-Speech-Cache: library`). Si
+`ELEVENLABS_VOICE_ID` no coincide con la voz de `index.json`, no se usan, para no
+mezclar dos voces.
+
+Para cambiar de voz o de textos, desde `v2.0`:
+
+1. Ajusta la voz en `web/backend/app/config.py`.
+2. En `dyslexia_app`, con `LUMI_PHRASES_OUT` apuntando a un archivo, ejecuta
+   `flutter test test/lumi_voice_test.dart`: escribe la lista de frases.
+3. `python web/backend/scripts/generar_voces.py frases.json`. Transcribe cada
+   audio y repite los que no se entienden; lista los que conviene escuchar. Las
+   letras se graban dentro de una frase y se recortan: sueltas, el modelo podía
+   leer «ge» como una risa.
+
+La prueba `lumi_voice_test.dart` falla si queda alguna frase sin grabar.
 
 ## Reproducción y cortes
 
-- El proveedor entrega PCM de 24 kHz, convertido a WAV sin compresión.
+- Para las frases no grabadas, el proveedor entrega PCM de 24 kHz, convertido a WAV sin compresión.
 - El servidor conserva margen de pico y suaviza los primeros/últimos 10 ms;
   no amplifica grabaciones silenciosas ni necesita FFmpeg.
 - El reproductor usa archivos locales privados y operaciones nativas serializadas;
@@ -65,8 +89,8 @@ emulador Android sobre Windows.
 {"text": "Escucha con atención.", "speed": 0.9}
 ```
 
-Respuesta: bytes `audio/wav`, con `X-Speech-Voice: Katherine`.
-`X-Speech-Cache` indica `generated`, `memory`, `disk` o `shared`;
+Respuesta: bytes `audio/mpeg` (frase grabada) o `audio/wav`, con `X-Speech-Voice`.
+`X-Speech-Cache` indica `library`, `generated`, `memory`, `disk` o `shared`;
 `Server-Timing` informa los milisegundos del servicio de síntesis sin registrar
 el texto ni las credenciales. La autenticación móvil resuelve sesión, cuenta y
 tutor con una única consulta a TiDB.

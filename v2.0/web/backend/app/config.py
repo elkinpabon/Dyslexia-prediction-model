@@ -15,9 +15,9 @@ class Config:
     DATOS_EN_MANTENIMIENTO = os.getenv('DATOS_EN_MANTENIMIENTO', 'false').lower() == 'true'
 
     # La credencial se carga del entorno; el SDK la lee directamente.
-    ELEVENLABS_VOICE_ID = os.getenv('ELEVENLABS_VOICE_ID', 'p7sm2zw5Us66lZr2brDW')
-    ELEVENLABS_VOICE_NAME = os.getenv('ELEVENLABS_VOICE_NAME', 'Eva')
-    ELEVENLABS_MODEL_ID = os.getenv('ELEVENLABS_MODEL_ID', 'eleven_multilingual_v2')
+    ELEVENLABS_VOICE_ID = os.getenv('ELEVENLABS_VOICE_ID', '2aDqA8lxxUgkAZpuP7vg')
+    ELEVENLABS_VOICE_NAME = os.getenv('ELEVENLABS_VOICE_NAME', 'Daniela')
+    ELEVENLABS_MODEL_ID = os.getenv('ELEVENLABS_MODEL_ID', 'eleven_v4')
     
     # Flask
     SECRET_KEY = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')

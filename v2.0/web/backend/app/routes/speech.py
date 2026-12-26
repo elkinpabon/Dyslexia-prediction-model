@@ -4,6 +4,7 @@ import os
 
 from flask import Blueprint, Response, current_app, jsonify, request
 
+from app.services.speech_library import SpeechLibrary
 from app.services.speech_service import SpeechProviderError, SpeechService
 from app.routes.learning import speech_access_required
 
@@ -26,7 +27,7 @@ def status():
 @speech_bp.post('/synthesize')
 @speech_access_required
 def synthesize():
-    """Devuelve el WAV de instrucciones; protegido por la X-Api-Key global."""
+    """Devuelve la voz de Lumi; protegido por la X-Api-Key global."""
     if request.content_length is not None and request.content_length > 12000:
         return jsonify(success=False, message='La instrucción es demasiado larga'), 413
     data = request.get_json(silent=True)
@@ -50,7 +51,7 @@ def synthesize():
         # No registrar el texto, la clave ni el cuerpo de errores del proveedor.
         logger.warning('Síntesis de voz no disponible (%s)', type(error).__name__)
         return jsonify(success=False, message='No se pudo obtener la voz de instrucciones. Inténtalo de nuevo.'), 503
-    return Response(result.audio, mimetype='audio/wav', headers={
+    return Response(result.audio, mimetype=result.mimetype, headers={
         'Cache-Control': 'no-store',
         'X-Speech-Voice': current_app.config['ELEVENLABS_VOICE_NAME'],
         'X-Speech-Cache': result.cache_status,
@@ -62,5 +63,6 @@ def init_speech(app):
     app.extensions['speech_service'] = SpeechService(
         app.config['ELEVENLABS_VOICE_ID'], app.config['ELEVENLABS_MODEL_ID'],
         cache_dir=app.config.get('SPEECH_CACHE_DIR'),
+        library=SpeechLibrary(app.config['ELEVENLABS_VOICE_ID']),
     )
     app.register_blueprint(speech_bp)

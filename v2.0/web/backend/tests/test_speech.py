@@ -16,7 +16,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from app import create_app
 from app.config import TestingConfig
+from app.services.speech_library import SpeechLibrary
 from app.services.speech_service import SpeechService
+from app.services.speech_text import LETTER_NAMES, performance, spoken_text
 from app.services.speech_audio import prepare_wav
 from elevenlabs.core.api_error import ApiError
 
@@ -63,7 +65,7 @@ def test_invalid_speech_never_calls_provider(setup, payload):
     convert.assert_not_called()
 
 
-def test_katherine_returns_wav_and_reuses_identical_instructions(setup):
+def test_lumi_returns_wav_and_reuses_identical_instructions(setup):
     client, convert, factory = setup
     for _ in range(2):
         response = post(client, {'text': ' Escucha con atención. '})
@@ -73,18 +75,17 @@ def test_katherine_returns_wav_and_reuses_identical_instructions(setup):
             assert audio.getframerate() == 24000
             assert audio.getnchannels() == 1
             assert audio.getnframes() == 480
-        assert response.headers['X-Speech-Voice'] == 'Eva'
+        assert response.headers['X-Speech-Voice'] == TestingConfig.ELEVENLABS_VOICE_NAME
     convert.assert_called_once()
     factory.assert_called_once_with(timeout=25.0)
     args = convert.call_args.kwargs
-    assert args['voice_id'] == 'p7sm2zw5Us66lZr2brDW'
-    assert args['voice_settings'].use_speaker_boost is False
-    assert args['text'] == 'Escucha con atención.'
-    assert 'language_code' not in args
-    assert args['model_id'] == 'eleven_multilingual_v2'
+    assert args['voice_id'] == TestingConfig.ELEVENLABS_VOICE_ID
+    assert args['text'].endswith('] Escucha con atención.')
+    assert args['language_code'] == 'es'
+    assert args['model_id'] == 'eleven_v4'
     assert args['output_format'] == 'pcm_24000'
-    assert args['voice_settings'].speed == 0.9
-    assert args['voice_settings'].stability == 0.6
+    assert args['voice_settings'].stability == 0.45
+    assert args['voice_settings'].speed is None
     assert args['request_options']['max_retries'] == 0
 
 
@@ -203,3 +204,49 @@ def test_unwritable_cache_does_not_disable_speech(monkeypatch, tmp_path):
     service = SpeechService('voice-test', 'eleven_multilingual_v2', factory, cache_dir=blocked)
     assert service.render('test', 0.9).audio.startswith(b'RIFF')
     assert service.render('test', 0.9).cache_status == 'memory'
+
+
+@pytest.mark.parametrize('text, spoken', [
+    ('b', 'be'), ('W', 'doble ve'), ('ñ', 'eñe'), ('y', 'i griega'), ('ku', 'cu'), ('ve', 'uve'),
+    ('Busca todas las letras b.', 'Busca todas las letras be.'),
+    ('¡Casi! Era la letra q', '¡Casi! Era la letra cu'),
+    ('Toca SIN ERROR', 'Toca sin error'),
+    ('La letra intrusa y la palabra', 'La letra intrusa y la palabra'),
+    ('casa', 'casa'),
+])
+def test_letters_are_always_named_in_spanish(text, spoken):
+    assert spoken_text(text) == spoken
+
+
+def test_every_letter_reaches_the_provider_as_a_spanish_name(setup):
+    client, convert, _ = setup
+    for letter, name in LETTER_NAMES.items():
+        # Aquí la biblioteca está desactivada: es la ruta de respaldo.
+        assert post(client, {'text': letter}).status_code == 200
+        sent = convert.call_args.kwargs
+        assert sent['language_code'] == 'es'
+        assert sent['text'].lower().endswith(f'] {name}.')
+
+
+def test_stimuli_are_neutral_and_instructions_are_cheerful():
+    assert 'cheerful' in performance('Escucha con atención.')[0]
+    assert 'cheerful' not in performance('casa')[0]
+    assert 'slow' in performance('casa', 0.7)[0]
+
+
+def test_recorded_phrases_do_not_need_the_provider(monkeypatch, tmp_path):
+    monkeypatch.delenv('ELEVENLABS_API_KEY', raising=False)
+    (tmp_path / 'be.mp3').write_bytes(b'ID3-audio')
+    (tmp_path / 'index.json').write_text('{"voice_id": "lumi", "phrases": {"b": "be.mp3"}}', encoding='utf-8')
+    service = SpeechService('lumi', 'eleven_v4', library=SpeechLibrary('lumi', tmp_path))
+    result = service.render(' B ', 0.9)
+    assert (result.audio, result.cache_status, result.mimetype) == (b'ID3-audio', 'library', 'audio/mpeg')
+    # Con otra voz configurada no se mezclan dos voces.
+    assert SpeechLibrary('otra', tmp_path).find('b') is None
+
+
+def test_published_library_matches_the_configured_voice():
+    library = SpeechLibrary(TestingConfig.ELEVENLABS_VOICE_ID)
+    for phrase in [*LETTER_NAMES, 'be', 'cu', 'casa', 'libro']:
+        audio = library.find(phrase)
+        assert audio and (audio[:3] == b'ID3' or audio[0] == 0xFF), phrase

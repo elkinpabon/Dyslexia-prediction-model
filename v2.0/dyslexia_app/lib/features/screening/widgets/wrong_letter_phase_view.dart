@@ -2,56 +2,42 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../controllers/screening_test_controller.dart';
-import '../models/screening_phase.dart';
 import 'instruction_panel.dart';
-import 'phase_layout.dart';
 import 'letter_cell.dart';
+import 'phase_layout.dart';
 
-/// Fase de letra intrusa (tareas 36-41): tocar la letra que no pertenece
-/// a la palabra mostrada.
+/// Fase de letra intrusa (tareas 25-28): tocar la letra que no pertenece a la
+/// palabra mostrada.
 class WrongLetterPhaseView extends StatelessWidget {
   final ScreeningTestController controller;
 
   const WrongLetterPhaseView({super.key, required this.controller});
 
-  // Tamaños según longitud de la palabra (idéntico criterio al original).
-  double _width(int length) => length <= 5 ? 56 : (length <= 7 ? 48 : 42);
-  double _height(int length) => length <= 5 ? 72 : (length <= 7 ? 64 : 56);
-  double _fontSize(int length) => length <= 5 ? 36 : (length <= 7 ? 32 : 28);
-
   @override
   Widget build(BuildContext context) {
-    final task = controller.taskState;
-    final phase = ScreeningPhases.of(ScreeningPhase.wrongLetter);
-    final instruction = task['instruction'] as String;
-    final word = task['word'] as String;
-    final letters = word.split('');
-
+    final letters = (controller.taskState['word'] as String).split('');
+    final compact = PhaseLayout.isCompact(context);
     return PhaseLayout(
-      prompt: InstructionPanel(
-        icon: Icons.search_rounded,
-        accent: phase.accent,
-        text: instruction,
+      gap: AppSpacing.huge,
+      prompt: InstructionPanel(controller: controller),
+      answers: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var index = 0; index < letters.length; index++)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: LetterCell(
+                text: letters[index],
+                accent: controller.phase.accent,
+                width: compact ? 48 : 112,
+                height: compact ? 76 : 140,
+                fontSize: compact ? 34 : 68,
+                onTap: () => controller.handleWrongLetterTap(index),
+              ),
+            ),
+        ],
       ),
-      answers: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: AppSpacing.xs,
-        children: List.generate(letters.length, (index) {
-          return LetterCell(
-            text: letters[index],
-            accent: phase.accent,
-            width: _width(letters.length),
-            height: _height(letters.length),
-            fontSize: _fontSize(letters.length),
-            onTap: () => controller.handleWrongLetterTap(index),
-          );
-        }),
-      ),
-      help: PhaseHelpButton(
-        helpText: phase.helpText,
-        accent: phase.accent,
-        onSpeak: controller.speakHelp,
-      ),
+      help: PhaseHelpButton(controller: controller),
     );
   }
 }

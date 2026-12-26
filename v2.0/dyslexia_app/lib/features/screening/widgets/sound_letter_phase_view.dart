@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/widgets.dart';
 import '../controllers/screening_test_controller.dart';
-import '../models/screening_phase.dart';
 import 'instruction_panel.dart';
+import 'option_grid.dart';
 import 'phase_layout.dart';
 
-/// Fase auditiva (tareas 8-15): escuchar un sonido y elegir la letra
-/// correspondiente entre 4 opciones grandes (2x2).
+/// Fase auditiva (tareas 6-10): Lumi dice una letra y el niño la elige.
 class SoundLetterPhaseView extends StatelessWidget {
   final ScreeningTestController controller;
 
@@ -17,52 +14,27 @@ class SoundLetterPhaseView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final task = controller.taskState;
-    final phase = ScreeningPhases.of(ScreeningPhase.auditory);
-    final instruction = task['instruction'] as String;
-    final options = task['options'] as List<String>;
-    final played = task['played'] == true;
     final playing = task['playing'] == true;
-
+    final compact = PhaseLayout.isCompact(context);
     return PhaseLayout(
       prompt: InstructionPanel(
-        icon: Icons.hearing_rounded,
-        accent: phase.accent,
-        text: instruction,
-        action: AppButton(
-          label: played ? 'Reproducir de nuevo' : 'Reproducir sonido',
-          icon: Icons.volume_up_rounded,
-          color: phase.accent,
-          isLoading: playing,
-          onPressed: playing ? null : controller.playAuditorySound,
+        controller: controller,
+        action: ReplayButton(
+          playing: playing,
+          onPressed: controller.playAuditorySound,
         ),
       ),
-      answers: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 340),
-        child: GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          childAspectRatio: 1.4,
-          crossAxisSpacing: AppSpacing.md,
-          mainAxisSpacing: AppSpacing.md,
-          children: [
-            for (final letter in options)
-              OptionTile(
-                text: letter,
-                accent: phase.accent,
-                fontSize: 52,
-                onTap: played && !playing
-                    ? () => controller.handleAuditoryTap(letter)
-                    : null,
-              ),
-          ],
-        ),
+      answers: OptionGrid(
+        options: task['options'] as List<String>,
+        accent: controller.phase.accent,
+        width: compact ? 120 : 184,
+        height: compact ? 96 : 140,
+        fontSize: compact ? 48 : 72,
+        onPick: task['played'] == true && !playing
+            ? controller.handleAuditoryTap
+            : null,
       ),
-      help: PhaseHelpButton(
-        helpText: phase.helpText,
-        accent: phase.accent,
-        onSpeak: controller.speakHelp,
-      ),
+      help: PhaseHelpButton(controller: controller),
     );
   }
 }

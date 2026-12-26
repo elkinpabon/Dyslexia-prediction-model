@@ -30,9 +30,10 @@ prueba terminó.
   en más columnas y nada exige deslizar para responder.
 - Historial y estadísticas locales por niño.
 - Cuentas, perfiles y consentimiento almacenados en el dispositivo.
-- Voz Katherine en español desde el backend (ElevenLabs), con audio WAV y
-  reproducción completa. Requiere conexión y una credencial propia en el servidor;
-  consulta [la guía de voz](../web/backend/SPEECH.md).
+- Cribado guiado por Lumi: explica cada una de las siete paradas, dice qué hacer
+  en cada tarea y se la puede tocar para que lo repita.
+- Voz de Lumi siempre en español, desde el backend. Las frases del cribado están
+  grabadas y revisadas; las demás se generan con ElevenLabs. Consulta [la guía de voz](../web/backend/SPEECH.md).
 - Feedback neutro en el cribado: misma animación al acertar y al fallar.
 - La app no solicita micrófono ni graba al niño.
 

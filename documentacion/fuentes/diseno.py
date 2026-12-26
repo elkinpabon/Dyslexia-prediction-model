@@ -90,13 +90,13 @@ def arquitectura():
     d.h1('4. Vista de despliegue')
     d.figura(diagrama(ARQUITECTURA, 'Diagrama de despliegue'), 'Diagrama de despliegue', ancho=16.0)
     d.tabla(['Nodo', 'Qué ejecuta', 'Detalle'], [
-        ('Dispositivo Android', 'Aplicación 1.3.15', 'Base SQLite, preferencias y almacenamiento cifrado.'),
+        ('Dispositivo Android', 'Aplicación 1.3.16', 'Base SQLite, preferencias y almacenamiento cifrado.'),
         ('Azure Container Apps', 'Servicio web y modelo 5.3.0', 'Contenedor con Gunicorn, un proceso de cuatro hilos, puerto 8080; se detiene sin tráfico.'),
         ('Azure Container Registry', 'Imágenes del servicio', 'Una imagen por cada cambio desplegado del servicio.'),
         ('TiDB Cloud', 'Base de datos central', 'Conexión con TLS y certificado verificado.'),
         ('GitHub Actions', 'Integración y despliegue continuos', 'Pruebas, construcción de la imagen, despliegue y verificación.'),
         ('Servicio de correo', 'SMTP con STARTTLS', 'Código de recuperación de la contraseña.'),
-        ('ElevenLabs', 'Síntesis de voz', 'Modelo `eleven_multilingual_v2`, voz «Eva».'),
+        ('ElevenLabs', 'Síntesis de voz', 'Modelo `eleven_v4`, voz «Daniela».'),
     ], anchos=(3.8, 4.4, 7.8), titulo='Nodos del despliegue')
     d.h1('5. Decisiones de arquitectura')
     d.tabla(['Decisión', 'Motivo', 'Consecuencia'], [
@@ -111,7 +111,7 @@ def arquitectura():
         ('Las tareas se presentan al azar y se envían en el orden del banco.', 'Evitar que el orden influya y mantener el contrato del modelo.',
          'Cada ronda lleva su número de tarea y el servicio la reordena.'),
         ('La voz se genera en el servicio y se guarda en caché.', 'La clave del proveedor no viaja en la aplicación.',
-         'Caché de 128 audios en memoria y 256 en disco durante 7 días; dos generaciones simultáneas.'),
+         'Frases fijas grabadas; para el resto, caché de 128 audios en memoria y 256 en disco durante 7 días; dos generaciones simultáneas.'),
         ('Un contenedor que se detiene sin tráfico.', 'Reducir el consumo del despliegue.',
          'El primer acceso espera el arranque; la aplicación avisa a los 8 segundos y espera hasta 75.'),
     ], anchos=(5.0, 4.8, 6.2), titulo='Decisiones de arquitectura')

@@ -29,7 +29,7 @@ class _Tokens implements SessionTokenStore {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'Katherine: descarga única, reproducción completa, repetición y cancelación',
+    'Lumi: descarga única, reproducción completa, repetición y cancelación',
     (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -69,7 +69,8 @@ void main() {
           final cached = await speech.synthesize(phrase, speed: 0.9);
           final cachedMs = watch.elapsedMilliseconds;
           expect(identical(bytes, cached), isTrue);
-          expect(String.fromCharCodes(bytes.take(4)), 'RIFF');
+          // Frase grabada en MP3, o WAV si se generó al pedirla.
+          expect({'ID3', 'RIF'}, contains(String.fromCharCodes(bytes.take(3))));
           debugPrint(
             'VOZ: descarga inicial=${coldMs}ms, repetición local=${cachedMs}ms, bytes=${bytes.length}',
           );

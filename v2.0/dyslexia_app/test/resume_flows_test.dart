@@ -286,14 +286,13 @@ void main() {
     await tester.tap(find.widgetWithText(AppButton, 'Continuar actividad'));
     for (
       var tries = 0;
-      tries < 100 &&
-          find.text('Tarea ${done + 1} de 32').evaluate().isEmpty;
+      tries < 100 && find.textContaining('Tarea ${done + 1} de 32').evaluate().isEmpty;
       tries++
     ) {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(requests, ['POST access', 'POST start']);
-    expect(find.text('Tarea ${done + 1} de 32'), findsOneWidget);
+    expect(find.textContaining('Tarea ${done + 1} de 32'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());

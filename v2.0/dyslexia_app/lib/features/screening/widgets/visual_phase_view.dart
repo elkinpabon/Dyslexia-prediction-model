@@ -2,79 +2,134 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../controllers/screening_test_controller.dart';
-import '../models/screening_phase.dart';
 import 'instruction_panel.dart';
-import 'phase_layout.dart';
 import 'letter_cell.dart';
+import 'phase_layout.dart';
 
-/// Fase visual (tareas 0-7): encontrar la letra objetivo en una cuadrícula
-/// de letras similares. La cuadrícula la genera el controller.
+/// Fase visual (tareas 1-5): encontrar entre letras parecidas una igual a la
+/// que muestra Lumi. La cuadrícula la genera el controller.
 class VisualPhaseView extends StatelessWidget {
   final ScreeningTestController controller;
 
   const VisualPhaseView({super.key, required this.controller});
 
-  // Tamaños de celda/fuente según densidad de la cuadrícula (como el
-  // original: cuadrículas grandes → celdas más pequeñas).
-  static const double _cellSpacing = 4;
-
-  double _cellSize(int rows) =>
-      rows <= 3 ? 60 : (rows == 4 ? 50 : (rows == 5 ? 42 : 36));
-
-  double _fontSize(int rows) =>
-      rows <= 3 ? 32 : (rows == 4 ? 26 : (rows == 5 ? 22 : 18));
+  static const double _gap = 8;
 
   @override
   Widget build(BuildContext context) {
     final task = controller.taskState;
-    final phase = ScreeningPhases.of(ScreeningPhase.visual);
-    final target = task['target'] as String;
-    final instruction = task['instruction'] as String;
+    final accent = controller.phase.accent;
+    final compact = PhaseLayout.isCompact(context);
     final gridSize = task['gridSize'] as Map;
     final rows = gridSize['rows'] as int;
     final cols = gridSize['cols'] as int;
     final letters = task['letters'] as List<String>;
-
-    final cellSize = _cellSize(rows);
-    final fontSize = _fontSize(rows);
+    final cell = compact
+        ? (rows <= 3 ? 64.0 : 58.0)
+        : (rows <= 3 ? 104.0 : 88.0);
 
     return PhaseLayout(
-      gap: AppSpacing.lg,
       prompt: InstructionPanel(
-        icon: Icons.visibility_rounded,
-        accent: phase.accent,
-        text: '$instruction: "$target"',
+        controller: controller,
+        model: _ModelLetter(
+          letter: task['target'] as String,
+          size: compact ? 60 : 104,
+        ),
       ),
-      answers: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: cols * (cellSize + _cellSpacing + 2),
-            maxHeight: rows * (cellSize + _cellSpacing + 2),
-          ),
-          child: GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: cols,
-              childAspectRatio: 1,
-              crossAxisSpacing: _cellSpacing,
-              mainAxisSpacing: _cellSpacing,
+      answers: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var row = 0; row < rows; row++)
+            Padding(
+              padding: EdgeInsets.only(top: row == 0 ? 0 : _gap),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var col = 0; col < cols; col++)
+                    Padding(
+                      padding: EdgeInsets.only(left: col == 0 ? 0 : _gap),
+                      child: LetterCell(
+                        text: letters[row * cols + col],
+                        accent: accent,
+                        width: cell,
+                        height: cell,
+                        fontSize: cell * 0.52,
+                        onTap: () => controller.handleVisualTap(
+                          letters[row * cols + col],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-            itemCount: letters.length,
-            itemBuilder: (context, index) => LetterCell(
-              text: letters[index],
-              accent: phase.accent,
-              fontSize: fontSize,
-              onTap: () => controller.handleVisualTap(letters[index]),
+        ],
+      ),
+      help: PhaseHelpButton(controller: controller),
+    );
+  }
+}
+
+/// La letra que se busca, dentro de una lupa.
+class _ModelLetter extends StatelessWidget {
+  final String letter;
+  final double size;
+
+  const _ModelLetter({required this.letter, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Letra que se busca',
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(
+          painter: const _LensPainter(),
+          child: Padding(
+            padding: EdgeInsets.only(right: size * .16, bottom: size * .16),
+            child: Center(
+              child: Text(
+                letter,
+                style: TextStyle(
+                  fontSize: size * 0.46,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimaryLight,
+                ),
+              ),
             ),
           ),
         ),
       ),
-      help: PhaseHelpButton(
-        helpText: phase.helpText,
-        accent: phase.accent,
-        onSpeak: controller.speakHelp,
-      ),
     );
   }
+}
+
+class _LensPainter extends CustomPainter {
+  const _LensPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final center = Offset(s * 0.42, s * 0.42);
+    canvas.drawLine(
+      Offset(s * 0.72, s * 0.72),
+      Offset(s * 0.93, s * 0.93),
+      Paint()
+        ..color = AppColors.primaryDark
+        ..strokeWidth = s * 0.12
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(center, s * 0.40, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      center,
+      s * 0.38,
+      Paint()
+        ..color = AppColors.primary
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = s * 0.06,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LensPainter old) => false;
 }
