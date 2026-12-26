@@ -18,12 +18,15 @@ config:
     signalTextColor: "#000000"
     labelBoxBkgColor: "#E5E5E5"
     noteBkgColor: "#F3F3F3"
+    noteBorderColor: "#4B4B4B"
   flowchart:
     htmlLabels: false
     useMaxWidth: false
     curve: stepBefore
   class:
     htmlLabels: false
+    useMaxWidth: false
+  state:
     useMaxWidth: false
   sequence:
     useMaxWidth: false
@@ -34,20 +37,32 @@ config:
     useMaxWidth: false
 ---
 sequenceDiagram
-  actor usuario as Responsable
-  participant app as App Flutter
-  participant api as API Flask
+  actor usuario as Adulto responsable
+  participant app as Aplicación
+  participant seguro as Almacenamiento seguro
+  participant api as Servicio web
   participant db as TiDB Cloud
-  usuario->>app: Ingresa credenciales
-  app->>api: POST /auth/login
-  api->>db: Busca la cuenta
-  db-->>api: Cuenta
-  alt Credenciales válidas
-  api->>api: Verifica contraseña
-  api->>db: Registra sesión
-  api-->>app: Tokens y perfil
-  app->>app: Conserva sesión de forma segura
-  else Credenciales inválidas
-  api-->>app: Error de autenticación
-  app-->>usuario: Muestra mensaje
+  usuario->>app: Escribe usuario y contraseña
+  app->>api: POST /api/auth/login
+  api->>db: Busca la cuenta por el usuario normalizado
+  db-->>api: Cuenta o vacío
+  alt Credenciales válidas y cuenta activa
+  api->>api: Verifica la contraseña (PBKDF2-SHA256)
+  api->>db: Guarda la huella SHA-256 de los dos testigos
+  api-->>app: 200 · acceso de 15 min, renovación de 30 días y cuenta
+  app->>seguro: Guarda los testigos
+  app-->>usuario: Pantalla de inicio
+  else Usuario inexistente o contraseña incorrecta
+  api-->>app: 401 · Usuario o contraseña incorrectos
+  app-->>usuario: Muestra el mensaje
   end
+  opt Testigo de acceso vencido
+  app->>api: POST /api/auth/refresh
+  api->>db: Reemplaza las dos huellas
+  api-->>app: Testigos nuevos
+  app->>seguro: Sustituye los testigos
+  end
+  usuario->>app: Cierra la sesión
+  app->>api: POST /api/auth/logout
+  api->>db: Marca la sesión como revocada
+  app->>seguro: Borra los testigos

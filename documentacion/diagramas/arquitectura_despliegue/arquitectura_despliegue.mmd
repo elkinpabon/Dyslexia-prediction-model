@@ -18,12 +18,18 @@ config:
     signalTextColor: "#000000"
     labelBoxBkgColor: "#E5E5E5"
     noteBkgColor: "#F3F3F3"
+    noteBorderColor: "#4B4B4B"
   flowchart:
     htmlLabels: false
     useMaxWidth: false
-    curve: stepBefore
+    curve: basis
+    rankSpacing: 26
+    nodeSpacing: 26
+    wrappingWidth: 170
   class:
     htmlLabels: false
+    useMaxWidth: false
+  state:
     useMaxWidth: false
   sequence:
     useMaxWidth: false
@@ -34,35 +40,22 @@ config:
     useMaxWidth: false
 ---
 flowchart LR
-  subgraph Clientes["Dispositivos"]
-    Alumno["Estudiante"]
-    App["Android / Flutter"]
-    Local[(SQLite y preferencias)]
-    Web["Navegador / React"]
-    Admin["Administración"]
-    Alumno -->|Código temporal| App
-    App <-->|Avance| Local
-    Admin --> Web
+  subgraph Clientes["Dispositivo Android"]
+    App["Aplicación Flutter 1.3.14<br/>SQLite y almacén seguro"]
   end
-  subgraph Azure["Azure · Canadá Central"]
-    subgraph Container["Azure Container Apps"]
-      Panel["Panel React"]
-      API["Flask / Gunicorn"]
-      Modelo["Modelo v5.0.0"]
-      API --> Modelo
+  CI["GitHub Actions"]
+  subgraph Azure["Microsoft Azure"]
+    ACR["Azure Container Registry"]
+    subgraph Contenedor["Azure Container Apps"]
+      API["Flask sobre Gunicorn<br/>1 proceso de 4 hilos<br/>Modelo de cribado 5.0.0"]
     end
-    ACR["Container Registry"]
-    Blob["Blob Storage · APK"]
     ACR -->|Imagen| API
   end
   App -->|HTTPS| API
-  Web -->|HTTPS| Panel & API
-  App -->|Descarga| Blob
-  Web -->|Carga temporal| Blob
-  API -->|Verificación y publicación| Blob
-  API -->|MySQL / TLS| TiDB[(TiDB Cloud)]
-  API -->|SMTP / STARTTLS| Correo["Azure Communication Services"]
+  CI -->|Pruebas, imagen<br/>y despliegue| ACR
+  API -->|MySQL con TLS| TiDB[("TiDB Cloud")]
+  API -->|SMTP con STARTTLS| Correo["Servicio de correo"]
   API -->|HTTPS| Voz["ElevenLabs"]
-  CI["GitHub Actions"] --> ACR
-  style Clientes fill:#F4F4F4,stroke:#4B4B4B
+  style Clientes fill:#F7F7F7,stroke:#4B4B4B
   style Azure fill:#E5E5E5,stroke:#4B4B4B
+  style Contenedor fill:#F3F3F3,stroke:#4B4B4B

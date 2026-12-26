@@ -18,12 +18,15 @@ config:
     signalTextColor: "#000000"
     labelBoxBkgColor: "#E5E5E5"
     noteBkgColor: "#F3F3F3"
+    noteBorderColor: "#4B4B4B"
   flowchart:
     htmlLabels: false
     useMaxWidth: false
     curve: stepBefore
   class:
     htmlLabels: false
+    useMaxWidth: false
+  state:
     useMaxWidth: false
   sequence:
     useMaxWidth: false
@@ -34,27 +37,29 @@ config:
     useMaxWidth: false
 ---
 sequenceDiagram
-  actor usuario as Responsable
-  participant app as App Flutter
-  participant api as API Flask
+  actor usuario as Adulto responsable
+  participant app as Aplicación
+  participant api as Servicio web
   participant db as TiDB Cloud
-  participant smtp as Correo SMTP
-  usuario->>app: Solicita recuperación por correo
-  app->>api: Solicitud
-  api->>db: Consulta cuenta
-  opt Cuenta registrada y correo disponible
-  api->>db: Prepara recuperación con vencimiento
-  api->>smtp: Envía código
-  smtp-->>usuario: Correo de recuperación
-  api->>db: Confirma solicitud
+  participant smtp as Servicio de correo
+  usuario->>app: Escribe su correo
+  app->>api: POST /api/auth/password/reset/request
+  api->>db: Busca la cuenta por el correo normalizado
+  opt La cuenta existe
+  api->>db: Guarda la huella del código, válido 15 minutos
+  api->>smtp: Envía el código
+  smtp-->>usuario: Correo con el código
   end
-  api-->>app: Respuesta genérica
-  usuario->>app: Introduce código y nueva contraseña
-  app->>api: Confirmación
-  api->>db: Verifica código y vigencia
-  alt Código válido y no utilizado
-  api->>db: Actualiza contraseña y revoca sesiones
-  api-->>app: Confirmación
-  else Inválido o vencido
-  api-->>app: Error
+  api-->>app: 200 · mensaje idéntico exista o no la cuenta
+  usuario->>app: Escribe el código y la contraseña nueva
+  app->>api: POST /api/auth/password/reset/confirm
+  api->>db: Comprueba huella, vigencia y uso
+  alt Código vigente y sin usar
+  api->>db: Cambia la contraseña y marca el código como usado
+  api->>db: Revoca todas las sesiones de la cuenta
+  api-->>app: 200 · Contraseña restablecida
+  app-->>usuario: Pide iniciar sesión
+  else Código inválido, usado o vencido
+  api-->>app: 400 · El código no es válido o ha caducado
+  app-->>usuario: Muestra el mensaje
   end

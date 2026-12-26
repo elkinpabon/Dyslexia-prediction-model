@@ -1,0 +1,57 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 15px
+    primaryColor: "#F3F3F3"
+    primaryTextColor: "#000000"
+    primaryBorderColor: "#4B4B4B"
+    lineColor: "#4B4B4B"
+    secondaryColor: "#E5E5E5"
+    tertiaryColor: "#F7F7F7"
+    actorBkg: "#F3F3F3"
+    actorBorder: "#4B4B4B"
+    actorTextColor: "#000000"
+    signalColor: "#222222"
+    signalTextColor: "#000000"
+    labelBoxBkgColor: "#E5E5E5"
+    noteBkgColor: "#F3F3F3"
+    noteBorderColor: "#4B4B4B"
+  flowchart:
+    htmlLabels: false
+    useMaxWidth: false
+    curve: stepBefore
+  class:
+    htmlLabels: false
+    useMaxWidth: false
+  state:
+    useMaxWidth: false
+  sequence:
+    useMaxWidth: false
+    mirrorActors: false
+    actorMargin: 26
+  er:
+    htmlLabels: false
+    useMaxWidth: false
+---
+stateDiagram-v2
+  direction TB
+  state "Asignada (assigned)" as Asignada
+  state "En curso (in_progress)" as EnCurso
+  state "En pausa (stale)" as SinActividad
+  state "Pendiente de resultado (pending_result)" as ResultadoPendiente
+  state "Finalizada (completed)" as Completada
+  [*] --> Asignada: el adulto asigna la actividad
+  Asignada --> EnCurso: el estudiante comienza
+  EnCurso --> SinActividad: 2 minutos sin sincronizar
+  SinActividad --> EnCurso: sincroniza una ronda
+  EnCurso --> Completada: entrega un juego o un cribado evaluado
+  EnCurso --> ResultadoPendiente: entrega un cribado y el modelo no responde
+  SinActividad --> Completada: entrega
+  ResultadoPendiente --> Completada: el adulto solicita de nuevo la evaluación
+  Asignada --> [*]: el adulto cancela
+  EnCurso --> [*]: el adulto cancela
+  SinActividad --> [*]: el adulto cancela
+  Completada --> [*]

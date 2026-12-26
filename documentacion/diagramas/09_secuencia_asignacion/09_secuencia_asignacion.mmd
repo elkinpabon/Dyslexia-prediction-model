@@ -18,12 +18,15 @@ config:
     signalTextColor: "#000000"
     labelBoxBkgColor: "#E5E5E5"
     noteBkgColor: "#F3F3F3"
+    noteBorderColor: "#4B4B4B"
   flowchart:
     htmlLabels: false
     useMaxWidth: false
     curve: stepBefore
   class:
     htmlLabels: false
+    useMaxWidth: false
+  state:
     useMaxWidth: false
   sequence:
     useMaxWidth: false
@@ -35,29 +38,38 @@ config:
 ---
 sequenceDiagram
   actor docente as Docente
-  actor estudiante as Estudiante
-  participant app as App del responsable
-  participant api as API Flask
+  participant app as Aplicación del docente
+  participant api as Servicio web
   participant db as TiDB Cloud
-  participant alumno as App del estudiante
-  docente->>app: Asigna actividad
-  app->>api: Crear asignación
-  api->>db: Guarda asignación
-  docente->>app: Solicita código
-  app->>api: Solicitar código temporal
-  api-->>app: Código
-  docente->>estudiante: Comparte el código
-  estudiante->>alumno: Introduce código
-  alumno->>api: Canjea código
-  api-->>alumno: Sesión limitada
-  loop Rondas completadas
-  alumno->>api: Sincroniza avance
-  api->>db: Guarda rondas de asignación
+  participant alumno as Aplicación del estudiante
+  actor estudiante as Estudiante
+  docente->>app: Asigna una actividad a un alumno
+  app->>api: POST /api/learning/students/{id}/assignments
+  api->>db: Guarda la asignación
+  docente->>app: Pide el código
+  app->>api: POST /api/learning/assignments/{id}/code
+  api-->>app: Código de 4 dígitos válido 10 minutos
+  docente->>estudiante: Entrega el código
+  estudiante->>alumno: Escribe el código
+  alumno->>api: POST /api/student/access
+  api->>db: Cierra el código y crea la sesión de 2 horas
+  api-->>alumno: Testigo de estudiante y actividad
+  alumno->>api: POST /api/student/start
+  loop Cada ronda completada
+  alumno->>api: PUT /api/student/progress
+  api->>db: Añade las rondas nuevas
   end
-  alumno->>api: Entrega actividad
-  api->>db: Guarda sesión y rondas
-  alt Cribado y modelo no disponible
-  api->>db: Mantiene trabajo pendiente
-  else Práctica
-  api->>db: Completa sin predicción
+  alumno->>api: POST /api/student/submit
+  api->>db: Guarda la sesión de actividad y sus rondas
+  alt Juego de práctica
+  api->>db: Marca la asignación como completada
+  else Cribado con el modelo disponible
+  api->>db: Guarda el resultado y completa la asignación
+  else Cribado sin el modelo
+  api->>db: Deja el trabajo de cribado pendiente
+  docente->>app: Solicita de nuevo la evaluación
+  app->>api: POST /api/learning/assignments/{id}/evaluate
+  api->>db: Guarda el resultado y completa la asignación
   end
+  docente->>app: Consulta el avance y el resultado
+  app->>api: GET /api/learning/dashboard

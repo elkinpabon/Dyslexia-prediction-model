@@ -18,12 +18,15 @@ config:
     signalTextColor: "#000000"
     labelBoxBkgColor: "#E5E5E5"
     noteBkgColor: "#F3F3F3"
+    noteBorderColor: "#4B4B4B"
   flowchart:
     htmlLabels: false
     useMaxWidth: false
     curve: stepBefore
   class:
     htmlLabels: false
+    useMaxWidth: false
+  state:
     useMaxWidth: false
   sequence:
     useMaxWidth: false
@@ -36,50 +39,118 @@ config:
 classDiagram
   direction LR
   class User {
-    id
-    name
-    age
-    profile()
+    +String id
+    +String username
+    +String email
+    +String name
+    +int age
+    +String status
+    +profile()
+  }
+  class SesionAcceso {
+    +String access_hash
+    +String refresh_hash
+    +DateTime access_expires_at
+    +DateTime refresh_expires_at
+    +DateTime revoked_at
+  }
+  class RecuperacionContrasena {
+    +String token_hash
+    +DateTime expires_at
+    +DateTime used_at
+  }
+  class Espacio {
+    +String id
+    +String tipo
+    +String nombre
+  }
+  class MembresiaEspacio {
+    +String rol
+    +is_teacher()
   }
   class Child {
-    id
-    user_id
-    name
-    age
-    profile()
+    +String id
+    +String name
+    +int age
+    +String gender
+    +bool native_lang
+    +bool other_lang
+    +bool consent
+    +current_age()
+  }
+  class Classroom {
+    +String id
+    +String name
+    +String periodo
+  }
+  class ClassroomStudent {
+    +DateTime iniciada_en
+    +DateTime finalizada_en
   }
   class LearningAssignment {
-    id
-    activity
-    completed_rounds
-    submitted_at
+    +String id
+    +String activity
+    +int expected_rounds
+    +int completed_rounds
+    +DateTime started_at
+    +DateTime submitted_at
+    +DateTime completed_at
   }
   class LearningRound {
-    ordinal
-    metrics
+    +int round_number
+    +JSON metrics
+  }
+  class StudentAccessCode {
+    +String code_hash
+    +DateTime expires_at
+    +DateTime closed_at
   }
   class StudentSession {
-    expires_at
+    +String token_hash
+    +DateTime expires_at
+    +int speech_requests
   }
   class SesionActividad {
-    id
-    version_id
-    finalizada_en
-  }
-  class TestResult {
-    id
-    probability
-    risk_level
+    +String id
+    +String origen
+    +DateTime finalizada_en
+    +int duracion_ms
   }
   class ActivityRound {
-    round_number
-    clicks
-    hits
-    misses
+    +int round_number
+    +int clicks
+    +int hits
+    +int misses
+    +float score
   }
+  class TrabajoCribado {
+    +String estado
+    +int intentos_tecnicos
+  }
+  class TestResult {
+    +bool result
+    +float probability
+    +float confidence
+    +String risk_level
+  }
+  class VersionModelo {
+    +String version
+  }
+  User "1" -- "0..*" SesionAcceso
+  User "1" -- "0..*" RecuperacionContrasena
+  User "1" -- "1..*" MembresiaEspacio
+  Espacio "1" -- "1..*" MembresiaEspacio
   User "1" -- "0..*" Child : titular
+  Espacio "1" -- "0..*" Classroom
+  Classroom "1" -- "0..*" ClassroomStudent
+  Child "1" -- "0..*" ClassroomStudent
   Child "1" -- "0..*" LearningAssignment
   LearningAssignment "1" -- "0..*" LearningRound
+  LearningAssignment "1" -- "0..*" StudentAccessCode
   LearningAssignment "1" -- "0..1" StudentSession
+  LearningAssignment "0..1" -- "0..1" SesionActividad : entrega
+  Child "1" -- "0..*" SesionActividad
   SesionActividad "1" -- "0..*" ActivityRound
+  SesionActividad "1" -- "0..1" TrabajoCribado
   SesionActividad "1" -- "0..1" TestResult
+  TestResult "0..*" -- "1" VersionModelo

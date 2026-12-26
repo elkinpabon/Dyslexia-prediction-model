@@ -18,12 +18,15 @@ config:
     signalTextColor: "#000000"
     labelBoxBkgColor: "#E5E5E5"
     noteBkgColor: "#F3F3F3"
+    noteBorderColor: "#4B4B4B"
   flowchart:
     htmlLabels: false
     useMaxWidth: false
     curve: stepBefore
   class:
     htmlLabels: false
+    useMaxWidth: false
+  state:
     useMaxWidth: false
   sequence:
     useMaxWidth: false
@@ -34,16 +37,19 @@ config:
     useMaxWidth: false
 ---
 flowchart TD
-  A([Inicio]) --> B["Seleccionar perfil y verificar autorización y conexión"]
-  B --> C{"¿Existe avance?"}
-  C -->|Sí| D["Continuar"]
-  C -->|No| E["Confirmar inicio"]
+  A([Inicio]) --> B["Elegir el perfil"]
+  B --> B1{"¿Edad de 7 a 12 años y consentimiento?"}
+  B1 -->|No| B2["Informar del motivo"] --> Z([Fin])
+  B1 -->|Sí| C{"¿Hay avance guardado?"}
+  C -->|Sí| D["Continuar en la tarea pendiente"]
+  C -->|No| E["Comenzar con las 32 tareas en orden aleatorio"]
   D & E --> F{"¿Quedan tareas?"}
-  F -->|Sí| G["Presentar tarea, registrar respuesta y guardar progreso"]
-  G --> H{"¿Sale de la actividad?"}
+  F -->|Sí| G["Presentar la tarea, registrar la respuesta y guardar el avance"]
+  G --> H{"¿Sale de la prueba?"}
   H -->|No| F
-  H -->|Sí| I["Conservar avance"] --> Z([Fin])
-  F -->|No| J["Guardar evaluación pendiente local"]
-  J --> K{"¿API disponible?"}
-  K -->|Sí| L["Solicitar inferencia y mostrar resultado orientativo"] --> Z
-  K -->|No| M["Mantener pendiente para reintento"] --> Z
+  H -->|Sí| I["Conservar el avance"] --> Z
+  F -->|No| J["Guardar la evaluación pendiente"]
+  J --> K{"¿Responde el servicio?"}
+  K -->|Sí| L["Recibir y guardar el resultado"]
+  L --> N["Mostrar nivel, recomendación y aviso"] --> Z
+  K -->|No| M["Mantener el pendiente y reenviarlo después"] --> Z

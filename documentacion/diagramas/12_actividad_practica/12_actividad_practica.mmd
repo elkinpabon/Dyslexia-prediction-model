@@ -18,12 +18,15 @@ config:
     signalTextColor: "#000000"
     labelBoxBkgColor: "#E5E5E5"
     noteBkgColor: "#F3F3F3"
+    noteBorderColor: "#4B4B4B"
   flowchart:
     htmlLabels: false
     useMaxWidth: false
     curve: stepBefore
   class:
     htmlLabels: false
+    useMaxWidth: false
+  state:
     useMaxWidth: false
   sequence:
     useMaxWidth: false
@@ -34,16 +37,17 @@ config:
     useMaxWidth: false
 ---
 flowchart TD
-  A([Inicio]) --> B["Seleccionar perfil y elegir juego o actividad reciente"]
+  A([Inicio]) --> B["Elegir el perfil y un juego"]
   B --> C{"¿Hay partida guardada?"}
-  C -->|Sí| D["Recuperar rondas completadas"]
-  C -->|No| E["Iniciar partida"]
+  C -->|Sí| D["Recuperar las rondas completadas"]
+  C -->|No| E["Comenzar la partida"]
   D & E --> F{"¿Quedan rondas?"}
-  F -->|Sí| G["Jugar ronda"]
+  F -->|Sí| G["Jugar la ronda"]
   G --> H{"¿Ronda completada?"}
-  H -->|Sí| I["Guardar avance local"]
-  H -->|No| J["Repetir ronda al continuar"]
-  I & J --> K{"¿Sale de la actividad?"}
+  H -->|Sí| I["Guardar el avance en el dispositivo"]
+  H -->|No| J["Repetir la ronda al continuar"]
+  I & J --> K{"¿Sale del juego?"}
   K -->|No| F
-  K -->|Sí| L["Mostrar la partida en actividades recientes"] --> Z([Fin])
-  F -->|No| M["Guardar resultado local y retirar avance pendiente"] --> Z
+  K -->|Sí| L["Mostrar la partida en las actividades recientes"] --> Z([Fin])
+  F -->|No| M["Guardar el resultado del juego y retirar el avance"]
+  M --> N["Mostrar el resumen, sin predicción"] --> Z

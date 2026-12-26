@@ -18,12 +18,15 @@ config:
     signalTextColor: "#000000"
     labelBoxBkgColor: "#E5E5E5"
     noteBkgColor: "#F3F3F3"
+    noteBorderColor: "#4B4B4B"
   flowchart:
     htmlLabels: false
     useMaxWidth: false
     curve: stepBefore
   class:
     htmlLabels: false
+    useMaxWidth: false
+  state:
     useMaxWidth: false
   sequence:
     useMaxWidth: false
@@ -34,30 +37,30 @@ config:
     useMaxWidth: false
 ---
 sequenceDiagram
-  actor usuario as Responsable / docente
-  participant app as App Flutter
-  participant api as API Flask
+  actor usuario as Adulto responsable
+  participant app as Aplicación
+  participant local as SQLite local
+  participant api as Servicio web
+  participant modelo as Modelo 5.0.0
   participant db as TiDB Cloud
-  participant modelo as Modelo v5.0.0
-  participant panel as Panel web
   usuario->>app: Inicia sesión
-  app->>api: Credenciales
-  api->>db: Verifica cuenta y registra sesión
-  db-->>api: Cuenta y sesión
-  api-->>app: Acceso autorizado
-  usuario->>app: Selecciona perfil y actividad
+  app->>api: POST /api/auth/login
+  api->>db: Verifica la cuenta y registra la sesión
+  api-->>app: Testigos de sesión y datos de la cuenta
+  usuario->>app: Elige un perfil y una actividad
   alt Cribado
-  app->>app: Guarda avance local y pendiente
-  app->>api: Envía respuestas
-  api->>modelo: Solicita inferencia
-  modelo-->>api: Resultado orientativo
-  api->>db: Persiste resultado y rondas
+  app->>local: Guarda el avance tras cada tarea
+  app->>api: POST /api/activities/rounds/evaluate
+  api->>modelo: 32 rondas y datos del perfil
+  modelo-->>api: Probabilidad y nivel de riesgo
+  api->>db: Guarda sesión, rondas y resultado
   api-->>app: Resultado orientativo
-  else Práctica
-  app->>app: Guarda avance y resultado local<br/>sin invocar el modelo
+  app-->>usuario: Nivel, recomendación y aviso
+  else Juego de práctica
+  app->>local: Guarda el avance y el resultado del juego
+  app-->>usuario: Resumen del juego, sin predicción
   end
-  usuario->>panel: Consulta administrativa autorizada
-  panel->>api: Solicita información
-  api->>db: Consulta datos autorizados
-  db-->>api: Información
-  api-->>panel: Respuesta
+  usuario->>app: Consulta el historial
+  app->>api: GET /api/mobile/results
+  api->>db: Resultados de la cuenta
+  api-->>app: Lista de resultados

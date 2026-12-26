@@ -18,12 +18,15 @@ config:
     signalTextColor: "#000000"
     labelBoxBkgColor: "#E5E5E5"
     noteBkgColor: "#F3F3F3"
+    noteBorderColor: "#4B4B4B"
   flowchart:
     htmlLabels: false
     useMaxWidth: false
     curve: stepBefore
   class:
     htmlLabels: false
+    useMaxWidth: false
+  state:
     useMaxWidth: false
   sequence:
     useMaxWidth: false
@@ -34,26 +37,31 @@ config:
     useMaxWidth: false
 ---
 sequenceDiagram
-  actor usuario as Responsable
-  participant app as App Flutter
+  actor usuario as Adulto y niño
+  participant app as Aplicación
   participant local as SQLite local
-  participant api as API Flask
-  participant ml as Modelo v5.0.0
+  participant api as Servicio web
+  participant ml as Modelo 5.0.0
   participant db as TiDB Cloud
-  usuario->>app: Selecciona perfil y comienza
-  loop 32 tareas
-  app->>app: Recoge respuesta
-  app->>app: Guarda avance de cribado
+  usuario->>app: Elige el perfil y comienza
+  loop 32 tareas en orden aleatorio
+  app->>usuario: Presenta la tarea y lee la instrucción
+  usuario->>app: Responde
+  app->>local: Guarda el avance
   end
-  app->>local: Guarda evaluación pendiente
-  app->>api: Envía respuestas
-  api->>api: Valida titular, perfil y rondas
+  app->>local: Guarda la evaluación pendiente
+  app->>api: POST /api/activities/rounds/evaluate
+  api->>api: Valida sesión, titular, consentimiento y 32 rondas
   alt Servicio disponible
-  api->>ml: Solicita predicción
-  ml-->>api: Resultado orientativo
+  api->>ml: Variables de las 32 rondas y del perfil
+  ml-->>api: Probabilidad, nivel y recomendación
   api->>db: Guarda sesión, rondas y resultado
-  api-->>app: Resultado y recomendación
-  app->>local: Guarda resultado y elimina pendiente
-  else Error de evaluación o red
+  api-->>app: 200 · resultado orientativo
+  app->>local: Guarda el resultado y borra el pendiente
+  app-->>usuario: Nivel, recomendación y aviso
+  else Sin conexión o servicio no disponible
   app->>local: Conserva el pendiente
+  app-->>usuario: Avisa de que el resultado llegará después
+  app->>api: Reenvía con el mismo identificador
+  api-->>app: Resultado ya registrado o recién calculado
   end

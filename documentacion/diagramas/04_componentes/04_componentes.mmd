@@ -18,12 +18,15 @@ config:
     signalTextColor: "#000000"
     labelBoxBkgColor: "#E5E5E5"
     noteBkgColor: "#F3F3F3"
+    noteBorderColor: "#4B4B4B"
   flowchart:
     htmlLabels: false
     useMaxWidth: false
-    curve: stepBefore
+    curve: basis
   class:
     htmlLabels: false
+    useMaxWidth: false
+  state:
     useMaxWidth: false
   sequence:
     useMaxWidth: false
@@ -33,15 +36,32 @@ config:
     htmlLabels: false
     useMaxWidth: false
 ---
-flowchart LR
-  App["Aplicación Flutter"] -->|HTTPS / JSON| API["API Flask"]
-  Panel["Panel React"] -->|HTTPS / JSON| API
-  App -->|Avance| Local[(SQLite local)]
-  API --> Auth["Autenticación y seguimiento"]
-  API --> Eval["Evaluación"]
-  Auth --> TiDB[(TiDB Cloud)]
-  Eval --> TiDB
-  Eval --> Modelo["Modelo v5.0.0"]
-  Auth --> Correo["Correo SMTP"]
-  API --> Voz["Servicio de voz"]
-  API --> Blob["Azure Blob Storage"]
+flowchart TB
+  subgraph Dispositivo["Dispositivo Android"]
+    direction LR
+    Local[("SQLite local")]
+    App["Aplicación Flutter"]
+    Seguro[("Almacenamiento seguro")]
+    App -->|Avance, pendientes y resultados| Local
+    App -->|Testigos de sesión| Seguro
+  end
+  subgraph Servicio["Servicio web Flask · /api"]
+    Cuentas["Cuentas, sesiones y perfiles"]
+    Aulas["Aulas y asignaciones"]
+    Eval["Evaluación del cribado"]
+    Voz["Síntesis de voz"]
+    Modelo["Modelo de cribado 5.0.0"]
+    Aulas -->|Cribado entregado| Eval
+    Eval -->|32 rondas y datos del perfil| Modelo
+  end
+  App -->|HTTPS · JSON| Cuentas
+  App -->|HTTPS · JSON| Aulas
+  App -->|HTTPS · JSON| Eval
+  App -->|HTTPS · WAV| Voz
+  Cuentas -->|SMTP con STARTTLS| Correo["Servicio de correo"]
+  Cuentas --> BD[("TiDB Cloud")]
+  Aulas --> BD
+  Eval --> BD
+  Voz -->|HTTPS| Eleven["ElevenLabs"]
+  style Dispositivo fill:#F7F7F7,stroke:#4B4B4B
+  style Servicio fill:#E5E5E5,stroke:#4B4B4B
