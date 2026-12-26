@@ -27,8 +27,9 @@ def requisitos():
           'Lectura en voz alta de instrucciones y estímulos.'],
          ['El diagnóstico de la dislexia: el resultado es una orientación.',
           'El análisis de escritura a mano o de la voz del niño: la aplicación no usa la cámara ni el micrófono.',
-          'La publicación y la distribución del instalador de Android (APK) y el panel web con que se gestionan. Son '
-          'herramientas que el equipo usó durante el desarrollo; no son funciones del producto y no generan requisitos.',
+          'El panel web de seguimiento y administración y la publicación del instalador de Android (APK). Son '
+          'herramientas de apoyo que consultan los mismos datos por el mismo servicio: se describen en IMP-01 y en '
+          'MAN-01, y no añaden requisitos a los de la aplicación.',
           'El indicador de conexión, la ayuda y el cambio de tema de la pantalla de inicio. Son ayudas de la interfaz, '
           'no requisitos funcionales.']),
     ], anchos=(8.0, 8.0), titulo='Alcance del sistema', partir=True)
@@ -170,7 +171,7 @@ def historias():
         ('Prioridad', 'Alta o Media, la misma del requisito del que deriva.'),
         ('Criterios de aceptación', 'Situaciones concretas con su resultado esperado.'),
         ('Verificación', 'Pruebas automatizadas y recorridos de extremo a extremo que comprueban la historia.'),
-        ('Estado', 'Todas las historias están implementadas en la aplicación 1.3.17 y verificadas.'),
+        ('Estado', 'Todas las historias están implementadas en la aplicación 1.3.18 y verificadas.'),
     ], anchos=(4.0, 12.0), titulo='Contenido de cada historia')
     d.h2('1.1 Definición de terminado')
     d.lista(['El comportamiento está implementado en la aplicación y en el servicio.',

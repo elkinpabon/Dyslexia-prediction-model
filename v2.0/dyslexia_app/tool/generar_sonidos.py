@@ -65,9 +65,10 @@ def guardar(nombre, muestras):
 CAMPANA = ((1, 1.0), (2, 0.45), (3, 0.18), (4.2, 0.08))
 SUAVE = ((1, 1.0), (2, 0.20))
 
-# Toque: «pop» muy corto, como una burbuja.
-guardar("tap", nota(880, 0.07, volumen=0.45, armonicos=SUAVE, caida=38,
-                    ataque=0.002, freq_final=520))
+# Toque: burbuja grave y blanda («blup»), que sube un poco. Se queda por
+# debajo de 700 Hz: es el sonido que más se repite y los agudos cansan.
+guardar("tap", nota(240, 0.13, volumen=0.75, armonicos=((1, 1.0), (2, 0.10)),
+                    caida=24, ataque=0.010, freq_final=560))
 
 # Acierto: dos campanitas que suben (mi5 → si5 → mi6).
 guardar("success", mezclar([

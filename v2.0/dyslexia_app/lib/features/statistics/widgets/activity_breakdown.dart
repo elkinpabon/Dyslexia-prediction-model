@@ -76,7 +76,9 @@ class _ActivityBreakdownTile extends StatelessWidget {
                 Text(style.label, style: theme.textTheme.titleSmall),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  '${results.length} evaluaciones',
+                  results.length == 1
+                      ? '1 evaluación'
+                      : '${results.length} evaluaciones',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.textSecondary,
                   ),

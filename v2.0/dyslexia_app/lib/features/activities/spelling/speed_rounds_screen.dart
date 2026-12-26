@@ -268,6 +268,14 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        LumiSays(
+                          text: 'Toca las palabras mal escritas',
+                          mood: MascotMood.think,
+                          onTap: () => _audio.speak(GameScript.spellingRound),
+                        ),
+                        SizedBox(
+                          height: compact ? AppSpacing.sm : AppSpacing.xxl,
+                        ),
                         AnimatedSwitcher(
                           duration: AppMotion.slow,
                           switchInCurve: AppMotion.standard,
@@ -282,7 +290,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
                           ),
                         ),
                         SizedBox(
-                          height: compact ? AppSpacing.md : AppSpacing.lg,
+                          height: compact ? AppSpacing.md : AppSpacing.xxl,
                         ),
                         _buildBottomBar(),
                       ],
@@ -291,7 +299,7 @@ class _SpeedRoundsActivityScreenState extends State<SpeedRoundsActivityScreen> {
                     // juntos, sin deslizar.
                     return compact
                         ? FitToScreen(child: round)
-                        : SingleChildScrollView(child: round);
+                        : Center(child: SingleChildScrollView(child: round));
                   },
                 ),
                 AnswerFeedbackOverlay(

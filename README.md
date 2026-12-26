@@ -14,7 +14,7 @@ de señales relacionadas con la dislexia**.
   `v5.3.0`, con recomendación y consulta del historial.
 - **Práctica lúdica:** cinco juegos independientes de letras, sonidos, memoria,
   dictado y ortografía. Los juegos **no generan predicciones**.
-- **Actividades recientes:** permite retomar el cribado o una partida de práctica
+- **Pruebas y juegos sin terminar:** permite retomar el cribado o una partida de práctica
   del perfil seleccionado; la ronda que quedó abierta se repite.
 - **Seguimiento docente:** aulas, perfiles, asignación de actividades y acceso
   del estudiante mediante código temporal. Las rondas de un cribado asignado

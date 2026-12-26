@@ -7,7 +7,7 @@ from especificacion import FASES_CRIBADO, HU, JUEGOS, NIVELES, RF, RNF
 from rutas import (ARQUITECTURA, CASOS_DE_USO, DICCIONARIO, NOMBRE_DOCUMENTO, TRAZABILIDAD, diagrama, documento)
 
 VERSIONES = [
-    ('Aplicación móvil', '1.3.17 (compilación 21)', '`v2.0/dyslexia_app/pubspec.yaml`'),
+    ('Aplicación móvil', '1.3.18 (compilación 22)', '`v2.0/dyslexia_app/pubspec.yaml`'),
     ('Modelo de cribado', '5.3.0', '`v2.0/web/backend/ml_artifacts/v5.3.0/model_card.json`'),
     ('Esquema de la base central', '27 tablas', '`v2.0/web/backend/migraciones/esquema_escolar.sql`'),
     ('Esquema de la base local', '7', '`lib/data/services/db/database_service.dart`'),
@@ -156,7 +156,7 @@ def implementacion():
     d.h2('2.1 Pantallas por flujo')
     d.tabla(['Flujo', 'Pantallas', 'Requisito'], [
         ('Acceso', '`LoginScreen`, `RegisterScreen`, `ForgotPasswordScreen`, `TermsScreen`', 'RF-01 a RF-03'),
-        ('Inicio', '`HomeScreen`, con «Prueba de cribado», «Juegos de práctica» y «Actividades recientes»', 'RF-05 a RF-07'),
+        ('Inicio', '`HomeScreen`, con «Prueba de cribado», «Juegos de práctica», «Pruebas sin terminar» y «Juegos sin terminar»', 'RF-05 a RF-07'),
         ('Perfiles', '`ChildProfileScreen`, `ParentProfileScreen`', 'RF-01, RF-04'),
         ('Cribado', '`ScreeningWelcomeScreen`, `ScreeningTestScreen`, `RoundResultsScreen`', 'RF-05'),
         ('Juegos', '`GamesMenuScreen` y una pantalla por juego', 'RF-06'),
@@ -230,6 +230,28 @@ def implementacion():
         ('Concurrencia', 'Dos generaciones simultáneas; las peticiones idénticas comparten el resultado.'),
         ('En la aplicación', 'Una sola locución activa, caché de 5 minutos y espera máxima de 35 segundos.'),
     ], titulo='Síntesis de voz', anchos=(4.2, 11.8))
+    d.h1('6. Panel web')
+    d.p('El panel es una aplicación de una sola página que consume el mismo servicio. Tiene dos entradas: la '
+        'administrativa, con una cuenta propia, y la de docentes y familias, con la cuenta de la aplicación móvil.')
+    d.tabla(['Ruta', 'Contenido', 'Rutas del servicio'], [
+        ('`/login`', 'Acceso del administrador.', '`/api/admin/login`'),
+        ('`/dashboard`', 'Totales, proporción con alerta, niveles y evaluaciones recientes.', '`/api/statistics`, `/api/results`'),
+        ('`/users`', 'Tutores, perfiles e historial de evaluaciones.', '`/api/users`, `/api/children`, `/api/results`'),
+        ('`/results`', 'Evaluaciones con búsqueda, filtros, orden y detalle.', '`/api/results`'),
+        ('`/seguimiento`', 'Avance de las actividades de todas las cuentas, solo de consulta.', '`/api/admin/learning/dashboard`'),
+        ('`/actualizaciones`', 'Carga, verificación y publicación del instalador.', 'Rutas de versiones de Android'),
+        ('`/acceso-adultos`', 'Acceso de docentes y familias.', '`/api/auth/login`'),
+        ('`/mi-seguimiento`', 'Perfiles, aulas, asignaciones, códigos e historial de la propia cuenta.', '`/api/learning/…`'),
+    ], anchos=(3.4, 7.2, 5.4), tam=8.5, titulo='Rutas del panel web')
+    d.ficha([
+        ('Tecnologías', 'React 18, React Router 6, Material UI 5 y Axios; tipografía Lexend incluida en la compilación.'),
+        ('Organización', '`components` (vistas de administración), `features/learning` (seguimiento), `features/updates` (versiones) y `services` (cliente HTTP).'),
+        ('Sesión', 'El testigo se guarda en `sessionStorage` y se borra al cerrar la pestaña. Ante un 401 el panel vuelve al acceso.'),
+        ('Actualización', 'El seguimiento consulta el servicio cada 15 segundos mientras la pestaña está visible.'),
+        ('Instalador', 'El navegador lo sube directamente a un almacenamiento privado con un enlace temporal; el servicio comprueba paquete, firma y versión antes de permitir publicarlo.'),
+        ('Despliegue', 'Se compila dentro de la imagen del servicio y se publica en `https://dyslexiapp.online`.'),
+        ('Pruebas', '11 pruebas en `Panel.test.js`, `LearningDashboard.test.js` y `ApkUpdates.test.js`, todas aprobadas.'),
+    ], titulo='Implementación del panel web', anchos=(3.4, 12.6))
     d.guardar(documento('IMP-01'))
 
 
@@ -314,7 +336,7 @@ def pruebas():
     ], anchos=(3.8, 4.6, 7.6), titulo='Niveles de prueba')
     d.h1('2. Entorno')
     d.tabla(['Elemento', 'Detalle'], [
-        ('Aplicación', 'Versión 1.3.17 con Flutter 3.35.5.'),
+        ('Aplicación', 'Versión 1.3.18 con Flutter 3.35.5.'),
         ('Servicio', 'Python 3.10 con la configuración de pruebas y base de datos en memoria.'),
         ('Modelo', 'Versión 5.3.0.'),
         ('Extremo a extremo', 'Emulador de Android 15 (API 35) en resolución de tableta y de teléfono, con perfiles ficticios.'),
@@ -324,7 +346,8 @@ def pruebas():
     d.tabla(['Suite', 'Comando', 'Casos', 'Aprobados', 'Resultado'], [
         ('Modelo', '`python -m pytest ml/tests`', '39', '39', 'Aprobada'),
         ('Servicio', '`python -m pytest web/backend/tests`', '135', '131', 'Aprobada; 4 casos se ejecutan solo contra TiDB'),
-        ('Aplicación', '`flutter test`', '201', '201', 'Aprobada'),
+        ('Aplicación', '`flutter test`', '203', '203', 'Aprobada'),
+        ('Panel web', '`npm test`', '11', '11', 'Aprobada'),
         ('Análisis estático', '`flutter analyze`', '—', '—', 'Sin observaciones'),
         ('Extremo a extremo', 'Recorridos en el emulador', '12', '12', 'Aprobada'),
         ('Contrato del servicio', '`ml/tesis/medir_api.py`', '21', '21', 'Aprobada'),
@@ -448,7 +471,7 @@ def despliegue():
     ], titulo='Comprobación de salud', anchos=(4.0, 12.0))
     d.h1('5. Compilación de la aplicación')
     d.tabla(['Paso', 'Acción'], [
-        ('1', 'Fijar la versión en `pubspec.yaml`: `1.3.17+21`.'),
+        ('1', 'Fijar la versión en `pubspec.yaml`: `1.3.18+22`.'),
         ('2', 'Ejecutar `flutter analyze` y `flutter test`.'),
         ('3', 'Compilar con `flutter build apk --release --dart-define=API_URL=https://api.dyslexiapp.online/api --dart-define=API_KEY=<clave>`.'),
         ('4', 'Firmar con el almacén de claves local, que no está en el repositorio.'),
@@ -485,7 +508,7 @@ def memoria():
         ('Quién lo usa', 'El adulto responsable, el docente y el estudiante.'),
         ('Qué entrega', 'Un nivel de riesgo (Bajo, Medio, Alto o No concluyente) con una recomendación y un informe en PDF.'),
         ('Qué no es', 'No es un diagnóstico: orienta sobre la conveniencia de consultar a un especialista.'),
-        ('Versión descrita', 'Aplicación 1.3.17 (compilación 21) y servicio con el modelo 5.3.0.'),
+        ('Versión descrita', 'Aplicación 1.3.18 (compilación 22) y servicio con el modelo 5.3.0.'),
     ], titulo='Ficha del producto', anchos=(3.6, 12.4))
     d.h1('2. Ciclo de vida y entregables')
     d.p('El software se construyó con Scrum, en iteraciones cortas con un incremento funcional en cada una. Los '
@@ -551,6 +574,7 @@ INVENTARIO = [
     ('PRU-01', 'Plan y resultados de pruebas', 'Estrategia, suites, casos y resultados.'),
     ('DEP-01', 'Despliegue y operación', 'Entorno, canalización, configuración y operación.'),
     ('MTD-01', 'Memoria técnica', 'Resumen del producto por fases del ciclo de vida.'),
+    ('MAN-01', 'Manual de usuario', 'Uso de la aplicación y del panel web, paso a paso y con capturas.'),
 ]
 
 
@@ -600,7 +624,7 @@ def indice():
         ('1', '`python dibujar-casos-de-uso.py`', 'Los 14 diagramas de casos de uso.'),
         ('2', '`python generar-entidad-relacion.py`', 'Las fuentes Mermaid del esquema completo y de sus cinco partes.'),
         ('3', '`renderizar-diagramas.ps1`', 'SVG, PDF y PNG de cada fuente Mermaid.'),
-        ('4', '`python generar-entregables.py`', 'Los 12 documentos DOCX y las 2 matrices XLSX.'),
+        ('4', '`python generar-entregables.py`', 'Los 13 documentos DOCX y las 2 matrices XLSX.'),
         ('5', '`exportar-pdf.ps1`', 'Índice actualizado y PDF de cada documento, con los diagramas a 600 ppp.'),
     ], anchos=(1.4, 8.0, 6.6), alin='cll', titulo='Generación')
     d.guardar(documento('IND-01'))

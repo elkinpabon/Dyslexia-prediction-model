@@ -1,67 +1,78 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/widgets.dart';
 
-/// Branding de las pantallas de autenticación: logo con gradiente de marca,
-/// nombre de la app y lema. Sin adornos: el protagonista es el formulario.
+/// Marca de las pantallas de autenticación: logo, nombre y el saludo de Lumi.
 class AuthHeader extends StatelessWidget {
-  /// En layouts angostos reduce el tamaño del logo.
+  /// Reduce los tamaños en pantallas bajas o angostas.
   final bool compact;
 
   const AuthHeader({super.key, this.compact = false});
+
+  static const String slogan = 'Cada letra es una nueva aventura';
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final logoSize = compact ? 76.0 : 108.0;
+    final small = compact || context.isCompactLandscape;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: logoSize,
-          height: logoSize,
-          decoration: BoxDecoration(
-            gradient: AppColors.primaryGradient,
-            borderRadius: BorderRadius.circular(logoSize * 0.30),
-            boxShadow: AppShadows.high(AppColors.primary),
-          ),
-          child: Icon(
-            Icons.auto_stories_rounded,
-            color: Colors.white,
-            size: logoSize * 0.52,
-          ),
-        ),
-        SizedBox(height: compact ? AppSpacing.md : AppSpacing.xl),
-        Text.rich(
-          TextSpan(
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              TextSpan(
-                text: 'Dyslexia',
-                style: TextStyle(color: colors.textPrimary),
-              ),
-              TextSpan(
-                text: 'App',
-                style: TextStyle(
-                  color: isDark ? AppColors.primaryLight : AppColors.primary,
+              AppLogo(size: small ? 60 : 92),
+              SizedBox(width: small ? AppSpacing.md : AppSpacing.lg),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'Dyslexia',
+                      style: TextStyle(color: colors.textPrimary),
+                    ),
+                    TextSpan(
+                      text: 'App',
+                      style: TextStyle(
+                        color: isDark
+                            ? AppColors.primaryLight
+                            : AppColors.primary,
+                      ),
+                    ),
+                  ],
                 ),
+                style:
+                    (small ? textTheme.headlineMedium : textTheme.displaySmall)
+                        ?.copyWith(fontWeight: FontWeight.w800),
               ),
             ],
           ),
-          textAlign: TextAlign.center,
-          style: (compact ? textTheme.headlineMedium : textTheme.headlineLarge)
-              ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.8),
         ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'Cribado orientativo y práctica',
-          textAlign: TextAlign.center,
-          style: textTheme.bodyLarge?.copyWith(
-            color: colors.textSecondary,
-            fontWeight: FontWeight.w600,
-          ),
+        SizedBox(height: small ? AppSpacing.md : AppSpacing.xxl),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            KidsMascot(size: small ? 88 : 168, mood: MascotMood.cheer),
+            const SizedBox(width: AppSpacing.xs),
+            Flexible(
+              child: MascotBubble(
+                child: Text(
+                  slogan,
+                  style:
+                      (small ? textTheme.titleMedium : textTheme.headlineSmall)
+                          ?.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );

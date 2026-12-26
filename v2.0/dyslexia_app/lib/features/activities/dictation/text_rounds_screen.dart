@@ -392,7 +392,7 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const _DictationBanner(),
+          LumiSays(text: 'Escucha y escribe', onTap: _playWord),
           SizedBox(height: compact ? AppSpacing.md : AppSpacing.xl),
           ListenAgainButton(onTap: _playWord),
         ],
@@ -514,86 +514,18 @@ class _TextRoundsActivityScreenState extends State<TextRoundsActivityScreen> {
   }
 }
 
-/// Banner de instrucción de la actividad de dictado.
-class _DictationBanner extends StatelessWidget {
-  const _DictationBanner();
-
-  static const double _iconSize = 32;
-  static const double _fillAlpha = 0.10;
-  static const double _borderAlpha = 0.35;
-  static const double _borderWidth = 1.6;
-
-  @override
-  Widget build(BuildContext context) {
-    const accent = AppColors.activityDictation;
-    final compact = context.isCompactLandscape;
-    return Container(
-      width: double.infinity,
-      padding: compact
-          ? const EdgeInsets.all(AppSpacing.md)
-          : const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xxl,
-              vertical: AppSpacing.lg,
-            ),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: _fillAlpha),
-        borderRadius: AppRadius.lgAll,
-        border: Border.all(
-          color: accent.withValues(alpha: _borderAlpha),
-          width: _borderWidth,
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.headset_rounded, size: _iconSize, color: accent),
-          const SizedBox(width: AppSpacing.md),
-          Flexible(
-            child: Text(
-              'Escucha y escribe',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: accent,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Vista mientras se escucha la instrucción inicial hablada.
 class _IntroView extends StatelessWidget {
   const _IntroView({super.key});
 
-  static const double _iconCircleSize = 120;
-  static const double _iconSize = 64;
-  static const double _circleAlpha = 0.12;
-
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return FitToScreen(
       child: FadeSlideIn(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: _iconCircleSize,
-              height: _iconCircleSize,
-              decoration: BoxDecoration(
-                color: AppColors.activityDictation.withValues(
-                  alpha: _circleAlpha,
-                ),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.headset_rounded,
-                size: _iconSize,
-                color: AppColors.activityDictation,
-              ),
-            ),
+            TalkingLumi(size: context.isCompactLandscape ? 84 : 150),
             const SizedBox(height: AppSpacing.xl),
             Text(
               'Escucha las instrucciones...',

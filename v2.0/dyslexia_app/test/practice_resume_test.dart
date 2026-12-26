@@ -56,7 +56,7 @@ void main() {
   );
 
   testWidgets(
-    'Guarda al salir y continúa el dictado desde Actividades recientes',
+    'Guarda al salir y continúa el dictado desde los juegos sin terminar',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       await tester.binding.setSurfaceSize(const Size(720, 420));
@@ -103,7 +103,7 @@ void main() {
         matching: find.text('Continuar'),
       );
       await tester.scrollUntilVisible(resume.hitTestable(), 100);
-      expect(find.text('Práctica lúdica · 1 de 10 rondas'), findsOneWidget);
+      expect(find.text('1 de 10 rondas'), findsOneWidget);
       await tester.tap(resume);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));

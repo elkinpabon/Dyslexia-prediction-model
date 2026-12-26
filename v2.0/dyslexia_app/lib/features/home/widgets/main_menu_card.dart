@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/feedback/teacher_help_button.dart';
+import '../../../shared/widgets/widgets.dart';
 
-/// Tarjeta de acceso del menú principal: fondo de color propio, icono
-/// grande y un dibujo de fondo que identifica la actividad de un vistazo.
+/// Tarjeta de acceso del menú principal: color propio, Lumi y un botón grande
+/// que ocupa todo el ancho.
 class MainMenuCard extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -13,8 +14,8 @@ class MainMenuCard extends StatelessWidget {
   /// Icono del distintivo junto al título.
   final IconData icon;
 
-  /// Dibujo grande y tenue del fondo.
-  final IconData decorIcon;
+  /// Ánimo de Lumi en la tarjeta.
+  final MascotMood mood;
   final Gradient gradient;
   final String actionLabel;
   final TeacherHelp helpTopic;
@@ -26,7 +27,7 @@ class MainMenuCard extends StatelessWidget {
     required this.subtitle,
     required this.description,
     required this.icon,
-    required this.decorIcon,
+    this.mood = MascotMood.happy,
     required this.gradient,
     required this.onTap,
     required this.helpTopic,
@@ -37,6 +38,10 @@ class MainMenuCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final deep = gradient.colors.last;
+    // En un celular horizontal la tarjeta se compacta: el botón debe verse
+    // sin deslizar.
+    final compact = context.isCompactLandscape;
+    final wide = !compact && MediaQuery.sizeOf(context).width >= 760;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -52,19 +57,15 @@ class MainMenuCard extends StatelessWidget {
             top: -46,
             child: _Bubble(size: 150, alpha: 0.10),
           ),
-          Positioned(
-            right: -16,
-            bottom: -26,
-            child: ExcludeSemantics(
-              child: Icon(
-                decorIcon,
-                size: 148,
-                color: Colors.white.withValues(alpha: 0.16),
-              ),
-            ),
-          ),
           Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: compact
+                ? const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                    0,
+                  )
+                : const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -74,20 +75,14 @@ class MainMenuCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(icon, color: deep, size: 30),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              if (!compact) ...[
+                                Icon(icon, color: Colors.white, size: 30),
+                                const SizedBox(height: AppSpacing.xs),
+                              ],
                               Text(
                                 title,
                                 style: theme.textTheme.titleLarge?.copyWith(
@@ -104,36 +99,45 @@ class MainMenuCard extends StatelessWidget {
                             ],
                           ),
                         ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Container(
+                          padding: EdgeInsets.all(wide ? 10 : 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.92),
+                            shape: BoxShape.circle,
+                          ),
+                          child: KidsMascot(size: wide ? 104 : 52, mood: mood),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      description,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: Colors.white,
+                    if (!compact) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        description,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: AppSpacing.md),
                   ],
                 ),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: deep,
-                      ),
+                    PlayButton(
+                      label: actionLabel,
+                      foreground: deep,
+                      height: compact ? 60 : 68,
                       onPressed: onTap,
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: Text(actionLabel),
                     ),
-                    TeacherHelpButton(
-                      topic: helpTopic,
-                      showLabel: true,
-                      color: Colors.white,
+                    if (!compact) const SizedBox(height: AppSpacing.xs),
+                    Center(
+                      child: TeacherHelpButton(
+                        topic: helpTopic,
+                        showLabel: true,
+                        color: Colors.white,
+                      ),
                     ),
                   ],
                 ),

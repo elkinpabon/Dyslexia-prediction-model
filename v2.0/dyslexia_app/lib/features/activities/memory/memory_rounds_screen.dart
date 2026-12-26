@@ -264,11 +264,7 @@ class _MemoryRoundsActivityScreenState
   Widget build(BuildContext context) {
     final compact = context.isCompactLandscape;
     final banner = MemoryPhaseBanner(
-      icon: switch (_phase) {
-        _MemoryPhase.showing => Icons.visibility_rounded,
-        _MemoryPhase.input => Icons.touch_app_rounded,
-        _ => Icons.psychology_rounded,
-      },
+      mood: _phase == _MemoryPhase.input ? MascotMood.happy : MascotMood.think,
       text: switch (_phase) {
         _MemoryPhase.showing => 'Memoriza la secuencia...',
         _MemoryPhase.input => '¡Repite la secuencia!',
@@ -383,53 +379,38 @@ class _MemoryRoundsActivityScreenState
             elements: MemoryRoundGenerator.elements,
             enabled: _phase == _MemoryPhase.input,
             onElementTap: _onElementTap,
-            fill: true,
           );
         }
-        return SingleChildScrollView(
+        return Column(
           key: const ValueKey('input'),
-          child: Column(
-            children: [
-              MemorySlotRow(target: _targetSequence, user: _userSequence),
-              const SizedBox(height: AppSpacing.xxl),
-              MemoryElementGrid(
+          children: [
+            MemorySlotRow(
+              target: _targetSequence,
+              user: _userSequence,
+              large: true,
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            Expanded(
+              child: MemoryElementGrid(
                 elements: MemoryRoundGenerator.elements,
                 enabled: _phase == _MemoryPhase.input,
                 onElementTap: _onElementTap,
               ),
-            ],
-          ),
+            ),
+          ],
         );
     }
   }
 }
 
-/// Vista de espera entre rondas: icono grande con entrada suave.
+/// Vista de espera entre rondas: Lumi se prepara para memorizar.
 class _PreparingView extends StatelessWidget {
   const _PreparingView({super.key});
 
-  static const double _iconCircleSize = 120;
-  static const double _iconSize = 64;
-  static const double _circleAlpha = 0.12;
-
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: FadeSlideIn(
-        child: Container(
-          width: _iconCircleSize,
-          height: _iconCircleSize,
-          decoration: BoxDecoration(
-            color: AppColors.activityMemory.withValues(alpha: _circleAlpha),
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.psychology_rounded,
-            size: _iconSize,
-            color: AppColors.activityMemory,
-          ),
-        ),
-      ),
+    return const Center(
+      child: FadeSlideIn(child: KidsMascot(size: 150, mood: MascotMood.think)),
     );
   }
 }

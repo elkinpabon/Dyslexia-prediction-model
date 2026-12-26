@@ -106,9 +106,7 @@ class _NavItem extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: selected ? AppColors.primaryGradient : null,
               borderRadius: AppRadius.pillAll,
-              boxShadow: selected
-                  ? AppShadows.medium(AppColors.primary)
-                  : null,
+              boxShadow: selected ? AppShadows.medium(AppColors.primary) : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

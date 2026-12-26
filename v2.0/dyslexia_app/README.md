@@ -293,7 +293,7 @@ el toque y que el selector de volumen sube, baja, silencia y se conserva al
 reabrir la app. No sustituyen la prueba en un dispositivo físico.
 
 `resume_flows_test.dart` comprueba que cada juego se retoma en la ronda
-siguiente a la última guardada, tanto desde «Actividades recientes» como cuando
+siguiente a la última guardada, tanto desde «Pruebas sin terminar» y «Juegos sin terminar» como cuando
 la actividad fue asignada y el estudiante entra con un código nuevo, y que la
 prueba de cribado asignada sigue en la tarea pendiente.
 `learning_dashboard_test.dart` abre «Seguimiento de estudiantes» en los mismos

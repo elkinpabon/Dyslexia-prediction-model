@@ -43,9 +43,9 @@ class MemoryRoundGenerator {
 
   /// Genera la secuencia aleatoria a memorizar en la ronda dada (1-based).
   List<String> generateSequence(int round) => List.generate(
-        lengthForRound(round),
-        (_) => elements[_random.nextInt(elements.length)],
-      );
+    lengthForRound(round),
+    (_) => elements[_random.nextInt(elements.length)],
+  );
 
   /// Evalúa la secuencia del usuario contra la objetivo, posición a posición.
   static ({int hits, int misses}) evaluate(

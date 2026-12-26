@@ -400,20 +400,7 @@ class _MiniBrand extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            gradient: AppColors.primaryGradient,
-            borderRadius: BorderRadius.circular(11),
-            boxShadow: AppShadows.medium(AppColors.primary),
-          ),
-          child: const Icon(
-            Icons.auto_stories_rounded,
-            color: Colors.white,
-            size: 19,
-          ),
-        ),
+        const AppLogo(size: 36),
         const SizedBox(width: AppSpacing.sm),
         Text(
           'DyslexiaApp',

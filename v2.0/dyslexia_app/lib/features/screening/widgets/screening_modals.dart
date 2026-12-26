@@ -11,7 +11,7 @@ abstract final class ScreeningModals {
       title: '¿Quieres salir?',
       message:
           'Si sales ahora, la prueba se pausará. Podrás continuar '
-          'desde Actividades recientes durante las próximas 24 horas.',
+          'desde «Pruebas sin terminar» durante las próximas 24 horas.',
       confirmLabel: 'Salir',
       cancelLabel: 'Cancelar',
       icon: Icons.logout_rounded,

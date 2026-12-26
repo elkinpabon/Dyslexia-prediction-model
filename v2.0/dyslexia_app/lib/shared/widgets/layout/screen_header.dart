@@ -37,20 +37,24 @@ class ScreenHeader extends StatelessWidget {
       child: Row(
         children: [
           if (onBack != null || Navigator.of(context).canPop())
-            TapScale(
-              onTap: onBack ?? () => Navigator.of(context).maybePop(),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: AppRadius.mdAll,
-                  border: Border.all(color: colors.border),
-                ),
-                child: Icon(
-                  Icons.arrow_back_rounded,
-                  color: colors.textPrimary,
-                  size: 22,
+            Semantics(
+              button: true,
+              label: 'Volver',
+              child: TapScale(
+                onTap: onBack ?? () => Navigator.of(context).maybePop(),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: AppRadius.mdAll,
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_rounded,
+                    color: colors.textPrimary,
+                    size: 22,
+                  ),
                 ),
               ),
             ),

@@ -19,7 +19,7 @@ class AuthCard extends StatelessWidget {
     required this.title,
     required this.child,
     this.subtitle,
-    this.icon = Icons.auto_stories_rounded,
+    this.icon,
   });
 
   @override

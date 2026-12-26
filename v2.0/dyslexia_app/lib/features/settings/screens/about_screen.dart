@@ -81,19 +81,7 @@ class _AboutScreenState extends State<AboutScreen> {
                   child: AppCard(
                     child: Column(
                       children: [
-                        Container(
-                          width: 64,
-                          height: 64,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.12),
-                            borderRadius: AppRadius.lgAll,
-                          ),
-                          child: const Icon(
-                            Icons.menu_book_rounded,
-                            color: AppColors.primary,
-                            size: 32,
-                          ),
-                        ),
+                        const AppLogo(size: 72),
                         const SizedBox(height: AppSpacing.md),
                         Text(
                           'DyslexiaApp',

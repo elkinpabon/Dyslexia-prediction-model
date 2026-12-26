@@ -1,7 +1,7 @@
 # Documentación de DyslexiaApp
 
-Entregables de ingeniería del sistema en su versión final: aplicación 1.3.17
-(compilación 21) y servicio web con el modelo de cribado 5.3.0. El
+Entregables de ingeniería del sistema en su versión final: aplicación 1.3.18
+(compilación 22) y servicio web con el modelo de cribado 5.3.0. El
 [índice y control documental](<documentos/00 Índice y control documental/00 Índice y control documental.pdf>)
 enumera todo el contenido.
 
@@ -24,6 +24,7 @@ DOCX y en PDF.
 | PRU-01 | [09 Plan y resultados de pruebas](<documentos/09 Plan y resultados de pruebas/09 Plan y resultados de pruebas.pdf>) | Estrategia, suites, casos y resultados |
 | DEP-01 | [10 Despliegue y operación](<documentos/10 Despliegue y operación/10 Despliegue y operación.pdf>) | Entorno, canalización, configuración y operación |
 | MTD-01 | [11 Memoria técnica](<documentos/11 Memoria técnica/11 Memoria técnica.pdf>) | Resumen del producto por fases del ciclo de vida |
+| MAN-01 | [12 Manual de usuario](<documentos/12 Manual de usuario/12 Manual de usuario.pdf>) | Uso de la aplicación y del panel web, con capturas |
 
 Cada requisito funcional tiene una historia de usuario y un caso de uso con el
 mismo número: RF-05, HU-05 y CU-05 describen el cribado.
@@ -57,6 +58,11 @@ tablas, y dividido en cinco partes que muestran todos los campos:
 
 La carpeta incluye además el esquema en DBML (`Esquema completo.dbml`).
 
+## Capturas
+
+`capturas/app` y `capturas/panel` guardan las pantallas de la aplicación y del panel
+web que usa el manual. Todas las personas y los datos que muestran son ficticios.
+
 ## Matrices
 
 - `matrices/Matriz de trazabilidad de requisitos.xlsx`: requisitos, historias,
@@ -74,7 +80,7 @@ cd documentacion/fuentes
 python dibujar-casos-de-uso.py       # diagramas de casos de uso
 python generar-entidad-relacion.py   # fuentes Mermaid del esquema completo y de sus partes
 ./renderizar-diagramas.ps1           # SVG, PDF y PNG de las fuentes Mermaid
-python generar-entregables.py        # 12 documentos DOCX y 2 matrices XLSX
+python generar-entregables.py        # 13 documentos DOCX y 2 matrices XLSX
 ./exportar-pdf.ps1                   # índices y PDF
 ```
 
@@ -84,6 +90,7 @@ python generar-entregables.py        # 12 documentos DOCX y 2 matrices XLSX
 | `datos.py` | Lectura del esquema SQL, descripción de tablas y campos, y partes del esquema |
 | `rutas.py` | Carpetas y nombres de archivo de los entregables |
 | `requisitos.py`, `diseno.py`, `construccion.py` | Contenido de cada documento |
+| `manual.py` | Manual de usuario, con las capturas de `capturas/` |
 | `matrices.py` | Matriz de trazabilidad y diccionario de datos |
 | `formato.py` | Formato común: portada, control, índice, tablas y figuras |
 | `dibujar-casos-de-uso.py` | Dibujo de los diagramas de casos de uso |
@@ -95,7 +102,8 @@ python generar-entregables.py        # 12 documentos DOCX y 2 matrices XLSX
 
 ## Alcance
 
-El resultado del cribado es orientativo y no constituye un diagnóstico. La
-publicación y la distribución del instalador de Android y el panel web con que
-se gestionan fueron herramientas del equipo durante el desarrollo: no forman
-parte del producto y no generan requisitos.
+El resultado del cribado es orientativo y no constituye un diagnóstico. Los
+requisitos describen la aplicación móvil y su servicio. El panel web de
+seguimiento y administración, y la publicación del instalador de Android, son
+herramientas de apoyo: se describen en la implementación (IMP-01) y en el manual
+de usuario (MAN-01) y no generan requisitos propios.

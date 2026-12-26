@@ -3,22 +3,18 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/widgets.dart';
 
-/// Panel de escucha: invita al niño a oír el fonema y permite repetirlo.
+/// Panel de escucha: Lumi dice el sonido y lo repite al tocarla.
 class ListenPanel extends StatelessWidget {
   final Color accent;
   final VoidCallback onRepeat;
 
   const ListenPanel({super.key, required this.accent, required this.onRepeat});
 
-  static const double _iconCircleSize = 96;
-  static const double _iconSize = 48;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.colors;
     final compact = context.isCompactLandscape;
-    final circle = compact ? 64.0 : _iconCircleSize;
     final gap = compact ? AppSpacing.md : AppSpacing.xl;
 
     return Container(
@@ -32,20 +28,7 @@ class ListenPanel extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: circle,
-            height: circle,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: AppColors.gradientOf(accent),
-              boxShadow: AppShadows.high(accent),
-            ),
-            child: Icon(
-              Icons.hearing_rounded,
-              size: compact ? 34 : _iconSize,
-              color: Colors.white,
-            ),
-          ),
+          TalkingLumi(size: compact ? 84 : 140, onTap: onRepeat),
           SizedBox(height: gap),
           Text(
             'Escucha el sonido',

@@ -58,7 +58,7 @@ class _SilentAudio implements AudioService {
   void dispose() {}
 }
 
-/// Cada juego de práctica se retoma desde «Actividades recientes» en la ronda
+/// Cada juego de práctica se retoma desde «Juegos sin terminar» en la ronda
 /// siguiente a la última guardada, y un juego no arrastra el avance de otro.
 void main() {
   setUp(() => AudioService.debugOverride = _SilentAudio());
@@ -110,10 +110,7 @@ void main() {
       await wait(tester, 800);
 
       // Solo este juego aparece como partida guardada.
-      expect(
-        find.text('Práctica lúdica · $saved de 10 rondas'),
-        findsOneWidget,
-      );
+      expect(find.text('$saved de 10 rondas'), findsOneWidget);
       final resume = find.descendant(
         of: find.byType(RecentActivities),
         matching: find.text('Continuar'),
@@ -286,7 +283,8 @@ void main() {
     await tester.tap(find.widgetWithText(AppButton, 'Continuar actividad'));
     for (
       var tries = 0;
-      tries < 100 && find.textContaining('Tarea ${done + 1} de 32').evaluate().isEmpty;
+      tries < 100 &&
+          find.textContaining('Tarea ${done + 1} de 32').evaluate().isEmpty;
       tries++
     ) {
       await tester.pump(const Duration(milliseconds: 100));

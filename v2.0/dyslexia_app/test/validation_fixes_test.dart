@@ -2,6 +2,7 @@ import 'package:dyslexia_app/core/theme/app_theme.dart';
 import 'package:dyslexia_app/data/models/activity_result.dart';
 import 'package:dyslexia_app/data/models/round_data.dart';
 import 'package:dyslexia_app/features/auth/screens/register_screen.dart';
+import 'package:dyslexia_app/features/games/widgets/recent_activities.dart';
 import 'package:dyslexia_app/features/home/widgets/main_menu_card.dart';
 import 'package:dyslexia_app/features/results/widgets/celebration_header.dart';
 import 'package:dyslexia_app/features/results/widgets/rounds_breakdown_list.dart';
@@ -240,7 +241,6 @@ void main() {
               subtitle: '5 actividades lúdicas',
               description: 'Practica letras, sonidos y palabras a tu ritmo.',
               icon: Icons.sports_esports_rounded,
-              decorIcon: Icons.extension_rounded,
               gradient: AppColors.menuGamesGradient,
               actionLabel: 'Elegir juego',
               helpTopic: TeacherHelp.practice,
@@ -251,13 +251,99 @@ void main() {
       ),
     );
     expect(find.byIcon(Icons.sports_esports_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.extension_rounded), findsOneWidget);
+    expect(find.byType(KidsMascot), findsOneWidget);
     expect(
       tester.widget<Text>(find.text('Juegos de práctica')).style?.color,
       Colors.white,
     );
     await tester.tap(find.text('Elegir juego'));
     expect(taps, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el botón de la tarjeta nunca se sale de ella', (tester) async {
+    for (final width in [220.0, 260.0, 340.0, 520.0]) {
+      for (final scale in [1.0, 1.3, 2.0]) {
+        await tester.pumpWidget(
+          _app(
+            MediaQuery(
+              data: MediaQueryData(
+                size: const Size(640, 360),
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: SingleChildScrollView(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: width,
+                    child: MainMenuCard(
+                      title: 'Prueba de cribado',
+                      subtitle: '32 tareas · unos 15 minutos',
+                      description: 'Identifica señales.',
+                      icon: Icons.face_rounded,
+                      gradient: AppColors.menuGamesGradient,
+                      actionLabel: '¡Empezar la prueba!',
+                      helpTopic: TeacherHelp.practice,
+                      onTap: () {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final card = tester.getRect(find.byType(MainMenuCard));
+        final button = tester.getRect(find.byType(PlayButton));
+        final label = tester.getRect(find.text('¡Empezar la prueba!'));
+        final reason = 'ancho $width, texto ×$scale';
+        expect(card.contains(button.topLeft), isTrue, reason: reason);
+        expect(card.contains(button.bottomRight), isTrue, reason: reason);
+        expect(button.contains(label.topLeft), isTrue, reason: reason);
+        expect(button.contains(label.bottomRight), isTrue, reason: reason);
+        expect(tester.takeException(), isNull, reason: reason);
+      }
+    }
+  });
+
+  testWidgets('pruebas y juegos sin terminar van en paneles distintos', (
+    tester,
+  ) async {
+    RecentActivityEntry entry(String title, int hour) => RecentActivityEntry(
+      title: title,
+      done: 3,
+      total: 10,
+      unit: 'rondas',
+      icon: Icons.star_rounded,
+      color: AppColors.primary,
+      savedAt: DateTime(2026, 1, 1, hour),
+      onOpen: () {},
+    );
+    await tester.pumpWidget(
+      _app(
+        SingleChildScrollView(
+          child: Column(
+            children: [
+              const RecentActivities(
+                title: 'Pruebas sin terminar',
+                entries: [],
+                emptyMessage: 'No hay ninguna prueba a medias.',
+              ),
+              RecentActivities(
+                entries: [entry('Antiguo', 8), entry('Reciente', 9)],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No hay ninguna prueba a medias.'), findsOneWidget);
+    expect(find.text('Juegos sin terminar'), findsOneWidget);
+    expect(find.text('3 de 10 rondas'), findsNWidgets(2));
+    expect(
+      tester.getTopLeft(find.text('Reciente')).dy,
+      lessThan(tester.getTopLeft(find.text('Antiguo')).dy),
+    );
     expect(tester.takeException(), isNull);
   });
 

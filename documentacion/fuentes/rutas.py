@@ -6,6 +6,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 DOCUMENTACION = RAIZ / 'documentacion'
 DOCUMENTOS = DOCUMENTACION / 'documentos'
 DIAGRAMAS = DOCUMENTACION / 'diagramas'
+CAPTURAS = DOCUMENTACION / 'capturas'
 MATRICES = DOCUMENTACION / 'matrices'
 ESQUEMA_SQL = RAIZ / 'v2.0' / 'web' / 'backend' / 'migraciones' / 'esquema_escolar.sql'
 
@@ -23,6 +24,7 @@ NOMBRE_DOCUMENTO = {
     'PRU-01': '09 Plan y resultados de pruebas',
     'DEP-01': '10 Despliegue y operación',
     'MTD-01': '11 Memoria técnica',
+    'MAN-01': '12 Manual de usuario',
 }
 
 CASOS_DE_USO = '01 Casos de uso'
@@ -46,6 +48,11 @@ def documento(codigo):
 def diagrama(carpeta, nombre):
     """Ruta del PNG de un diagrama."""
     return DIAGRAMAS / carpeta / f'{nombre}.png'
+
+
+def captura(parte, nombre):
+    """Ruta de una captura de la aplicación (`app`) o del panel web (`panel`)."""
+    return CAPTURAS / parte / f'{nombre}.png'
 
 
 def nombre_caso_de_uso(caso=None):

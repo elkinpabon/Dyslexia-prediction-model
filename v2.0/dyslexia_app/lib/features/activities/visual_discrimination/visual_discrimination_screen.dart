@@ -282,6 +282,9 @@ class _VisualDiscriminationActivityScreenState
                         clicks: _clicks,
                         hits: _hits,
                         misses: _misses,
+                        onRepeat: () => _audio.speak(
+                          GameScript.visualRound(spec.targetLetter),
+                        ),
                       );
                       return compact
                           ? FitToScreen(child: panel)

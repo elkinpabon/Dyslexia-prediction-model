@@ -1,6 +1,6 @@
 """Especificación del sistema: actores, requisitos, historias de usuario y casos de uso.
 
-Cada dato describe el comportamiento del sistema construido (aplicación 1.3.17 y
+Cada dato describe el comportamiento del sistema construido (aplicación 1.3.18 y
 servicio con el modelo 5.3.0). Los documentos, la matriz de trazabilidad y los
 diagramas de casos de uso se generan a partir de este archivo.
 """
@@ -236,15 +236,15 @@ RF = [
     {
         'id': 'RF-07', 'nombre': 'Reanudar una actividad', 'prioridad': 'Media', 'actores': 'Adulto responsable',
         'descripcion': 'El sistema debe conservar el avance de una prueba o de un juego sin terminar y permitir '
-                       'retomarlo desde «Actividades recientes».',
-        'entradas': ['Perfil activo.', 'Actividad sin terminar elegida en «Actividades recientes».'],
+                       'retomarlo desde «Pruebas sin terminar» y «Juegos sin terminar».',
+        'entradas': ['Perfil activo.', 'Actividad sin terminar elegida en «Pruebas sin terminar» y «Juegos sin terminar».'],
         'reglas': ['El avance del cribado se guarda tras cada tarea, separado por cuenta y por perfil, y vale 24 horas; '
                    'pasado ese plazo se elimina.',
                    'Al volver a una prueba sin terminar se ofrece «Continuar» o «Empezar de nuevo».',
                    'De cada juego se guarda una partida por perfil; la ronda que quedó a medias se repite.',
                    'El avance de un perfil no aparece en otro.',
                    'El avance se elimina al terminar la actividad y al eliminar el perfil o la cuenta.'],
-        'salidas': ['Lista «Actividades recientes» con las tareas o rondas guardadas de cada actividad.',
+        'salidas': ['Listas «Pruebas sin terminar» y «Juegos sin terminar» con las tareas o rondas guardadas de cada actividad.',
                     'La actividad se abre en la tarea o la ronda siguiente a la última guardada.'],
         'errores': ['Avance vencido: «Ese avance ya no está disponible.»'],
         'pruebas': ['`resume_flows_test.dart`', '`practice_resume_test.dart`', '`screening_progress_service_test.dart`',
@@ -563,7 +563,7 @@ HU = [
             'Dado que el niño salió de la prueba en la tarea 12, cuando vuelvo antes de 24 horas, entonces veo «Prueba '
             'sin terminar» con «11 de 32 tareas completadas.» y los botones «Continuar» y «Empezar de nuevo».',
             'Dado que pasaron más de 24 horas, cuando intento continuar, entonces veo «Ese avance ya no está disponible.»',
-            'Dado un juego interrumpido, cuando lo abro desde «Actividades recientes», entonces continúa en la ronda que quedó a medias.',
+            'Dado un juego interrumpido, cuando lo abro desde «Juegos sin terminar», entonces continúa en la ronda que quedó a medias.',
             'Dado el avance de un perfil, cuando elijo otro perfil, entonces ese avance no aparece.'],
     },
     {
@@ -769,17 +769,17 @@ CASOS_USO = [
                   'Al terminar la ronda 10, la aplicación guarda el resultado en el dispositivo y muestra las estrellas.'],
         'alternos': [('3a', 'En el dictado, la aplicación calcula la similitud con la distancia de Levenshtein y muestra la palabra correcta.'),
                      ('3b', 'La voz no responde: aviso y botón «Escuchar de nuevo».'),
-                     ('4a', 'El niño sale: la partida queda en «Actividades recientes» (CU-07).')],
+                     ('4a', 'El niño sale: la partida queda en «Juegos sin terminar» (CU-07).')],
         'postcondiciones': ['La sesión de práctica queda en el dispositivo. No se solicitó ninguna predicción.'],
     },
     {
         'id': 'CU-07', 'nombre': 'Reanudar una actividad',
         'actores': ['Adulto responsable'], 'apoyo': [],
-        'incluye': ['Consultar las actividades recientes', 'Recuperar el avance guardado'],
+        'incluye': ['Consultar las actividades sin terminar', 'Recuperar el avance guardado'],
         'extiende': [('Empezar de nuevo', 'lo elige el adulto'), ('Descartar el avance vencido', 'pasaron más de 24 horas')],
         'proposito': 'Continuar una prueba o un juego que quedó a medias.',
         'precondiciones': ['El perfil activo tiene una prueba o un juego sin terminar.'],
-        'disparador': 'El adulto toca una entrada de «Actividades recientes».',
+        'disparador': 'El adulto toca una entrada de «Pruebas sin terminar» o de «Juegos sin terminar».',
         'flujo': ['La aplicación lista las actividades sin terminar del perfil con las tareas o rondas guardadas.',
                   'El adulto elige una y pulsa «Continuar».',
                   'La aplicación recupera el avance y abre la actividad en la tarea o ronda siguiente.',

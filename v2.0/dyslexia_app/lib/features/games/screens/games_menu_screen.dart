@@ -155,7 +155,7 @@ class _MascotGreeting extends StatelessWidget {
     return FadeSlideIn(
       child: Row(
         children: [
-          KidsMascot(size: compact ? 64 : 88, color: AppColors.info),
+          KidsMascot(size: compact ? 84 : 132, mood: MascotMood.cheer),
           const SizedBox(width: AppSpacing.sm),
           Flexible(
             child: MascotBubble(

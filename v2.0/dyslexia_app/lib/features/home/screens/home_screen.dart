@@ -485,29 +485,26 @@ class _HomeScreenState extends State<HomeScreen> {
                         onGames: _openGames,
                       ),
                       const SizedBox(height: AppSpacing.xxl),
-                      RecentActivities(
-                        emptyMessage: _selectedChild == null
-                            ? 'Elige un perfil para ver sus actividades en curso.'
-                            : 'Las actividades sin terminar aparecerán aquí.',
-                        entries: [
+                      _RecentPanels(
+                        hasProfile: _selectedChild != null,
+                        screening: [
+                          if (screening != null && screening.rounds.isNotEmpty)
+                            RecentActivityEntry(
+                              title: 'Prueba de cribado',
+                              done: screening.rounds.length,
+                              total: ScreeningTestController.totalTasks,
+                              unit: 'tareas',
+                              icon: Icons.assignment_turned_in_rounded,
+                              color: AppColors.primary,
+                              savedAt: screening.savedAt,
+                              onOpen: () => _startScreening(resumeSaved: true),
+                            ),
+                        ],
+                        practice: [
                           if (hasRecent)
                             ...RecentActivityEntry.forPractice(
                               _recentPractice,
                               _resumePractice,
-                            ),
-                          if (screening != null)
-                            RecentActivityEntry(
-                              title: 'Prueba de cribado',
-                              detail:
-                                  '${screening.rounds.length} de ${ScreeningTestController.totalTasks} tareas guardadas',
-                              action:
-                                  screening.rounds.length ==
-                                      ScreeningTestController.totalTasks
-                                  ? 'Ver resultados'
-                                  : 'Continuar',
-                              icon: Icons.assignment_turned_in_rounded,
-                              savedAt: screening.savedAt,
-                              onOpen: () => _startScreening(resumeSaved: true),
                             ),
                         ],
                       ),
@@ -552,9 +549,8 @@ class _MainMenu extends StatelessWidget {
       description:
           'Identifica señales que pueden requerir una consulta profesional.',
       icon: Icons.child_care_rounded,
-      decorIcon: Icons.auto_stories_rounded,
       gradient: AppColors.menuScreeningGradient,
-      actionLabel: 'Comenzar prueba',
+      actionLabel: '¡Empezar la prueba!',
       helpTopic: TeacherHelp.screening,
       onTap: onScreening,
     );
@@ -564,9 +560,9 @@ class _MainMenu extends StatelessWidget {
       subtitle: '5 actividades lúdicas',
       description: 'Practica letras, sonidos y palabras a tu ritmo.',
       icon: Icons.sports_esports_rounded,
-      decorIcon: Icons.extension_rounded,
+      mood: MascotMood.cheer,
       gradient: AppColors.menuGamesGradient,
-      actionLabel: 'Elegir juego',
+      actionLabel: '¡Vamos a jugar!',
       helpTopic: TeacherHelp.practice,
       onTap: onGames,
     );
@@ -601,6 +597,54 @@ class _MainMenu extends StatelessWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+/// Lo que quedó a medias: las pruebas y los juegos, cada uno en su panel.
+class _RecentPanels extends StatelessWidget {
+  final bool hasProfile;
+  final List<RecentActivityEntry> screening;
+  final List<RecentActivityEntry> practice;
+
+  const _RecentPanels({
+    required this.hasProfile,
+    required this.screening,
+    required this.practice,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tests = RecentActivities(
+      title: 'Pruebas sin terminar',
+      icon: Icons.assignment_rounded,
+      accent: AppColors.primary,
+      entries: screening,
+      emptyMessage: hasProfile
+          ? 'No hay ninguna prueba a medias.'
+          : 'Elige un perfil para ver sus pruebas.',
+    );
+    final games = RecentActivities(
+      entries: practice,
+      emptyMessage: hasProfile
+          ? 'No hay ningún juego a medias.'
+          : 'Elige un perfil para ver sus juegos.',
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth < 640
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.lg,
+              children: [tests, games],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.md,
+              children: [
+                Expanded(child: tests),
+                Expanded(child: games),
+              ],
+            ),
     );
   }
 }

@@ -46,8 +46,7 @@ class _SequenceRoundsActivityScreenState
   static const Color _accent = AppColors.activitySoundLetter;
   static const int _totalRounds = SequenceRoundsLogic.totalRounds;
 
-  static const double _optionSize = 130;
-  static const double _optionFontSize = 56;
+  static const double _optionSize = 230;
 
   final SequenceRoundsLogic _logic = SequenceRoundsLogic();
   final AudioService _audio = AudioService();
@@ -311,23 +310,13 @@ class _SequenceRoundsActivityScreenState
                         duration: AppMotion.slow,
                         switchInCurve: AppMotion.standard,
                         switchOutCurve: AppMotion.standard,
-                        child: compact
-                            ? _CompactRoundOptions(
-                                key: ValueKey(_currentRound),
-                                options: _optionLetters,
-                                stateFor: _stateFor,
-                                onLetterTap: _onLetterTap,
-                                banner: banner,
-                              )
-                            : SingleChildScrollView(
-                                key: ValueKey(_currentRound),
-                                child: _RoundOptions(
-                                  options: _optionLetters,
-                                  stateFor: _stateFor,
-                                  onLetterTap: _onLetterTap,
-                                  banner: banner,
-                                ),
-                              ),
+                        child: _RoundOptions(
+                          key: ValueKey(_currentRound),
+                          options: _optionLetters,
+                          stateFor: _stateFor,
+                          onLetterTap: _onLetterTap,
+                          banner: banner,
+                        ),
                       ),
                       AnswerFeedbackOverlay(
                         show: _showFeedback,
@@ -342,16 +331,16 @@ class _SequenceRoundsActivityScreenState
   }
 }
 
-/// Opciones de la ronda en un celular horizontal: las letras se reparten
-/// para ser lo más grandes posible sin deslizar y el resultado ocupa un
-/// hueco fijo, así nada se mueve al responder.
-class _CompactRoundOptions extends StatelessWidget {
+/// Opciones de la ronda: las letras se reparten para ser lo más grandes
+/// posible sin deslizar y el resultado ocupa un hueco fijo, así nada se
+/// mueve al responder.
+class _RoundOptions extends StatelessWidget {
   final List<String> options;
   final OptionTileState Function(String letter) stateFor;
   final ValueChanged<String> onLetterTap;
   final Widget? banner;
 
-  const _CompactRoundOptions({
+  const _RoundOptions({
     super.key,
     required this.options,
     required this.stateFor,
@@ -414,59 +403,6 @@ class _CompactRoundOptions extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-/// Opciones de letras de la ronda (grandes, en cuadrícula 2x2 fluida)
-/// más el banner de resultado cuando ya se respondió.
-class _RoundOptions extends StatelessWidget {
-  final List<String> options;
-  final OptionTileState Function(String letter) stateFor;
-  final ValueChanged<String> onLetterTap;
-  final Widget? banner;
-
-  const _RoundOptions({
-    required this.options,
-    required this.stateFor,
-    required this.onLetterTap,
-    this.banner,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: AppSpacing.xl,
-          runSpacing: AppSpacing.xl,
-          children: [
-            for (final letter in options)
-              OptionTile(
-                text: letter,
-                width: _SequenceRoundsActivityScreenState._optionSize,
-                height: _SequenceRoundsActivityScreenState._optionSize,
-                fontSize: _SequenceRoundsActivityScreenState._optionFontSize,
-                accent: AppColors.activitySoundLetter,
-                state: stateFor(letter),
-                onTap: () => onLetterTap(letter),
-              ),
-          ],
-        ),
-        // Banner de resultado con aparición suave.
-        AnimatedSwitcher(
-          duration: AppMotion.base,
-          switchInCurve: AppMotion.playful,
-          child: banner == null
-              ? const SizedBox(height: AppSpacing.huge)
-              : Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xxl),
-                  child: banner,
-                ),
-        ),
-      ],
     );
   }
 }

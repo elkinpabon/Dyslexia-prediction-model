@@ -10,20 +10,24 @@ class MemorySlotRow extends StatelessWidget {
   final List<String> target;
   final List<String> user;
 
+  /// Casillas más grandes, para tableta.
+  final bool large;
+
   const MemorySlotRow({
     super.key,
     required this.target,
     required this.user,
+    this.large = false,
   });
 
   static const double _slotSize = 56;
-  static const double _slotFontSize = 24;
   static const double _fillAlpha = 0.15;
   static const double _borderWidth = 2;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final slot = large ? 76.0 : _slotSize;
     return Wrap(
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
@@ -52,8 +56,8 @@ class MemorySlotRow extends StatelessWidget {
         return AnimatedContainer(
           duration: AppMotion.base,
           curve: AppMotion.standard,
-          width: _slotSize,
-          height: _slotSize,
+          width: slot,
+          height: slot,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: fill,
@@ -63,7 +67,7 @@ class MemorySlotRow extends StatelessWidget {
           child: Text(
             filled ? user[i] : '?',
             style: TextStyle(
-              fontSize: _slotFontSize,
+              fontSize: slot * 0.43,
               fontWeight: FontWeight.w800,
               color: fg,
             ),

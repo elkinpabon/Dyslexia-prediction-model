@@ -83,9 +83,7 @@ class _ChildOptionTile extends StatelessWidget {
           vertical: AppSpacing.sm,
         ),
         decoration: BoxDecoration(
-          color: isSelected
-              ? accent.withValues(alpha: 0.1)
-              : colors.surfaceAlt,
+          color: isSelected ? accent.withValues(alpha: 0.1) : colors.surfaceAlt,
           borderRadius: AppRadius.mdAll,
           border: Border.all(
             color: isSelected ? accent.withValues(alpha: 0.5) : colors.border,

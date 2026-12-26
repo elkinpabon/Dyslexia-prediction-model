@@ -164,7 +164,7 @@ enum PracticeGame {
         'No se pudo guardar el avance más reciente.',
       );
     } else if (started) {
-      AppSnackbar.success(context, 'Avance guardado en Actividades recientes.');
+      AppSnackbar.success(context, 'Avance guardado en Juegos sin terminar.');
     }
   }
 }

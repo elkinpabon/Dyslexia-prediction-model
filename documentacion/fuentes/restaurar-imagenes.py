@@ -49,7 +49,7 @@ def restaurar(docx, pdf):
         if imagen.width > limite:
             imagen = imagen.resize((limite, round(imagen.height * limite / imagen.width)), Image.LANCZOS)
         salida = io.BytesIO()
-        imagen.quantize(64).save(salida, 'PNG', optimize=True)
+        imagen.quantize(256).save(salida, 'PNG', optimize=True)
         doc[numero].replace_image(xref, stream=salida.getvalue())
     temporal = pdf.with_suffix('.tmp.pdf')
     doc.save(temporal, garbage=4, deflate=True)

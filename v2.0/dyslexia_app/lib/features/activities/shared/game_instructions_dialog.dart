@@ -156,11 +156,7 @@ class _GameInstructionsDialogState extends State<GameInstructionsDialog> {
             Row(
               children: [
                 // La mascota ocupa el lugar del icono: no quita alto.
-                KidsMascot(
-                  size: 48,
-                  mood: MascotMood.think,
-                  color: widget.accent,
-                ),
+                TalkingLumi(size: 56, onTap: _read),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
@@ -224,11 +220,7 @@ class _GameInstructionsDialogState extends State<GameInstructionsDialog> {
             // Con espacio, la mascota explica el juego en un globo.
             Row(
               children: [
-                KidsMascot(
-                  size: 96,
-                  mood: MascotMood.think,
-                  color: widget.accent,
-                ),
+                TalkingLumi(size: 132, onTap: _read),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: MascotBubble(

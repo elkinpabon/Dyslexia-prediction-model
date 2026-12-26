@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../data/services/audio/sound_effects.dart';
+import '../kids/kids_mascot.dart';
 
-/// Feedback al responder. En práctica anima al niño: una estrella y
-/// «¡Muy bien!» al acertar, «¡Casi!» en naranja al fallar (se entiende que
+/// Feedback al responder. En práctica Lumi anima al niño: celebra con
+/// una estrella y «¡Muy bien!» al acertar, y «¡Casi!» en naranja al fallar (se entiende que
 /// no fue correcto sin el rojo de un error). Con [neutral] solo confirma
 /// que se registró el toque, igual al acertar que al fallar, como requiere
 /// el cribado.
@@ -76,24 +77,55 @@ class _AnswerFeedbackOverlayState extends State<AnswerFeedbackOverlay> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: _badge,
-                    height: _badge,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                      boxShadow: AppShadows.high(color),
+                  if (neutral)
+                    Container(
+                      width: _badge,
+                      height: _badge,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        boxShadow: AppShadows.high(color),
+                      ),
+                      child: Icon(
+                        Icons.touch_app_rounded,
+                        color: Colors.white,
+                        size: _iconSize,
+                      ),
+                    )
+                  else
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          decoration: BoxDecoration(
+                            color: context.colors.surface,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: color, width: 5),
+                            boxShadow: AppShadows.high(color),
+                          ),
+                          child: CustomPaint(
+                            size: const Size.square(_badge),
+                            painter: MascotPainter(
+                              mood: correct
+                                  ? MascotMood.cheer
+                                  : MascotMood.think,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                        if (correct)
+                          const Positioned(
+                            top: -10,
+                            right: -10,
+                            child: Icon(
+                              Icons.star_rounded,
+                              color: AppColors.sunny,
+                              size: 52,
+                            ),
+                          ),
+                      ],
                     ),
-                    child: Icon(
-                      neutral
-                          ? Icons.touch_app_rounded
-                          : (correct
-                                ? Icons.star_rounded
-                                : Icons.close_rounded),
-                      color: Colors.white,
-                      size: _iconSize,
-                    ),
-                  ),
                   if (label != null) ...[
                     const SizedBox(height: AppSpacing.sm),
                     Container(

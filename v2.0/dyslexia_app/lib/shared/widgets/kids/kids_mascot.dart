@@ -53,7 +53,7 @@ class KidsMascot extends StatelessWidget {
             Transform.scale(scale: scale, child: child),
         child: CustomPaint(
           size: Size.square(size),
-          painter: _MascotPainter(mood: mood, color: color),
+          painter: MascotPainter(mood: mood, color: color),
         ),
       ),
     );
@@ -141,7 +141,7 @@ class _TalkingLumiState extends State<TalkingLumi>
               offset: Offset(0, -math.sin(t).abs() * widget.size * 0.03),
               child: CustomPaint(
                 size: Size.square(widget.size),
-                painter: _MascotPainter(
+                painter: MascotPainter(
                   mood: widget.mood,
                   color: widget.color,
                   talk: _voice.isAnimating ? mouth : null,
@@ -156,7 +156,8 @@ class _TalkingLumiState extends State<TalkingLumi>
   }
 }
 
-class _MascotPainter extends CustomPainter {
+/// Dibujo de Lumi, sin animación de entrada.
+class MascotPainter extends CustomPainter {
   final MascotMood mood;
   final Color color;
 
@@ -166,7 +167,7 @@ class _MascotPainter extends CustomPainter {
   /// Vaivén de la mano al hablar (-1–1).
   final double wave;
 
-  const _MascotPainter({
+  const MascotPainter({
     required this.mood,
     required this.color,
     this.talk,
@@ -368,7 +369,7 @@ class _MascotPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MascotPainter old) =>
+  bool shouldRepaint(MascotPainter old) =>
       old.mood != mood ||
       old.color != color ||
       old.talk != talk ||

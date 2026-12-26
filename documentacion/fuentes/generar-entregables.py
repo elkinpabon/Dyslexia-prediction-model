@@ -1,7 +1,7 @@
-"""Genera los doce documentos (DOCX) y las dos matrices (XLSX) de DyslexiaApp.
+"""Genera los trece documentos (DOCX) y las dos matrices (XLSX) de DyslexiaApp.
 
 El contenido sale de especificacion.py (requisitos, historias y casos de uso), de datos.py
-(esquema de la base de datos) y de los módulos requisitos.py, diseno.py y construccion.py. Los diagramas
+(esquema de la base de datos) y de los módulos requisitos.py, diseno.py, construccion.py y manual.py. Los diagramas
 deben existir antes: dibujar-casos-de-uso.py dibuja los de casos de uso, generar-entidad-relacion.py escribe
 las fuentes del modelo entidad-relación y renderizar-diagramas.ps1 convierte las fuentes Mermaid.
 
@@ -13,6 +13,7 @@ import sys
 
 import construccion
 import diseno
+import manual
 import matrices
 import requisitos
 
@@ -29,6 +30,7 @@ DOCUMENTOS = {
     'PRU-01': construccion.pruebas,
     'DEP-01': construccion.despliegue,
     'MTD-01': construccion.memoria,
+    'MAN-01': manual.manual,
 }
 
 

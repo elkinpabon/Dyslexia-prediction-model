@@ -49,6 +49,7 @@ class SettingsScreen extends StatelessWidget {
                             showCheckButton: true,
                             service: updateService,
                           ),
+                          const SizedBox(height: AppSpacing.lg),
                           FadeSlideIn(
                             child: AppCard(
                               child: Row(
