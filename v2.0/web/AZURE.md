@@ -55,9 +55,13 @@ desde el contenedor. No se necesita una réplica encendida todo el día.
 1. Crear o usar una cuenta **StorageV2 Standard_LRS**, con HTTPS obligatorio
    y un contenedor **privado** (`android-updates` por defecto). La actividad
    de Blob Storage y las descargas pueden consumir la cuota o el crédito.
-2. Configurar CORS **en el servicio Blob**, no solo en Flask. Autorizar el
-   origen HTTPS del panel, método `PUT` y cabeceras `Content-Type` y
-   `x-ms-blob-type`. Añadir un origen de desarrollo únicamente si hace falta.
+2. Configurar CORS **en el servicio Blob**, no solo en Flask. Autorizar
+   `https://dyslexiapp.online` y conservar el origen anterior del panel,
+   `https://dyslexiapp-web.agreeablerock-74ad6cd1.canadacentral.azurecontainerapps.io`,
+   con el método `PUT` y las cabeceras `Content-Type` y `x-ms-blob-type`.
+   Al cambiar el dominio del panel, comprobar que el preflight `OPTIONS`
+   del nuevo origen devuelve HTTP 200 y `Access-Control-Allow-Origin`
+   con ese origen.
 3. Inyectar estas variables en Container Apps:
 
    | Variable | Valor |
